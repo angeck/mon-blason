@@ -892,7 +892,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const SL=$$('.slide');let cur=-1,timers=[],raf=0;
 const T=(f,ms)=>timers.push(setTimeout(f,ms));
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ICON={chat:'M4 5h16v11H9l-5 4z',sheet:'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16',mail:'M3 6h18v12H3zM3 6l9 7 9-7',paper:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',phone:'M6 3h4l2 5-3 2a11 11 0 005 5l2-3 5 2v4a2 2 0 01-2 2A17 17 0 014 5a2 2 0 012-2',cal:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',cash:'M3 7h18v10H3zM12 9.5a2.5 2.5 0 110 5 2.5 2.5 0 010-5',doc:'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4'};
+const ICON={chat:'M4 5h16v11H9l-5 4z',sheet:'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16',mail:'M3 6h18v12H3zM3 6l9 7 9-7',paper:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',phone:'M6 3h4l2 5-3 2a11 11 0 005 5l2-3 5 2v4a2 2 0 01-2 2A17 17 0 014 5a2 2 0 012-2',cal:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',cash:'M3 7h18v10H3zM12 9.5a2.5 2.5 0 110 5 2.5 2.5 0 010-5',doc:'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',web:'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'};
 const ic=(k,c='currentColor')=>`<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k]}"/></svg>`;
 
 /* ----- mise à l'échelle des maquettes ----- */
@@ -929,7 +929,8 @@ const TOOLS=[
  {k:'sheet',n:'Décompte des heures',c:'#C2410C',t:'Heures des coachs recopiées',x:16,y:284,r:-4},
  {k:'paper',n:'Entraînements sur papier',c:'#7C3AED',t:'Séances imprimées… et perdues',x:256,y:290,r:5},
  {k:'cash',n:'Suivi des cotisations',c:'#0B5C43',t:'Qui a payé ? Qui doit encore ?',x:30,y:382,r:4},
- {k:'doc',n:'Convocations à la main',c:'#11162E',t:'Convocation_U13_v2.docx',x:250,y:388,r:-5}];
+ {k:'doc',n:'Convocations à la main',c:'#11162E',t:'Convocation_U13_v2.docx',x:250,y:388,r:-5},
+ {k:'web',n:'Site internet du club',c:'#0E7490',t:'Horaires de 2022, <span class="bad">jamais mis à jour</span>',x:132,y:236,r:-7}];
 INIT.outils=()=>{
  $('#chips').innerHTML=TOOLS.map((t,i)=>`<button class="chip" data-i="${i}">${ic(t.k)}${t.n}</button>`).join('');
  $('#mess').insertAdjacentHTML('afterbegin',TOOLS.map((t,i)=>`<div class="mc" id="mc${i}" style="left:${t.x}px;top:${t.y}px;--r:${t.r}deg"><div class="h"><span style="background:${t.c}">${ic(t.k,'#fff')}</span>${t.n}</div><p>${t.t}</p></div>`).join(''));
