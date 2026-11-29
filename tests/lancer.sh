@@ -20,3 +20,4 @@ node dictee.test.mjs
 node --experimental-strip-types --no-warnings vitrine.test.mjs
 node --experimental-strip-types --no-warnings logo.test.mjs
 python3 vitrine_ecrans.py
+node --experimental-strip-types --no-warnings demande_test.test.mjs

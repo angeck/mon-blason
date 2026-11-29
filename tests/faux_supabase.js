@@ -155,7 +155,7 @@ const RPC = {
   convocation_sends_of: () => window.__CSENDS || [],
   convocations_received: () => window.__CRECEIVED || [],
   convocation_open: () => ({ step: 'C', version: 2, data: { club: { name: 'Palaiseau Basket', color1: '#123A7A', color2: '#E2001A', sport: 'Basket-ball' }, from: '2026-11-14', to: '2026-11-15', correspondent: { name: 'Rémi Rencontres' }, events: [] } }),
-  public_search_clubs: ({ p_query, p_sport }) => D.clubs.filter((c) => c.public_listed !== false && (!p_sport || c.sport === p_sport) && (c.name + ' ' + c.city).toLowerCase().includes(String(p_query).toLowerCase())).map((c) => ({ id: c.id, name: c.name, city: c.city, postal_code: c.postal_code || '', sport: c.sport, logo: c.logo, crest_bg: c.crest_bg, color1: c.color1, crest_outline: 'auto' })),
+  public_search_clubs: ({ p_query, p_sport }) => D.clubs.filter((c) => c.public_listed !== false && (!p_sport || c.sport === p_sport) && (c.name + ' ' + c.city).toLowerCase().includes(String(p_query).toLowerCase())).map((c) => ({ id: c.id, name: c.name, city: c.city, postal_code: c.postal_code || '', sport: c.sport, logo: c.logo, crest_bg: c.crest_bg, color1: c.color1, crest_outline: 'auto', vitrine: c.vitrine || null })),
   public_club: ({ p_club }) => { const c = D.clubs.find((x) => x.id === p_club); return c && { id: c.id, name: c.name, city: c.city, postal_code: c.postal_code || '', sport: c.sport, logo: c.logo, color1: c.color1, teams: D.teams.filter((t) => t.state === 'Visible').map((t) => ({ id: t.id, name: t.name, category: t.category, gender: t.gender, slots: t.slots })) }; },
   join_club_by_id: ({ p_club, p_role }) => { D.memberships.push({ id: uid(), club_id: p_club, user_id: ME, role: p_role, status: 'active', created_at: new Date().toISOString() }); return p_club; },
   match_players: ({ p_rows }) => (window.__MATCH ? window.__MATCH(p_rows) : []), notify_plan_staff: (a) => { window.__NOTIFY = a; return window.__NOTIFYN ?? 2; }, import_players: ({ p_rows }) => { window.__IMPROWS = p_rows; p_rows.filter((r) => r.action !== 'skip').forEach((r) => D.players.push({ id: uid(), club_id: C, team_id: T9, first_name: r.first_name, last_name: r.last_name, birth_date: r.birth_date, consents: {}, created_at: new Date().toISOString() })); return p_rows.filter((r) => r.action !== 'skip').length; },
@@ -207,6 +207,8 @@ const RPC = {
   set_coach_refuse: () => null,
   my_logo_requests: () => window.__LOGOREQ || [],
   admin_logo_requests: () => window.__ADMLOGO || [],
+  admin_test_requests: () => window.__ADMTEST || [], // bêta 1.9.2
+  admin_test_done: ({ p_id }) => { window.__ADMTESTDONE = p_id; return null; },
   // bêta 1.8.2 · n° 304 à 306
   convocation_ask_coaches: () => 0,
   set_event_place: ({ p_event, p_name, p_address, p_save }) => { const pl = [p_name, p_address].filter(Boolean).join(', '); if (p_event === 'x9') window.__X9PLACE = pl; const e = D.events.find((x) => x.id === p_event); if (e) e.place = pl; window.__SETPLACE = { p_event, p_name, p_address, p_save }; return pl; },

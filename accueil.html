@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- mypocketclub · bêta 1.9.2 (Gaël, 29 novembre 2026) : page d'accueil commerciale (mypocketclub.fr/accueil.html).
+     Présentation complète de ce qui existe déjà (pas de prix, pas de « bientôt »), au thème de l'appareil.
+     Caché des moteurs de recherche jusqu'au vrai lancement : retirer la ligne « robots » ce jour-là. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light dark">
+<title>mypocketclub · Tout ton club dans ta poche</title>
+<meta name="description" content="L'application des clubs de basket et de volley : agenda et réponses, présences, convocations, messages, cotisations, carnet du coach et vitrine du club.">
+<meta name="theme-color" content="#11162E">
+<script>
+// Application installée (iPhone : icône posée depuis cette page) : on ouvre l'application, pas la page commerciale
+if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true) location.replace('./');
+try{var t=localStorage.getItem("pc_theme");if(t==="clair"||t==="sombre")document.documentElement.setAttribute("data-theme",t)}catch(e){}
+</script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--bleu:#2F5BFF;--bleu-clair:#6B8BFF;--jaune:#FFC93C;--encre:#11162E;
+  --fond:#F7F8FC;--papier:#FFFFFF;--bande:#EEF1FA;--trait:#D8DCEA;--pale:#F4F6FF;--texte:#11162E;--doux:#4A5068;--action:#2F5BFF;--action-txt:#FFFFFF;--accent:#B07A00;
+  --titre:"Bricolage Grotesque",system-ui,sans-serif;--corps:"DM Sans",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="clair"]){--fond:#0E1120;--papier:#1A1F36;--bande:#11162E;--trait:#2C3354;--pale:#232A4A;--texte:#F2F4FF;--doux:#A9AFC9;--action:#6B8BFF;--action-txt:#11162E;--accent:#FFC93C;color-scheme:dark}}
+:root[data-theme="sombre"]{--fond:#0E1120;--papier:#1A1F36;--bande:#11162E;--trait:#2C3354;--pale:#232A4A;--texte:#F2F4FF;--doux:#A9AFC9;--action:#6B8BFF;--action-txt:#11162E;--accent:#FFC93C;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fond);color:var(--texte);font-family:var(--corps);font-size:17px;line-height:1.5}
+a{color:var(--action)}
+img{max-width:100%;height:auto;display:block}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+.band{background:var(--bande);border-top:1px solid var(--trait);border-bottom:1px solid var(--trait)}
+section{padding:56px 0}
+h1,h2,h3{margin:0}
+h1{font-family:var(--titre);font-weight:800;font-size:46px;line-height:1.02;letter-spacing:-.03em}
+h2{font-family:var(--titre);font-weight:800;font-size:32px;line-height:1.1;letter-spacing:-.02em}
+h3{font-size:20px;line-height:1.25}
+p{margin:0}
+.doux{color:var(--doux)}
+.lead{font-size:19px;color:var(--doux)}
+.pill{display:inline-flex;align-self:flex-start;border-radius:20px;padding:5px 14px;font-weight:700;font-size:14px}
+.pill.j{background:var(--jaune);color:var(--encre)}
+.pill.p{background:var(--pale);color:var(--texte)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 26px;border-radius:28px;font:inherit;font-weight:700;text-decoration:none;border:2px solid transparent;cursor:pointer;text-align:center}
+.btn.j{background:var(--jaune);color:var(--encre);border-color:var(--jaune)}
+.btn.b{background:var(--action);color:var(--action-txt);border-color:var(--action)}
+.btn.c{background:transparent;color:var(--texte);border-color:var(--trait)}
+.btn.s{min-height:44px;padding:8px 18px;font-size:15px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:16px}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(1,minmax(0,1fr))}
+.card{background:var(--papier);border:1px solid var(--trait);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:8px}
+.chip{display:inline-block;background:var(--papier);border:1px solid var(--trait);border-radius:20px;padding:7px 14px;color:var(--doux);font-size:15px}
+/* logo (mêmes règles que l'application) */
+.wm{display:inline-flex;align-items:center;font-family:var(--titre);font-weight:800;font-size:28px;letter-spacing:-.04em;line-height:1;white-space:nowrap;color:var(--texte);text-decoration:none}
+.wm .my{display:inline-block;background:var(--jaune);color:var(--encre);border-radius:.2em;padding:0 .09em .12em;letter-spacing:-.03em;transform:rotate(-5deg);margin-right:.07em}
+.wm img{width:.62em;height:.62em;margin:0 .02em}
+.wm .cl{color:var(--action)}
+/* en-tête */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:8px}
+.nav{display:flex;align-items:center;gap:6px}
+.nav .l{color:var(--doux);text-decoration:none;font-weight:500;padding:10px}
+.nav .l,.nav .btn.c{display:none}
+/* haut de page */
+.hero{display:grid;gap:36px;padding-top:28px;padding-bottom:56px}
+.hero .stack{gap:22px}
+.devices{position:relative;margin-bottom:9%}
+.devices .pc{border-radius:14px;border:1px solid var(--trait);box-shadow:0 18px 40px rgba(17,22,46,.18);width:84%}
+.devices .tel{position:absolute;right:0;top:10%;width:24%;border-radius:22px;border:5px solid var(--encre);box-shadow:0 18px 40px rgba(17,22,46,.25)}
+.tools{display:flex;flex-wrap:wrap;gap:10px}
+.tools .fin{background:var(--jaune);color:var(--encre);font-weight:700;border-color:var(--jaune)}
+.feat h3{font-size:21px}
+.also{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.also span{background:var(--pale);border-radius:20px;padding:6px 14px;font-size:15px}
+.spot{display:grid;gap:36px;align-items:center}
+.shots{display:flex;gap:16px;justify-content:center}
+.shots img{width:46%;max-width:260px;border-radius:22px;border:5px solid var(--encre);box-shadow:0 18px 40px rgba(17,22,46,.18)}
+.shots img.pc{width:100%;max-width:none;border-radius:14px;border:1px solid var(--trait)}
+.pts{display:flex;flex-direction:column;gap:12px}
+.pts p b{color:var(--texte)}
+/* vitrine (exemple dessiné, club fictif) */
+.vit{background:#F7F8FC;border-radius:18px;overflow:hidden;color:#11162E;box-shadow:0 18px 40px rgba(17,22,46,.18)}
+.vit .bar{background:#E4E7F2;padding:10px 14px;display:flex;align-items:center;gap:8px}
+.vit .bar i{width:10px;height:10px;border-radius:5px;background:#C4C9DA}
+.vit .bar span{flex:1;margin-left:8px;background:#FFF;border-radius:8px;padding:4px 12px;font-size:13px;color:#4A5068}
+.vit .hd{background:#C9102E;color:#FFF;padding:20px 22px;display:flex;align-items:center;gap:14px}
+.vit .ecu{width:50px;height:50px;border-radius:14px;background:#FFF;color:#C9102E;font-family:var(--titre);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.vit .days{padding:16px 22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:13px}
+.vit .days div{background:#FFF;border-radius:12px;padding:10px}
+.vit .cta{padding:0 22px 20px;display:flex;gap:10px;flex-wrap:wrap}
+.vit .cta span{border-radius:24px;padding:9px 16px;font-size:14px;font-weight:700}
+.roles .card{background:transparent}
+.trois{display:grid;gap:22px}
+.trois h3{font-family:var(--titre);font-weight:800;font-size:26px}
+.trust .card{background:var(--papier)}
+.demarrer{border:1px solid var(--trait);border-radius:24px;padding:22px 24px}
+/* demande de test */
+.test{background:#2F5BFF;color:#FFF}
+.test .grid2{display:grid;gap:36px;align-items:center}
+.test a{color:#FFF;font-weight:700}
+form.f{background:#FFF;color:#11162E;border-radius:24px;padding:24px;display:grid;gap:14px;grid-template-columns:repeat(1,minmax(0,1fr))}
+form.f label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+form.f input[type=text],form.f input[type=email],form.f select{height:50px;border:1.5px solid #D8DCEA;border-radius:14px;padding:0 14px;font:inherit;font-size:16px;font-weight:400;background:#FFF;color:#11162E}
+form.f .chk{flex-direction:row;align-items:flex-start;gap:10px;font-weight:400;font-size:14px}
+form.f .chk input{width:22px;height:22px;flex:none;margin:1px 0 0}
+form.f .full{grid-column:1 / -1}
+form.f button{border:0}
+form.f .msg{font-size:14px;color:#4A5068}
+form.f .ok{background:#C9F5E4;color:#0B5C43;border-radius:14px;padding:14px;font-weight:700}
+form.f .ko{background:#FFE1DA;color:#A52A12;border-radius:14px;padding:12px 14px;font-weight:700}
+form.f a{color:#2F5BFF}
+footer{padding:32px 0 calc(40px + env(safe-area-inset-bottom));color:var(--doux);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer nav{display:flex;gap:18px;flex-wrap:wrap}
+footer a{color:var(--doux)}
+.up{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:26px;background:var(--papier);border:1.5px solid var(--action);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(17,22,46,.18);opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+.up.on{opacity:1;pointer-events:auto}
+.up svg{stroke:var(--texte)}
+@media (min-width:600px){
+  .wrap{padding:0 40px}
+  h1{font-size:58px}h2{font-size:38px}
+  .nav .btn.c{display:inline-flex}
+  .grid.g2,.grid.g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trois{grid-template-columns:repeat(3,minmax(0,1fr))}
+  form.f{grid-template-columns:repeat(2,minmax(0,1fr))}
+  section{padding:72px 0}
+}
+@media (min-width:960px){
+  .nav .l{display:inline}
+  h1{font-size:70px}
+  .hero{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:56px;padding-top:40px;padding-bottom:80px}
+  .grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .spot,.test .grid2{grid-template-columns:repeat(2,minmax(0,1fr));gap:56px}
+  .spot.inv>:first-child{order:2}
+  section{padding:88px 0}
+}
+@media (max-width:599px){.nav .btn.j{padding:8px 14px;white-space:nowrap;font-size:14px}.wm{font-size:24px}.shots img{width:48%}}
+</style>
+</head>
+<body id="haut">
+
+<header class="wrap top">
+  <a class="wm" href="./" aria-label="my pocket club, retour à la recherche de club"><span class="my">my</span>p<img src="img/ballon-mypocketclub-etoile.svg" alt="">cket<span class="cl">club</span></a>
+  <nav class="nav" aria-label="Menu">
+    <a class="l" href="#fonctions">Ce qu'il fait</a><a class="l" href="#vitrine">Vitrine</a><a class="l" href="#roles">Pour qui</a><a class="l" href="#confiance">Confiance</a>
+    <a class="btn c s" href="./">Se connecter</a><a class="btn j s" href="#test">Demander un test</a>
+  </nav>
+</header>
+
+<main>
+<div class="wrap hero">
+  <div class="stack">
+    <span class="pill p">Pour les clubs de basket et de volley</span>
+    <h1>Tout ton club dans ta <span style="color:var(--accent)">poche</span>.</h1>
+    <p class="lead">Les entraînements, les matchs, les présences, les convocations, les messages, les cotisations et la page publique du club. Une seule application pour les joueurs, les parents, les coachs et le bureau.</p>
+    <div class="btns"><a class="btn j" href="#test">Demander un test pour mon club</a><a class="btn c" href="./">Chercher mon club</a></div>
+  </div>
+  <div class="devices" aria-hidden="true">
+    <img class="pc" src="img/accueil/president-ordinateur.webp" alt="" width="1200" height="750">
+    <img class="tel" src="img/accueil/accueil-telephone.webp" alt="" width="600" height="1265">
+  </div>
+</div>
+
+<section class="band">
+  <div class="wrap spot">
+    <div class="stack">
+      <h2>Aujourd'hui, un club, c'est une dizaine d'outils et beaucoup de relances.</h2>
+      <p class="lead">Les bénévoles jonglent entre les groupes de messages, les tableurs et les papiers. Avec mypocketclub, tout part du même endroit, et chacun voit ce qui le concerne.</p>
+    </div>
+    <div class="tools">
+      <span class="chip">Groupes de messages</span><span class="chip">Tableur des licences</span><span class="chip">Sondage pour samedi</span><span class="chip">Feuille de présence</span><span class="chip">E-mails aux parents</span><span class="chip">Convocations à la main</span><span class="chip">Fichier des cotisations</span><span class="chip">Cahier d'exercices</span><span class="chip">Site du club : horaires de 2022</span><span class="chip fin">→ mypocketclub</span>
+    </div>
+  </div>
+</section>
+
+<section id="fonctions">
+  <div class="wrap stack" style="gap:32px">
+    <div class="stack" style="gap:10px;max-width:720px"><h2>Ce que fait mypocketclub</h2><p class="lead">Tout ce qui est ici existe déjà dans l'application.</p></div>
+    <div class="grid g3 feat">
+      <div class="card"><h3>Agenda et réponses</h3><p class="doux">Entraînements, matchs, plateaux, tournois. Chacun répond « je viens » ou « je ne viens pas » ; les relances partent toutes seules.</p></div>
+      <div class="card"><h3>Présences</h3><p class="doux">Qui a répondu, qui était là. La présence de chaque joueur se suit sur la saison, pour le coach et le président.</p></div>
+      <div class="card"><h3>Convocations</h3><p class="doux">Joueurs convoqués, heure, gymnase et plan d'accès : un PDF au look du club, envoyé aussi au club adverse.</p></div>
+      <div class="card"><h3>Messages et sondages</h3><p class="doux">Groupes par équipe, annonces du club, sondages. Un adulte n'est jamais seul avec un mineur.</p></div>
+      <div class="card"><h3>Carnet du coach</h3><p class="doux">Exercices créés avec l'IA, schémas animés, tactiques étape par étape, séances types à réutiliser.</p></div>
+      <div class="card"><h3>Équipes et licenciés</h3><p class="doux">Créer ou importer les équipes, suivre les licences, valider les demandes pour rejoindre le club.</p></div>
+      <div class="card"><h3>Cotisations</h3><p class="doux">Tarifs par équipe ou par catégorie, qui a payé, qui reste. L'argent ne passe jamais par mypocketclub.</p></div>
+      <div class="card"><h3>Bénévoles</h3><p class="doux">Tenir la table, laver les maillots, conduire : chaque rendez-vous a ses missions, chacun s'inscrit.</p></div>
+      <div class="card"><h3>Entre clubs</h3><p class="doux">Ententes avec un groupe d'équipe commun, prêts de joueurs, contact du coach pour les clubs reçus.</p></div>
+    </div>
+    <div class="also"><span class="doux" style="background:none;padding:0">Et aussi :</span><span>Résultats des matchs</span><span>Heures des coachs</span><span>Gymnases</span><span>Signaler un problème</span><span>Aux couleurs du club</span><span>Thème sombre</span></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap spot">
+    <div class="shots"><img src="img/accueil/coach-aujourdhui.webp" alt="Écran d'accueil du coach : l'entraînement du jour avec Faire l'appel, Gérer la séance et Tactiques" width="600" height="1265" loading="lazy"><img src="img/accueil/tactique.webp" alt="Une tactique jouée étape par étape sur un terrain de basket" width="600" height="1265" loading="lazy"></div>
+    <div class="stack">
+      <span class="pill j">Pour les coachs</span>
+      <h2>Tes entraînements et tes matchs, de A à Z.</h2>
+      <div class="pts">
+        <p><b>Les présences.</b> <span class="doux">Qui vient, qui était là, et le suivi de chaque joueur sur la saison.</span></p>
+        <p><b>Les séances.</b> <span class="doux">Construites avec tes exercices, ou décris un exercice et l'IA le dessine avec son schéma animé. Les séances types se gardent d'une saison à l'autre.</span></p>
+        <p><b>Les tactiques.</b> <span class="doux">Dessinées sur le terrain, jouées étape par étape, gardées pour toi ou partagées au club.</span></p>
+        <p><b>Les matchs.</b> <span class="doux">Convocation, tactique du jour, score et résultat.</span></p>
+      </div>
+      <p class="doux">Le jour J, un bandeau « Aujourd'hui » ouvre tout ce qu'il faut : présences, séance, tactique.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap spot inv">
+    <div class="shots"><img class="pc" src="img/accueil/president-ordinateur.webp" alt="Espace du président sur ordinateur : à traiter, chiffres du club, bureau" width="1200" height="750" loading="lazy"></div>
+    <div class="stack">
+      <span class="pill j">Pour le président et le bureau</span>
+      <h2>Le club d'un coup d'œil.</h2>
+      <p class="lead">Ce qui reste à traiter, les chiffres du club (licenciés, cotisations, licences, présence), la semaine à venir et les dernières actions.</p>
+      <p class="lead">Chaque fonction du bureau a son espace : trésorerie, secrétariat, directeur technique, communication… Le président choisit qui tient quoi.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap spot">
+    <div class="shots"><img src="img/accueil/tu-viens.webp" alt="Un match : « Tu viens ? » avec les boutons Je viens et Je ne viens pas" width="600" height="1265" loading="lazy"><img src="img/accueil/sondage.webp" alt="Le groupe des parents et des coachs d'une équipe, avec un sondage" width="600" height="1265" loading="lazy"></div>
+    <div class="stack">
+      <span class="pill j">Pour les joueurs et les familles</span>
+      <h2>Tout ce qu'il faut savoir, sans chercher.</h2>
+      <p class="lead">Les rendez-vous de l'équipe, la réponse en un geste, la convocation du week-end, les messages du coach et les sondages. Un parent répond pour son enfant.</p>
+      <p class="lead">Les notifications préviennent seulement de ce qui concerne la personne.</p>
+    </div>
+  </div>
+</section>
+
+<section id="vitrine">
+  <div class="wrap spot inv">
+    <div class="vit" role="img" aria-label="Exemple de vitrine d'un club fictif : en-tête aux couleurs du club, planning de la semaine, boutons Venir faire un essai et S'inscrire">
+      <div class="bar"><i></i><i></i><span>mypocketclub.fr/us-tilleuls-91</span></div>
+      <div class="hd"><span class="ecu">UST</span><span><strong style="display:block;font-size:21px;font-family:var(--titre)">US Les Tilleuls</strong><span style="font-size:14px">Basket · 6 équipes · 69 licenciés</span></span></div>
+      <div class="days"><div><b>Mardi</b><br>U11 · 17h30–19h<br>U15 · 19h–20h30</div><div><b>Mercredi</b><br>U9 · 14h–15h30<br>U13 · 15h30–17h</div><div><b>Jeudi</b><br>Seniors · 20h–22h</div></div>
+      <div class="cta"><span style="background:#C9102E;color:#FFF">Venir faire un essai</span><span style="border:1.5px solid #D8DCEA">S'inscrire</span></div>
+      <p style="margin:0;padding:0 22px 14px;font-size:12px;color:#4A5068">Club et chiffres fictifs.</p>
+    </div>
+    <div class="stack">
+      <span class="pill j">La vitrine du club</span>
+      <h2>Une page publique qui se tient à jour toute seule.</h2>
+      <p class="lead">À l'adresse mypocketclub.fr/nom-du-club, aux couleurs du club : équipes, planning de la semaine, gymnases, prochains matchs à domicile, liens vers les réseaux du club.</p>
+      <div class="pts"><p>Un bouton « Venir faire un essai » pour les nouveaux.</p><p>Le club choisit ce qui se voit, bloc par bloc.</p><p>Jamais de nom ni de photo d'enfant.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="roles" class="band">
+  <div class="wrap stack" style="gap:32px">
+    <h2>Chacun voit ce qui le concerne</h2>
+    <div class="grid g3 roles">
+      <div class="card"><h3>Joueur</h3><p class="doux">Ses rendez-vous, ses réponses, les messages de son équipe.</p></div>
+      <div class="card"><h3>Parent</h3><p class="doux">Répond pour son enfant, reçoit les convocations, s'inscrit aux missions.</p></div>
+      <div class="card"><h3>Coach</h3><p class="doux">Gère ses entraînements et ses matchs : présences, séances, tactiques, convocations.</p></div>
+      <div class="card"><h3>Bureau</h3><p class="doux">Un espace par fonction : trésorerie, secrétariat, technique, communication…</p></div>
+      <div class="card"><h3>Président</h3><p class="doux">Vue d'ensemble, demandes, bureau, équipes, réglages du club.</p></div>
+      <div class="card"><h3>Supporteur</h3><p class="doux">Suit le club, ses matchs et ses résultats.</p></div>
+    </div>
+    <p class="doux">Un seul compte pour plusieurs rôles et plusieurs clubs : parent dans un club, coach dans un autre.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap trois">
+    <div class="stack" style="gap:8px"><h3>Dans la poche</h3><p class="doux">Sur téléphone, d'une main. Elle s'installe depuis le site, sans magasin d'applications.</p></div>
+    <div class="stack" style="gap:8px"><h3>Dans le canapé</h3><p class="doux">Sur tablette, avec le menu sur le côté.</p></div>
+    <div class="stack" style="gap:8px"><h3>Sur le bureau</h3><p class="doux">Sur ordinateur, avec les tableaux et les graphiques pour le bureau du club.</p></div>
+  </div>
+</section>
+
+<section id="confiance" class="band trust">
+  <div class="wrap stack" style="gap:28px">
+    <h2>Les données du club restent au club</h2>
+    <div class="grid g4">
+      <div class="card"><h3>Pas de publicité</h3><p class="doux">Aucune pub, aucune donnée vendue.</p></div>
+      <div class="card"><h3>Les mineurs protégés</h3><p class="doux">Jamais seuls avec un adulte dans les messages ; ni nom ni photo en public.</p></div>
+      <div class="card"><h3>Pas d'argent chez nous</h3><p class="doux">Les cotisations se paient au club, comme aujourd'hui.</p></div>
+      <div class="card"><h3>Données en Europe</h3><p class="doux" id="lieu">Stockées dans l'Union européenne, chez un hébergeur lié par un contrat de protection des données.</p></div>
+    </div>
+    <div class="demarrer"><p><b>Bien démarrer.</b> <span class="doux">Un panneau d'accueil par rôle, un bouton « Me montrer » qui guide à l'écran, et une aide avec les questions de chacun.</span></p></div>
+  </div>
+</section>
+
+<section id="test" class="test">
+  <div class="wrap grid2">
+    <div class="stack">
+      <h2 style="font-size:44px">Essaie-le avec ton club.</h2>
+      <p style="font-size:19px">Laisse-nous tes coordonnées : on te répond pour lancer le test avec une équipe ou tout le club.</p>
+      <p>Ton club y est déjà ? <a href="./">Chercher mon club</a> · <a href="./">Se connecter</a></p>
+    </div>
+    <form class="f" id="tf" novalidate>
+      <label>Nom du club<input type="text" name="club" maxlength="120" autocomplete="organization" required></label>
+      <label>Sport<select name="sport"><option>Basket</option><option>Volley</option><option>Autre</option></select></label>
+      <label>Ton rôle au club<select name="role"><option>Président</option><option>Membre du bureau</option><option>Coach</option><option>Parent</option><option>Autre</option></select></label>
+      <label>E-mail<input type="email" name="email" maxlength="160" autocomplete="email" required></label>
+      <label class="chk full"><input type="checkbox" name="consent" required><span>J'accepte que mypocketclub me recontacte au sujet du test. Ma demande est gardée 1 an. <a href="./">Vos données</a></span></label>
+      <div id="ts" class="full"></div>
+      <div id="tmsg" class="full" role="status" aria-live="polite"></div>
+      <button type="submit" class="btn j full">Envoyer ma demande</button>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap"><span>mypocketclub · Tout ton club dans ta poche</span><nav aria-label="Liens"><a href="./">Chercher mon club</a><a href="./">Vos données et mentions légales</a><a href="mailto:contact@mypocketclub.fr">contact@mypocketclub.fr</a></nav></div>
+</footer>
+
+<a class="up" id="up" href="#haut" aria-label="Remonter en haut de la page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></a>
+
+<script type="module">
+import { SUPABASE_URL, SUPABASE_KEY, TURNSTILE_SITEKEY, IS_PROD } from './config.js';
+// Lieu des données, comme dans « Vos données »
+if (IS_PROD) document.getElementById('lieu').textContent = 'Stockées en France, à Paris, chez un hébergeur lié par un contrat de protection des données.';
+// Bouton « remonter » : après environ deux écrans, comme dans l'application (n° 291)
+const up = document.getElementById('up');
+const onScroll = () => up.classList.toggle('on', scrollY > innerHeight * 2);
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+// Formulaire « Demander un test » : anti-robot Cloudflare, fonction Edge demande-test
+const f = document.getElementById('tf'), msg = document.getElementById('tmsg');
+let captcha = null, widget = null, busy = false;
+async function mountCaptcha() {
+  if (!TURNSTILE_SITEKEY || widget !== null) return;
+  widget = -1;
+  if (!window.turnstile) await new Promise((ok) => { const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
+  if (!window.turnstile) { widget = null; return; }
+  widget = window.turnstile.render('#ts', { sitekey: TURNSTILE_SITEKEY, language: 'fr', appearance: 'interaction-only', callback: (t) => { captcha = t; }, 'expired-callback': () => { captcha = null; } });
+}
+f.addEventListener('focusin', mountCaptcha, { once: true });
+const say = (cls, t) => { msg.className = 'full ' + cls; msg.textContent = t; };
+f.addEventListener('submit', async (e) => {
+  e.preventDefault(); if (busy) return;
+  const v = Object.fromEntries(new FormData(f));
+  if ((v.club || '').trim().length < 2) return say('ko', 'Indique le nom de ton club.');
+  if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test((v.email || '').trim())) return say('ko', 'Adresse e-mail à vérifier.');
+  if (!v.consent) return say('ko', 'Coche « J’accepte que mypocketclub me recontacte ».');
+  await mountCaptcha();
+  if (TURNSTILE_SITEKEY && !captcha) return say('msg', 'Vérification anti-robot en cours : patiente une seconde, puis réessaie.');
+  busy = true; say('msg', 'Envoi…');
+  try {
+    const r = await fetch(SUPABASE_URL + '/functions/v1/demande-test', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+      body: JSON.stringify({ club: v.club.trim(), sport: v.sport, role: v.role, email: v.email.trim(), consent: true, captcha }) });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok || !b.envoye) throw new Error(b.erreur || 'Demande pas envoyée : réessaie plus tard.');
+    f.querySelectorAll('input,select,button').forEach((x) => { x.disabled = true; });
+    say('ok', 'Merci ! Ta demande est bien arrivée. On te répond par e-mail.');
+  } catch (err) {
+    say('ko', err.message || 'Demande pas envoyée : réessaie plus tard.');
+    captcha = null; try { if (window.turnstile && typeof widget === 'string') window.turnstile.reset(widget); } catch { /* */ }
+  } finally { busy = false; }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+// mypocketclub · bêta 1.9.2 « Pages d'accueil et vitrine » (Gaël, 29 novembre 2026, 18 h 48 et 18 h 53)
+//   Admin › À traiter : les demandes de test reçues par mypocketclub.fr/accueil.html (fonction Edge demande-test), et « Fait ».
+//   Lien « #rejoindre=<club> » (bouton « S'inscrire » de la vitrine) : le club est choisi d'avance ; sans compte, l'écran
+//   « Crée ton compte » s'ouvre ; après la connexion, la demande d'adhésion s'ouvre et la personne choisit son profil.
+import { S, sb, esc, hooks, run, render, store, ACTIONS } from './core.js';
+import { loadPublicClub } from './auth.js';
+
+const arr = (x) => (Array.isArray(x) ? x : []);
+const when = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+
+// ---------- Admin › À traiter : demandes de test ----------
+hooks.adminTests = () => {
+  const a = S.admTest; if (a === undefined) { S.admTest = null; sb.rpc('admin_test_requests').then((r) => { S.admTest = r.error ? [] : r.data || []; render(true); }); return ''; }
+  const l = arr(a); if (!l.length) return '';
+  return `<div class="sec"><h2>Demandes de test</h2><span class="det">${l.length}</span></div><section class="card"><div class="list">${l.map((r) => `<div class="row static"><span class="g">${esc(r.club)}<small>${esc(when(r.at))}${r.sport ? ' · ' + esc(r.sport) : ''}${r.role ? ' · ' + esc(r.role) : ''} · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a></small></span><button class="btn small" data-act="admtestdone" data-id="${esc(r.id)}">Fait</button></div>`).join('')}</div><p class="note">Demandes faites sur la page d’accueil (« Demander un test »), gardées 1 an.</p></section>`;
+};
+ACTIONS.admtestdone = async (el, d) => { if (await run(sb.rpc('admin_test_done', { p_id: d.id }), 'Demande marquée comme faite.')) { S.admTest = undefined; render(true); } };
+
+// ---------- « S'inscrire » depuis la vitrine ----------
+export function captureJoin() {
+  const m = /^#rejoindre=([0-9a-f-]{36})$/.exec(location.hash || ''); if (!m) return false;
+  const id = m[1];
+  history.replaceState(null, '', location.pathname + location.search);
+  store.set('pc_join', JSON.stringify({ id, name: 'ce club' }));
+  loadPublicClub(id).then(() => {
+    const c = (S.pclubs || {})[id];
+    if (!c) { store.set('pc_join', ''); render(true); return; }
+    store.set('pc_join', JSON.stringify({ id: c.id, name: c.name }));
+    render(true);
+  }).catch(() => {});
+  const ses = typeof sb.auth.getSession === 'function' ? sb.auth.getSession() : Promise.resolve({ data: { session: S.session } });
+  ses.then(({ data }) => { if (!data?.session) { S.authMode = 'signup'; S.view = { type: 'auth' }; render(true); } }).catch(() => {});
+  return true;
+}

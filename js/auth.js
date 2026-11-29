@@ -4,7 +4,7 @@ import { BRAND, VERSION, CGU_VERSION, TURNSTILE_SITEKEY } from '../config.js';
 import { notListedLine } from './v37.js';
 import { S, sb, esc, run, toast, render, refresh, store, remember, fl, ROLES, JOIN_ROLES, SPORTS, FONCTIONS, niceFirst, niceLast, lum, onColor, isActive, club, ACTIONS, FORMS, INPUTS, CHANGES, hooks } from './core.js';
 import { header, wordmark, crest, field, icon } from './ui.js';
-import { unlinkPush } from './notif.js';
+import { unlinkPush, standalone } from './notif.js';
 import { legalBody, legalTitle, legalLinks, LEGAL } from './legal.js';
 
 // ---------- Textes légaux (n° 175, alpha 4.9.0) : js/legal.js ; ici, les écrans et les accords ----------
@@ -81,16 +81,44 @@ const needCaptcha = () => { if (TURNSTILE_SITEKEY && !S.captcha) { toast('Vérif
 // ---------- Accueil public : recherche de clubs (n° 49) ----------
 const pubHeader = (o = {}) => header({ brand: true, back: o.back, kicker: o.kicker, title: o.title });
 const memberOf = (id) => !!S.session && (S.mems || []).some((m) => m.club_id === id && m.status === 'active');
+// bêta 1.9.2 : un club dont la vitrine est activée ouvre sa vitrine (mypocketclub.fr/nom-du-club) ; sinon sa page, comme avant
+const VIT_SLUG = /^[a-z0-9][a-z0-9-]{2,39}$/;
+function resultCard(c) {
+  const inner = `${crest(c, 40, '#FFFFFF')}<span style="display:flex;flex-direction:column;min-width:0;flex:1"><b>${esc(c.name)}</b><span class="det">${esc([c.city, c.postal_code].filter(Boolean).join(' · '))}${c.city || c.postal_code ? ' · ' : ''}${esc(c.sport)}</span></span>`;
+  const st = 'flex-direction:row;align-items:center;gap:14px;border:0;text-align:left;font:inherit;color:inherit;text-decoration:none';
+  if (!memberOf(c.id) && VIT_SLUG.test(c.vitrine || '')) return `<a class="card" href="${esc(c.vitrine)}" style="${st}">${inner}<span class="pill vit">Voir la vitrine</span></a>`;
+  return `<button class="card" data-act="pclub" data-id="${c.id}" style="${st}">${inner}${memberOf(c.id) ? '<span class="pill ok">Déjà membre</span>' : '<span class="chev"></span>'}</button>`;
+}
 export function searchBlock(part = '') {
   const P = S.ps || (S.ps = { q: '', sport: '', res: null });
   const form = `<form id="psf" class="card lift" role="search">${field('psq', 'Chercher un club', `<input id="psq" type="search" data-psq="1" value="${esc(P.q)}" placeholder="Nom du club, ville ou code postal" autocomplete="off" minlength="2">`)}
   <div class="chips">${[['', 'Tous les sports'], ['Basket-ball', 'Basket'], ['Volley-ball', 'Volley']].map(([v, l]) => `<button type="button" class="chip" data-act="pssport" data-v="${v}" aria-pressed="${P.sport === v}">${l}</button>`).join('')}</div>
   <button class="btn main" type="submit">Chercher</button></form>`;
-  const res = `${P.res === null ? '' : P.res.length ? `<div class="stack">${P.res.map((c) => `<button class="card" data-act="pclub" data-id="${c.id}" style="flex-direction:row;align-items:center;gap:14px;border:0;text-align:left;font:inherit;color:inherit">${crest(c, 40, '#FFFFFF')}<span style="display:flex;flex-direction:column;min-width:0;flex:1"><b>${esc(c.name)}</b><span class="det">${esc([c.city, c.postal_code].filter(Boolean).join(' · '))}${c.city || c.postal_code ? ' · ' : ''}${esc(c.sport)}</span></span>${memberOf(c.id) ? '<span class="pill ok">Déjà membre</span>' : '<span class="chev"></span>'}</button>`).join('')}</div>` : '<p class="empty">Aucun club trouvé. Essaie la ville, ou demande le code du club à ton coach.</p>'}${P.res === null ? '' : notListedLine(P.done, P.res.length > 0)}`;
+  const res = `${P.res === null ? '' : P.res.length ? `<div class="stack">${P.res.map(resultCard).join('')}</div>` : '<p class="empty">Aucun club trouvé. Essaie la ville, ou demande le code du club à ton coach.</p>'}${P.res === null ? '' : notListedLine(P.done, P.res.length > 0)}`;
   return part === 'form' ? form : part === 'results' ? res : form + res;
 }
 // 5.0.0 · n° 197 : écran d'ouverture de l'identité (fond encre, « club » bleu clair, slogan), avec la recherche d'un club sous le slogan
+// bêta 1.9.2 (Gaël, 29 novembre 2026) : dans un navigateur, page d'entrée plus vendeuse (mini présentation, « Découvrir
+// mypocketclub » vers accueil.html), au thème de l'appareil ; dans l'application installée, rien ne change.
+const PITCH = [
+  ['Joueurs et parents', '« Tu viens samedi ? »', 'Oui ou non en un geste. Le coach sait qui vient, sans relancer tout le monde.'],
+  ['Coachs', 'Entraînements et matchs', 'Présences, séances et tactiques : le coach gère tout au même endroit.'],
+  ['Matchs', 'La convocation prête', 'Joueurs, heure, gymnase et plan : un PDF aux couleurs du club, à envoyer.'],
+  ['Bureau', 'La vitrine du club', 'Une page publique, mise à jour toute seule : équipes, horaires, gymnases.'],
+];
+function webHome() {
+  const disc = '<a class="btn jaune" href="accueil.html">Découvrir mypocketclub →</a>';
+  return `<div class="ouvert web" data-ouv="1"><header class="wtop"><span class="wlogo">${wordmark(28)}</span><nav class="wnav"><a class="wlink" href="accueil.html">Découvrir mypocketclub</a><button class="btn ghost small" data-act="auth" data-v="login">Se connecter</button><button class="btn main small" data-act="auth" data-v="signup">S'inscrire</button></nav></header>
+  <main class="whero"><div class="wtxt"><span class="wkick">Application pour clubs sportifs · basket et volley</span><h1 class="wh1">Tout ton club dans ta <span class="jaune">poche</span>.</h1>
+  <p class="wlead">Agenda, réponses, présences, convocations, messages, cotisations et vitrine du club : ce que les bénévoles font aujourd'hui avec une dizaine d'outils, au même endroit.</p>
+  <div class="btns">${disc}<a class="btn ghost" href="accueil.html#test">Demander un test</a></div><p class="note">Sur téléphone, tablette et ordinateur. Sans magasin d'applications.</p></div>
+  <div class="wsearch"><h2>Trouve ton club</h2>${searchBlock('form')}${searchBlock('results')}<button class="btn link" data-act="reco">Recommander ${esc(BRAND.name)} à mon club</button></div></main>
+  <section class="wpitch"><div class="win"><h2>${esc(BRAND.name)}, en quatre gestes</h2><div class="wcards">${PITCH.map(([k, t, d]) => `<div class="card"><span class="wtag">${esc(k)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('')}</div>
+  <div class="wband"><p><b>Président, coach, bénévole ?</b> Vois tout ce que ${esc(BRAND.name)} fait pour ton club.</p>${disc}</div></div></section>
+  <footer class="wfoot">${legalFoot()}<p class="note">${esc(BRAND.name)} ${esc(VERSION)} · version de test · Contact : <a href="mailto:${esc(BRAND.contact)}">${esc(BRAND.contact)}</a></p></footer></div>`;
+}
 export function publicHome() {
+  if (!standalone()) return webHome();
   return `<div class="ouvert" data-ouv="1"><div class="splash" style="flex:none;padding:calc(36px + env(safe-area-inset-top)) 20px 4px">${wordmark(44, null, true)}<p class="slog">Tout ton club dans ta poche.</p></div><main class="bd" style="padding-top:12px">
   ${searchBlock('form')}
   <div class="btns"><button class="btn main" data-act="auth" data-v="login">Se connecter</button></div>

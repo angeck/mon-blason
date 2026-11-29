@@ -157,3 +157,8 @@ button{font:inherit}
   .vnum{flex-direction:column;align-items:flex-start;gap:4px}.vnum b{font-size:30px}.vblason{width:72px;height:72px}.vecu{transform:scale(.85);transform-origin:left center}.vtop{margin-bottom:28px}.vhd .wrap{padding-bottom:36px}
   .vmain{gap:36px}.grid2,.teams{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.cal{display:none}.callist{display:block}
   .vmodal{padding:0;align-items:stretch}.vform{max-width:none;border-radius:0}}
+/* bêta 1.9.2 : petit ballon mypocketclub (retour à l'accueil) et « S'inscrire » (le club est choisi d'avance) */
+.vtop .vmpc{border:0;padding:0;opacity:1;flex:none;display:flex}
+.vtop .vmpc img{width:30px;height:30px;display:block}
+.vtop a.plein{background:var(--club-txt);color:var(--club);border-color:var(--club-txt);opacity:1}
+@media (max-width:420px){.vtop .url{display:none}.vtop{justify-content:flex-end}.vtop .vmpc{margin-right:auto}}
