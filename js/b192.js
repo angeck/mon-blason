@@ -4,6 +4,7 @@
 //   « Crée ton compte » s'ouvre ; après la connexion, la demande d'adhésion s'ouvre et la personne choisit son profil.
 import { S, sb, esc, hooks, run, render, store, ACTIONS } from './core.js';
 import { loadPublicClub } from './auth.js';
+import { icon } from './ui.js';
 
 const arr = (x) => (Array.isArray(x) ? x : []);
 const when = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
@@ -32,3 +33,19 @@ export function captureJoin() {
   ses.then(({ data }) => { if (!data?.session) { S.authMode = 'signup'; S.view = { type: 'auth' }; render(true); } }).catch(() => {});
   return true;
 }
+
+// ---------- bêta 1.9.3 · onglet Club : carte « Vitrine du club » (Gaël, 29 novembre, 20 h 28) ----------
+// Seulement si la vitrine du club est activée ; pour tous les profils (lecture : la modification reste dans Président › Vitrine).
+const vitSlug = () => {
+  if (!S.clubId) return '';
+  if (S.vitLinkClub !== S.clubId) {
+    const cid = S.clubId; S.vitLinkClub = cid; S.vitLink = '';
+    sb.rpc('public_club', { p_club: cid }).then(({ data }) => { if (S.vitLinkClub === cid && data?.vitrine) { S.vitLink = data.vitrine; render(true); } }).catch(() => {});
+  }
+  return S.vitLink || '';
+};
+hooks.vitrineCard = () => {
+  const s = vitSlug(); if (!s) return '';
+  const href = new URL('./' + s, location.href.split('#')[0].replace(/[^/]*$/, '')).href;
+  return `<div class="card" data-anchor="clubvitrine"><div class="row static"><span class="g">Vitrine du club<small>La page publique du club : planning, équipes, gymnases, contact.</small></span><a class="btn small main" href="${esc(href)}" target="_blank" rel="noopener">${icon('search', 18)}Voir la vitrine</a></div></div>`;
+};

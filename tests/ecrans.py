@@ -437,6 +437,11 @@ with sync_playwright() as p:
     pg.evaluate("(async()=>{const c=await import('/js/core.js'); window.__FAKE.club_gyms=[{id:'gy1',club_id:c.S.clubId,name:'Gymnase du Parc',address:'1 rue du Parc, 91000 Testville',position:0,created_at:'2026-01-01T00:00:00Z'}]; c.S.gymsClub=null; c.render(true);})()"); pg.wait_for_timeout(600)
     check('n° 305 : onglet Club : « Gymnases du club » avec l’adresse qui ouvre la carte', has('Gymnases du club') and pg.locator('[data-anchor=clubgyms] .placelink').count() == 1 and pg.locator('[data-anchor=clubgyms] input, [data-anchor=clubgyms] form').count() == 0)
     pg.evaluate("(async()=>{const c=await import('/js/core.js'); window.__FAKE.club_gyms=[]; c.S.gymsClub=null; c.render(true);})()"); pg.wait_for_timeout(300)
+    # bêta 1.9.3 : onglet Club › carte « Vitrine du club » (seulement si la vitrine est activée), avant les trois items
+    check('bêta 1.9.3 · onglet Club : pas de carte « Vitrine du club » quand la vitrine n’est pas activée', pg.locator('[data-anchor=clubvitrine]').count() == 0)
+    pg.evaluate("(async()=>{const c=await import('/js/core.js'); (window.__FAKE.clubs||[]).forEach(x=>{x.vitrine_slug='bc-testville-91'}); c.S.vitLinkClub=null; c.S.vitLink=''; c.render(true);})()"); pg.wait_for_timeout(500)
+    check('bêta 1.9.3 · onglet Club : carte « Vitrine du club » avec « Voir la vitrine », au-dessus de « Contacter le club »', pg.locator('[data-anchor=clubvitrine] a[href$="bc-testville-91"]').count() == 1 and pg.evaluate("(()=>{const a=document.querySelector('[data-anchor=clubvitrine]'),b=[...document.querySelectorAll('summary')].find(s=>s.textContent.includes('Contacter le club'));return !!a&&!!b&&(a.compareDocumentPosition(b)&4)>0})()"))
+    pg.evaluate("(async()=>{const c=await import('/js/core.js'); (window.__FAKE.clubs||[]).forEach(x=>{delete x.vitrine_slug}); c.S.vitLinkClub=null; c.S.vitLink=''; c.render(true);})()"); pg.wait_for_timeout(300)
     check('n° 101 · onglet Club : plus de « Créer une équipe » (la création est dans l’espace)', not has('Créer une équipe') and pg.locator('#teamnewc').count() == 0)
     act('[data-act=espace]'); act('[data-act=casq][data-v="f:Trésorier"]'); act('[data-act=ftab][data-v=rubs]'); act('[data-act=rub][data-id=technique]')
     check('n° 101 · rubrique Technique : « Créer une équipe » et « Importer des équipes »', has('Créer une équipe') and pg.locator('[data-act=timport]').count() == 1)
@@ -1700,7 +1705,7 @@ with sync_playwright() as p:
     check('accueil public : recherche, se connecter, lien « Je n’ai pas encore de compte »', 'Chercher un club' in t2() and 'Se connecter' in t2() and 'Je n’ai pas encore de compte' in t2().replace("'", '’'))
     # 5.0.0 · n° 197 : écran d'ouverture de l'identité
     check('n° 197 · slogan de l’identité', 'Tout ton club dans ta poche' in t2())
-    check('n° 197 · pied : mentions légales, version, contact et site', all(x in t2() for x in ['Mentions légales', 'Vos données', 'Conditions', 'bêta 1.9.2 · version de test', 'contact@', 'Site :']))
+    check('n° 197 · pied : mentions légales, version, contact et site', all(x in t2() for x in ['Mentions légales', 'Vos données', 'Conditions', 'bêta 1.9.3 · version de test', 'contact@', 'Site :']))
     check('n° 197 · fond encre et logo « club » bleu clair', pg2.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(17, 22, 46)' and pg2.evaluate("getComputedStyle(document.querySelector('.ouvert .wordmark .club')).color") == 'rgb(107, 139, 255)')
     check('n° 197 · la recherche est visible sans défiler sur 360 × 640', (pg2.set_viewport_size({'width': 360, 'height': 640}) or True) and pg2.evaluate("document.querySelector('#psf button[type=submit]').getBoundingClientRect().bottom") <= 640)
     # bêta 1.7.3 · n° 288 : page avant la connexion, sur tablette et ordinateur : logo au centre (plus de marge de la colonne d'onglets)

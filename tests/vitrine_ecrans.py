@@ -75,6 +75,8 @@ with sync_playwright() as p:
         check(f'{tag} · adresse /nom-du-club servie par 404.html : nom du club', 'Basket Club des Tilleuls' in t)
         check(f'{tag} · chiffres', '28' in t and 'licenciés' in t)
         check(f'{tag} · bêta 1.9.2 : ballon mypocketclub vers l’accueil, « Se connecter » et « S’inscrire » (club choisi d’avance)', pg.locator('.vtop a.vmpc').count() == 1 and pg.locator('.vtop a', has_text='Se connecter').count() == 1 and pg.locator('.vtop a.plein').count() == 1 and '#rejoindre=' in (pg.get_attribute('.vtop a.plein', 'href') or ''))
+        check(f'{tag} · bêta 1.9.3 : logo complet « my pocket club » (jamais le ballon seul), ballon du sport du club dans le « o »', pg.locator('.vtop a.vmpc .wm .my').count() == 1 and pg.locator('.vtop a.vmpc .wm .club').count() == 1 and (pg.get_attribute('.vtop a.vmpc img.ball', 'src') or '').endswith('ballon-basket.svg'))
+        check(f'{tag} · bêta 1.9.3 : le logo tient dans l’en-tête (rien ne dépasse)', pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
         check(f'{tag} · planning : équipes et heures dynamiques', 'U11 mixte' in t and ('14h–15h30' in t or '14 h – 15 h 30' in t))
         check(f'{tag} · créneaux cachés : horaires sur demande', 'horaires sur demande' in t)
         check(f'{tag} · Complet et On recrute', 'Complet' in t and 'On recrute' in t)

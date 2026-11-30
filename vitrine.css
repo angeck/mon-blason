@@ -159,6 +159,20 @@ button{font:inherit}
   .vmodal{padding:0;align-items:stretch}.vform{max-width:none;border-radius:0}}
 /* bêta 1.9.2 : petit ballon mypocketclub (retour à l'accueil) et « S'inscrire » (le club est choisi d'avance) */
 .vtop .vmpc{border:0;padding:0;opacity:1;flex:none;display:flex}
-.vtop .vmpc img{width:30px;height:30px;display:block}
+.vtop .vmpc{font-size:22px;font-weight:800}
 .vtop a.plein{background:var(--club-txt);color:var(--club);border-color:var(--club-txt);opacity:1}
 @media (max-width:420px){.vtop .url{display:none}.vtop{justify-content:flex-end}.vtop .vmpc{margin-right:auto}}
+
+/* bêta 1.9.3 : logo mypocketclub (mot-symbole), jamais le ballon seul ; ballon du sport du club dans la vitrine, étoile au chargement */
+.wm{display:inline-flex;align-items:center;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;letter-spacing:-.04em;line-height:1;white-space:nowrap}
+.wm .my{display:inline-block;background:#FFC93C;color:#11162E;border-radius:.2em;padding:0 .09em .12em;letter-spacing:-.03em;transform:rotate(-5deg);margin-right:.07em;box-shadow:0 0 0 .035em #11162E}
+.wm .pocket{display:inline-flex;align-items:center}
+.wm .ball{flex:none;width:.62em;height:.62em;margin:0 .02em}
+.vload .wm{font-size:48px;color:#11162E}.vload .wm .club{color:#2F5BFF}
+@media (max-width:420px){.vtop{gap:8px;justify-content:flex-start}.vtop .vmpc{font-size:18px;margin-right:auto}.vtop a:not(.vmpc){padding:7px 12px;font-size:14px}}
+.vtop .wm{font-size:inherit;color:inherit}
+@media (max-width:380px){.vtop a:not(.vmpc){padding:6px 10px;font-size:13px}}
+@media (max-width:420px){.vtop{flex-wrap:wrap;row-gap:10px}}
+@media (max-width:380px){.vtop{gap:6px}}
+@media (max-width:380px){.vtop .vmpc{flex-basis:100%}}
+.vload .wm{font-size:clamp(32px,11vw,48px)}

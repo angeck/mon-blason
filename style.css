@@ -1070,9 +1070,7 @@ html.ouv:has(.ouvert.web),html.ouv:has(.ouvert.web) body{background:var(--pc-fon
 .ouvert.web .note,.ouvert.web .empty{color:var(--pc-texte-doux)}
 .ouvert.web .note a{color:var(--pc-action)}
 .ouvert.web .jaune{color:inherit}
-.ouvert.web h1 .jaune{color:#B07A00}
-@media (prefers-color-scheme:dark){:root:not([data-theme="clair"]) .ouvert.web h1 .jaune{color:var(--pc-jaune)}}
-:root[data-theme="sombre"] .ouvert.web h1 .jaune{color:var(--pc-jaune)}
+.ouvert.web h1 .jaune{background:var(--pc-jaune);color:var(--pc-encre);border-radius:.2em;padding:0 .12em .06em;display:inline-block;transform:rotate(-2deg)}
 .pill.vit{background:var(--pc-oui-fond);color:var(--pc-oui-texte);white-space:nowrap}
 .wtop{width:100%;max-width:1200px;margin:0 auto;box-sizing:border-box;padding:calc(16px + env(safe-area-inset-top)) 20px 8px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .wnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

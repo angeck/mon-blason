@@ -273,7 +273,7 @@ export function clubTab() {
   // n° 101 : la gestion se fait dans l'espace (bouton « Mes rôles ») ; 5.1.0 (n° 190) : les demandes à valider aussi, plus dans l'onglet Club
     h += `<div class="card yellow" style="transform:none"><span class="kick" style="color:var(--pc-texte-ecran)">Code pour rejoindre le club</span><span class="codebox">${esc(c.join_code)}</span><button class="btn ink small" data-act="share">${icon('share', 18, '#FFFFFF')}Partager l'invitation</button></div>`;
   // 5.1.0 (n° 191) : la page « Gestion du club » n'existe plus ; la liste des membres (consulter) est dans l'onglet Club pour tous
-  h += contactsBlock() + (hooks.gymsBlock ? hooks.gymsBlock() : '') + teamsBlock() + (board ? '' : feesBlock()) + membersBlock(); // bêta 1.8.2 · n° 305 : gymnases
+  h += (hooks.vitrineCard ? hooks.vitrineCard() : '') + contactsBlock() + (hooks.gymsBlock ? hooks.gymsBlock() : '') + teamsBlock() + (board ? '' : feesBlock()) + membersBlock(); // bêta 1.8.2 · n° 305 : gymnases
   return h;
 }
 
