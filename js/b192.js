@@ -22,7 +22,7 @@ export function captureJoin() {
   const m = /^#rejoindre=([0-9a-f-]{36})$/.exec(location.hash || ''); if (!m) return false;
   const id = m[1];
   history.replaceState(null, '', location.pathname + location.search);
-  store.set('pc_join', JSON.stringify({ id, name: 'ce club' }));
+  store.set('pc_join', JSON.stringify({ id, name: 'ce club' })); S.authMode = 'signup';
   loadPublicClub(id).then(() => {
     const c = (S.pclubs || {})[id];
     if (!c) { store.set('pc_join', ''); render(true); return; }

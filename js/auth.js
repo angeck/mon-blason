@@ -160,7 +160,7 @@ export function authScreen() {
 export function recoveryScreen() {
   return header({ title: 'Choisis un nouveau mot de passe', brand: true }) + `<main class="bd"><form id="npwf" class="card lift">${newPwdFields('np')}<button class="btn main" type="submit">Enregistrer le mot de passe</button></form></main>`;
 }
-const pendingJoin = () => { try { return JSON.parse(store.get('pc_join') || 'null'); } catch { return null; } };
+export const pendingJoin = () => { try { return JSON.parse(store.get('pc_join') || 'null'); } catch { return null; } };
 export async function loadPublicClub(id) {
   S.pclubs = S.pclubs || {};
   const { data, error } = await sb.rpc('public_club', { p_club: id });
