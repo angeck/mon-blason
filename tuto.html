@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- mypocketclub · bêta 1.9.4 (Gaël, 30 novembre 2026) : page des tutos en vidéo (mypocketclub.fr/tuto.html).
+     Une vidéo = un bloc <article class="vid"> (copier le dernier bloc pour en ajouter une ; fichiers dans videos/).
+     Même look et même thème que accueil.html. Caché des moteurs jusqu'au vrai lancement : retirer la ligne « robots » ce jour-là. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light dark">
+<title>Tutos en vidéo · mypocketclub</title>
+<meta name="description" content="mypocketclub en vidéo : créer un entraînement, choisir les exercices, faire l'appel et montrer une tactique, sur téléphone.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="mypocketclub · la partie coach en vidéo">
+<meta property="og:description" content="Créer un entraînement, choisir les exercices, faire l'appel, montrer une tactique : 1 min 30 sur téléphone.">
+<meta property="og:image" content="https://mypocketclub.fr/videos/tuto-coach.jpg">
+<meta name="theme-color" content="#11162E">
+<script>
+try{var t=localStorage.getItem("pc_theme");if(t==="clair"||t==="sombre")document.documentElement.setAttribute("data-theme",t)}catch(e){}
+</script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--bleu:#2F5BFF;--bleu-clair:#6B8BFF;--jaune:#FFC93C;--encre:#11162E;
+  --fond:#F7F8FC;--papier:#FFFFFF;--bande:#EEF1FA;--trait:#D8DCEA;--pale:#F4F6FF;--texte:#11162E;--doux:#4A5068;--action:#2F5BFF;--action-txt:#FFFFFF;
+  --titre:"Bricolage Grotesque",system-ui,sans-serif;--corps:"DM Sans",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="clair"]){--fond:#0E1120;--papier:#1A1F36;--bande:#11162E;--trait:#2C3354;--pale:#232A4A;--texte:#F2F4FF;--doux:#A9AFC9;--action:#6B8BFF;--action-txt:#11162E;color-scheme:dark}}
+:root[data-theme="sombre"]{--fond:#0E1120;--papier:#1A1F36;--bande:#11162E;--trait:#2C3354;--pale:#232A4A;--texte:#F2F4FF;--doux:#A9AFC9;--action:#6B8BFF;--action-txt:#11162E;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fond);color:var(--texte);font-family:var(--corps);font-size:17px;line-height:1.5}
+a{color:var(--action)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+.band{background:var(--bande);border-top:1px solid var(--trait);border-bottom:1px solid var(--trait)}
+section{padding:48px 0}
+h1,h2,h3{margin:0}
+h1{font-family:var(--titre);font-weight:800;font-size:44px;line-height:1.02;letter-spacing:-.03em}
+h2{font-family:var(--titre);font-weight:800;font-size:30px;line-height:1.1;letter-spacing:-.02em}
+p{margin:0}
+.doux{color:var(--doux)}
+.lead{font-size:19px;color:var(--doux)}
+.pill{display:inline-flex;align-self:flex-start;border-radius:20px;padding:5px 14px;font-weight:700;font-size:14px}
+.pill.j{background:var(--jaune);color:var(--encre)}
+.pill.p{background:var(--pale);color:var(--texte)}
+.poche{background:var(--jaune);color:var(--encre);border-radius:.2em;padding:0 .12em .06em;display:inline-block;transform:rotate(-2deg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 26px;border-radius:28px;font:inherit;font-weight:700;text-decoration:none;border:2px solid transparent;cursor:pointer;text-align:center}
+.btn.j{background:var(--jaune);color:var(--encre);border-color:var(--jaune)}
+.btn.c{background:transparent;color:var(--texte);border-color:var(--trait)}
+.btn.s{min-height:44px;padding:8px 18px;font-size:15px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:16px}
+/* logo (mêmes règles que l'application) */
+.wm{display:inline-flex;align-items:center;font-family:var(--titre);font-weight:800;font-size:28px;letter-spacing:-.04em;line-height:1;white-space:nowrap;color:var(--texte);text-decoration:none}
+.wm .my{display:inline-block;background:var(--jaune);color:var(--encre);border-radius:.2em;padding:0 .09em .12em;letter-spacing:-.03em;transform:rotate(-5deg);margin-right:.07em}
+.wm img{width:.62em;height:.62em;margin:0 .02em}
+.wm .cl{color:var(--action)}
+/* en-tête */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:8px}
+.nav{display:flex;align-items:center;gap:6px}
+.nav .l{color:var(--doux);text-decoration:none;font-weight:500;padding:10px}
+.nav .l,.nav .btn.c{display:none}
+.hero{padding-top:28px;padding-bottom:8px;max-width:940px}
+/* une vidéo */
+.vid{display:grid;gap:28px;align-items:start}
+.vid video{display:block;width:100%;height:auto;max-width:340px;margin:0 auto;aspect-ratio:9/16;border-radius:26px;border:5px solid var(--encre);background:#0A0D1C;box-shadow:0 18px 40px rgba(17,22,46,.25)}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.chap{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.chap button{width:100%;display:flex;gap:14px;align-items:center;text-align:left;min-height:52px;padding:10px 16px;border-radius:16px;border:1px solid var(--trait);background:var(--papier);color:var(--texte);font:inherit;cursor:pointer}
+.chap button:hover,.chap button.on{border-color:var(--action)}
+.chap time{font-weight:700;color:var(--action);min-width:44px;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--doux)}
+/* demande de test */
+.test{background:#2F5BFF;color:#FFF}
+.test .in{display:flex;flex-direction:column;gap:18px;align-items:flex-start}
+footer{padding:32px 0 calc(40px + env(safe-area-inset-bottom));color:var(--doux);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer nav{display:flex;gap:18px;flex-wrap:wrap}
+footer a{color:var(--doux)}
+@media (min-width:600px){
+  .wrap{padding:0 40px}
+  h1{font-size:56px}h2{font-size:36px}
+  .nav .btn.c{display:inline-flex}
+  section{padding:64px 0}
+  .vid{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:40px}
+  .vid video{margin:0}
+}
+@media (min-width:960px){
+  .nav .l{display:inline}
+  h1{font-size:66px}
+  .vid{grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:64px}
+  .vid video{max-width:380px}
+}
+@media (max-width:599px){.nav .btn.j{padding:8px 14px;white-space:nowrap;font-size:14px}.wm{font-size:24px}}
+</style>
+</head>
+<body id="haut">
+
+<header class="wrap top">
+  <a class="wm" href="./" aria-label="my pocket club, retour à la recherche de club"><span class="my">my</span>p<img src="img/ballon-mypocketclub-etoile.svg" alt="">cket<span class="cl">club</span></a>
+  <nav class="nav" aria-label="Menu">
+    <a class="l" href="accueil.html">Découvrir mypocketclub</a>
+    <a class="btn c s" href="./">Se connecter</a><a class="btn j s" href="accueil.html#test">Demander un test</a>
+  </nav>
+</header>
+
+<main>
+<div class="wrap hero stack">
+  <span class="pill p">Tutos en vidéo</span>
+  <h1>mypocketclub en <span class="poche">vidéo</span>.</h1>
+  <p class="lead">Des vidéos courtes, sur téléphone, avec un club et des noms inventés. Chaque vidéo montre une partie de l'application, du début à la fin.</p>
+</div>
+
+<!-- Pour ajouter une vidéo : copier le bloc <section> ci-dessous, changer l'id, les fichiers de videos/, le titre, la durée et les chapitres (data-t en secondes). -->
+<section id="coach">
+  <article class="wrap vid">
+    <video controls playsinline preload="metadata" poster="videos/tuto-coach.jpg" width="1080" height="1920" aria-label="Vidéo : la partie coach de mypocketclub">
+      <source src="videos/tuto-coach.mp4" type="video/mp4">
+    </video>
+    <div class="stack">
+      <div class="meta"><span class="pill j">Pour les coachs</span><span class="pill p">1 min 36</span><span class="pill p">Sans son</span></div>
+      <h2>La partie coach</h2>
+      <p class="lead">Créer un entraînement, choisir les exercices de la séance, faire l'appel le jour J et montrer une tactique pendant la séance.</p>
+      <ol class="chap" aria-label="Chapitres">
+        <li><button type="button" data-t="3.5"><time>0:03</time><span>Créer l'entraînement, qui revient chaque semaine</span></button></li>
+        <li><button type="button" data-t="21"><time>0:21</time><span>Choisir les exercices de la séance</span></button></li>
+        <li><button type="button" data-t="41"><time>0:41</time><span>Faire l'appel le jour J</span></button></li>
+        <li><button type="button" data-t="55.5"><time>0:55</time><span>Montrer une tactique pendant la séance</span></button></li>
+        <li><button type="button" data-t="74"><time>1:14</time><span>Tout ce que fait mypocketclub</span></button></li>
+      </ol>
+      <p class="note">Club, enfants et chiffres inventés.</p>
+    </div>
+  </article>
+</section>
+
+<section class="test">
+  <div class="wrap in">
+    <h2 style="font-size:40px">Essaie-le avec ton club.</h2>
+    <p style="font-size:19px">Laisse-nous tes coordonnées : on te répond pour lancer le test avec une équipe ou tout le club.</p>
+    <div class="btns"><a class="btn j" href="accueil.html#test">Demander un test pour mon club</a><a class="btn c" style="color:#FFF;border-color:rgba(255,255,255,.6)" href="accueil.html">Voir tout ce que fait mypocketclub</a></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap"><span>mypocketclub · Tout ton club dans ta poche</span><nav aria-label="Liens"><a href="accueil.html">Découvrir mypocketclub</a><a href="./">Chercher mon club</a><a href="./">Vos données et mentions légales</a><a href="mailto:contact@mypocketclub.fr">contact@mypocketclub.fr</a></nav></div>
+</footer>
+
+<script>
+// Chapitres : un toucher place la vidéo au bon moment et la lance ; le chapitre en cours est surligné
+document.querySelectorAll('.vid').forEach(function (a) {
+  var v = a.querySelector('video'), bs = [].slice.call(a.querySelectorAll('.chap button'));
+  bs.forEach(function (b) { b.addEventListener('click', function () { v.currentTime = +b.dataset.t; v.play().catch(function () {}); }); });
+  v.addEventListener('timeupdate', function () {
+    var cur = null; bs.forEach(function (b) { if (v.currentTime >= +b.dataset.t - 0.2) cur = b; });
+    bs.forEach(function (b) { b.classList.toggle('on', b === cur); });
+  });
+});
+// Une seule vidéo joue à la fois
+document.addEventListener('play', function (e) { document.querySelectorAll('video').forEach(function (v) { if (v !== e.target) v.pause(); }); }, true);
+</script>
+</body>
+</html>
