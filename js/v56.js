@@ -42,6 +42,7 @@ async function load(tab) {
   if (cockpit) { try { const r = await sb.rpc('admin_ai_stats'); a.ai = r.error ? (/function|fonction|schema cache/i.test(r.error.message || '') ? { missing: true } : null) : r.data; } catch { a.ai = null; } }
   // 5.11.0 · n° 228 : e-mails du jour et du mois (sans message d'erreur si le script 5.11.0 n'est pas encore lancé)
   if (cockpit) { try { const r = await sb.rpc('admin_mail_stats'); a.mails = r.error ? (/function|fonction|schema cache/i.test(r.error.message || '') ? { missing: true } : null) : r.data; } catch { a.mails = null; } }
+  if (cockpit && S.admQuo) { S.admQuo.data = undefined; S.admQuo.aud = null; } // bêta 1.9.3 : quotas et audience relus
   if (cockpit) await crmLoadHome(); // bêta 1.3.0 : fiches des clubs, actions, usage, parc, phrases à ranger
   if (tab === 'clubs') await crmLoadList();
   if (tab === 'clubs' || tab === 'todo' || tab === 'club' || tab === 'usage') a.clubs = arr(await rpc('admin_club_list')) || a.clubs || [];
@@ -103,7 +104,7 @@ function usageTab() {
   const ov = A().ov; if (!ov) return '<p class="empty">Chargement…</p>';
   const n = (k) => +ov[k] || 0;
   const parc = `<section class="card"><div class="kick">Le parc</div><div class="admnums">${[['clubs', 'clubs'], ['accounts', 'comptes'], ['players', 'joueurs'], ['active7', 'actifs 7 j']].map(([k, l]) => `<div><div class="big">${n(k)}</div><div class="det">${l}</div></div>`).join('')}</div></section>`;
-  return `${parc}<div class="sec"><h2>Ce qui sert, ce qui ne sert pas</h2></div>${usageCard()}<div class="sec"><h2>Entonnoir</h2></div><div class="kgrid">${funnelCard()}</div>${parcBlock()}`;
+  return `${parc}${hooks.audienceCard ? hooks.audienceCard() : ''}<div class="sec"><h2>Ce qui sert, ce qui ne sert pas</h2></div>${usageCard()}<div class="sec"><h2>Entonnoir</h2></div><div class="kgrid">${funnelCard()}</div>${parcBlock()}`;
 }
 // Coûts et quotas : IA, e-mails, abonnements, objectif
 function coutsTab() {
@@ -112,7 +113,7 @@ function coutsTab() {
   const subs = `<section class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="kick">Abonnements</div><button class="btn link" data-act="admgo" data-k="clubs:subs">Voir</button></div>
     <div class="admnums three">${[['sub_test', 'en test'], ['sub_free', 'gratuits'], ['sub_paid', 'payants']].map(([k, l]) => `<div><div class="big">${n(k)}</div><div class="det">${l}</div></div>`).join('')}</div>
     <div class="row static"><span class="g">Montant prévu (clubs payants)</span><b>${euros(n('due_cents'))}</b></div></section>`;
-  return `${aiCard()}${mailCard()}${subs}${goalCard(n('sub_paid'))}`;
+  return `${aiCard()}${mailCard()}${hooks.quotaCard ? hooks.quotaCard() : ''}${subs}${goalCard(n('sub_paid'))}`; // bêta 1.9.3 · n° 308
 }
 // Clubs (bêta 1.3.0) : le suivi par club (fiches) ou les comptes inscrits (validation, abonnements, corbeille)
 function clubsCrmTab() {

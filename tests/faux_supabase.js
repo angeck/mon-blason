@@ -266,6 +266,12 @@ const RPC = {
   admin_crm_delete: (a) => { window.__CRMDEL = a; window.__CRM = window.__CRM.filter((x) => x.id !== a.p_contact); return null; },
   admin_reports: () => window.__AREP || [{ report_id: 'rep-1', club_id: 'ac-2', club_name: 'Volley Test', group_name: 'Seniors', body: 'Message signalé fictif', author_name: 'Membre Fictif', reason: 'Pas adapté', forwarded_at: '2026-11-12T09:00:00Z', president_email: 'vera@exemple.invalid', admin_done_at: null, admin_note: null }],
   admin_purge_preview: () => [{ item: 'messages à effacer', n: 0 }, { item: 'présences à anonymiser', n: 3 }, { item: 'comptes inactifs à prévenir par e-mail', n: 2 }],
+  // bêta 1.9.3 · n° 308 et 309
+  admin_quota_stats: () => { const t = new Date().toISOString().slice(0, 10), d = (k) => { const x = new Date(t + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - k); return x.toISOString().slice(0, 10); };
+    return { today: t, mails: [{ d: d(2), n: 12 }, { d: d(1), n: 30 }, { d: t, n: 85 }], ai: [{ d: d(3), n: 4, usd: 0.08 }, { d: t, n: 2, usd: 0.04 }], ai_credit: 5,
+      limits: { jour: 100, semaine: 700, mois: 3000, seuil: 0.8 }, alerts: [{ title: 'E-mails : 80 % de la limite', body: '85 sur 100', at: new Date().toISOString(), mailed: true }] }; },
+  admin_audience: ({ p_club }) => ({ weeks: 8, club: p_club, clubs: [{ id: 'c-a', name: 'AS Test Basket' }],
+    cells: p_club ? [{ dow: 3, h: 18, rep: 2, msg: 0, appel: 0 }] : [{ dow: 3, h: 18, rep: 20, msg: 5, appel: 1 }, { dow: 6, h: 10, rep: 4, msg: 2, appel: 3 }, { dow: 1, h: 2, rep: 1, msg: 0, appel: 0 }] }),
   admin_mail_stats: () => ({ jour: 85, mois: 410, limite_jour: 100, limite_mois: 3000, types: { convocation: { jour: 3, mois: 40, echecs: 1 }, attestation: { jour: 2, mois: 5, echecs: 0 } } }), // 5.11.0 · n° 228
   admin_purge_run: () => { window.__PURGED = true; return [{ item: 'messages à effacer', n: 0 }, { item: 'présences à anonymiser', n: 3 }]; },
   admin_log_list: () => [{ at: '2026-11-12T09:30:00Z', admin_name: 'Gaël Test', action: 'abonnement modifié', club_name: 'Volley Test', detail: {} }],

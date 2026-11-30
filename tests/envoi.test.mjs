@@ -70,5 +70,20 @@ check('passage : aucun téléphone n’a reçu → gardée pour un nouvel essai'
 check('passage : téléphone désinscrit → retiré de la base', res.p_gone.join() === 'https://push.exemple.invalid/gone');
 check('passage : clé de service envoyée à la base', calls[0][2].apikey === 'eyJ.fictif' && calls[0][2].Authorization === 'Bearer eyJ.fictif');
 check('passage : bilan renvoyé', out.sent === 3 && out.failed === 1 && out.gone === 1);
+// Bêta 1.9.3 · n° 308 : alertes de quota par e-mail aux administrateurs
+{
+  const seen = []; let logged = null;
+  const ff = async (u, o) => {
+    if (String(u).includes('/rpc/quota_alerts_mail_take')) return new Response(JSON.stringify({ alerts: [{ title: 'E-mails : 80 % de la limite', body: '85 e-mails aujourd’hui sur 100 <test>' }], admins: ['admin@exemple.invalid'] }), { status: 200 });
+    if (String(u).includes('/rpc/mail_log_add')) { logged = JSON.parse(o.body); return new Response('', { status: 204 }); }
+    if (String(u).startsWith('https://api.resend.com/')) { seen.push(JSON.parse(o.body)); return new Response('{"id":"x"}', { status: 200 }); }
+    return new Response('null', { status: 200 });
+  };
+  const n = await F.quotaMails({ ...env, resend: 're_fictif' }, ff);
+  check('n° 308 : alerte de quota envoyée par e-mail aux administrateurs, texte échappé', n === 1 && seen.length === 1 && seen[0].to.join() === 'admin@exemple.invalid' && seen[0].subject.includes('80 %') && seen[0].html.includes('&lt;test&gt;'));
+  check('n° 308 : e-mail d’alerte compté dans le journal des e-mails', logged && logged.p_kind === 'alerte_quota');
+  const none = await F.quotaMails({ ...env, resend: '' }, ff);
+  check('n° 308 : sans clé Resend, aucun e-mail', none === 0 && seen.length === 1);
+}
 console.log(`\n   ${ok} réussis sur ${ok + ko} tests d'envoi`);
 process.exit(ko ? 1 : 0);

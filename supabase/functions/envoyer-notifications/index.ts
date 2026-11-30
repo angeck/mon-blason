@@ -10,6 +10,7 @@
 //   VAPID_PRIVATE_KEY  clé privée (jamais publiée)
 //   VAPID_SUBJECT      adresse de contact, ex. mailto:contact@mypocketclub.fr
 //   PUSH_SECRET        mot de passe que le programme automatique (étape 4) joint à chaque appel
+//   RESEND_API_KEY     (déjà là pour les e-mails) : alertes de quota envoyées aux administrateurs (bêta 1.9.3, n° 308)
 // SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis d'office par Supabase.
 
 const enc = new TextEncoder();
@@ -56,12 +57,12 @@ export async function vapidHeader(endpoint: string, pub: string, priv: string, s
 }
 
 type Row = { queue_id: number; endpoint: string; p256dh: string; auth: string; title: string; body: string; url: string; tag: string };
-type Env = { url: string; key: string; pub: string; priv: string; subject: string };
+type Env = { url: string; key: string; pub: string; priv: string; subject: string; resend?: string; from?: string };
 
-async function rpc(env: Env, fn: string, args: unknown) {
+async function rpc(env: Env, fn: string, args: unknown, doFetch: typeof fetch = fetch) {
   const headers: Record<string, string> = { apikey: env.key, 'Content-Type': 'application/json' };
   if (env.key.startsWith('eyJ')) headers.Authorization = 'Bearer ' + env.key;
-  const r = await fetch(`${env.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(args) });
+  const r = await doFetch(`${env.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(args) });
   if (!r.ok) throw new Error(`${fn} : ${r.status} ${await r.text()}`);
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
@@ -99,7 +100,23 @@ export async function runOnce(env: Env, doFetch: typeof fetch = fetch) {
     if (rows.length < 200) break;
   }
   if (new Date().getUTCMinutes() === 0) await rpc(env, 'push_cleanup', {}).catch(() => {});   // ménage une fois par heure
-  return { sent, failed, gone };
+  const mailed = await quotaMails(env, doFetch).catch(() => 0);
+  return { sent, failed, gone, mailed };
+}
+
+// Bêta 1.9.3 · n° 308 : alertes de quota (80 %) envoyées aussi par e-mail aux administrateurs (une fois par alerte)
+const escH = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+export async function quotaMails(env: Env, doFetch: typeof fetch = fetch): Promise<number> {
+  if (!env.resend) return 0;
+  const x = await rpc(env, 'quota_alerts_mail_take', {}, doFetch).catch(() => null);
+  const to: string[] = (x?.admins || []).filter(Boolean), alerts: { title: string; body: string }[] = x?.alerts || [];
+  if (!to.length || !alerts.length) return 0;
+  const subject = alerts.length === 1 ? alerts[0].title : `${alerts.length} alertes de quota`;
+  const html = `<div style="font-family:Arial,sans-serif;color:#11162E;max-width:560px"><p><b>mypocketclub · Coûts et quotas</b></p>${alerts.map((a) => `<p><b>${escH(a.title)}</b><br>${escH(a.body)}</p>`).join('')}<p style="color:#4A5068;font-size:13px">Détail : espace admin › Coûts et quotas.</p></div>`;
+  const r = await doFetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.resend, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: env.from || 'mypocketclub <notifications@mypocketclub.fr>', to, subject: 'mypocketclub · ' + subject, html, text: alerts.map((a) => a.title + ' : ' + a.body).join('\n\n') }) });
+  await rpc(env, 'mail_log_add', { p_kind: 'alerte_quota', p_club: null, p_ok: r.ok }, doFetch).catch(() => {});
+  return r.ok ? 1 : 0;
 }
 
 // Point d'entrée dans Supabase
@@ -111,6 +128,7 @@ if (typeof Deno !== 'undefined' && Deno.serve) {
     const env: Env = {
       url: Deno.env.get('SUPABASE_URL'), key: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_SECRET_KEY') || '',
       pub: Deno.env.get('VAPID_PUBLIC_KEY') || '', priv: Deno.env.get('VAPID_PRIVATE_KEY') || '', subject: Deno.env.get('VAPID_SUBJECT') || 'mailto:contact@mypocketclub.fr',
+      resend: Deno.env.get('RESEND_API_KEY') || '', from: Deno.env.get('MAIL_FROM') || '',
     };
     if (!env.key) return new Response(JSON.stringify({ erreur: 'clé de service introuvable' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
     if (!env.pub || !env.priv) return new Response(JSON.stringify({ erreur: 'clés VAPID manquantes dans les Secrets' }), { status: 500, headers: { 'Content-Type': 'application/json' } });

@@ -49,7 +49,7 @@ const RK = {
   any: () => true, coach: isCoachCasq, pres: (k) => k === 'president', tres: (k) => /^f:Trésorier/.test(k), sec: (k) => /^f:Secrétaire/.test(k),
   seclic: (k) => /^f:Secrétaire/.test(k) || k === 'f:Correspondant licences', ren: (k) => k === 'f:Correspondant rencontres', dt: (k) => k === 'f:Directeur technique',
   bur: (k) => k.startsWith('f:'),
-  vp: (k) => k === 'f:Vice-président', com: (k) => k === 'f:Chargé de communication', evt: (k) => k === 'f:Responsable événements',
+  vp: (k) => k === 'f:Vice-président', vit: (k) => k === 'f:Responsable vitrine', com: (k) => k === 'f:Chargé de communication', evt: (k) => k === 'f:Responsable événements',
 };
 const keyOf = (w) => casquettes().find((x) => w(x.k))?.k;
 // téléphone : les quatre carrés, puis le rôle dans la rangée « Mes rôles » (si un autre rôle s'est ouvert) ; ordinateur : le rôle à gauche
@@ -270,6 +270,27 @@ export const FICHES = {
   // bêta 1.1.0 · n° 244 : l'espace Président « pro » (Vue d'ensemble, Bureau, Équipes)
   PR6: { q: 'Président : que montre la Vue d’ensemble ?', faq: true, who: () => isPresident(), why: 'La carte d’identité du club et ce qui compte, sur une seule page.',
     steps: ['« Mes rôles » › Président, onglet « Vue d’ensemble » : la carte d’identité du club (le crayon ouvre « Réglages »).', '« À traiter » : demandes, cotisations, équipes sans coach ou en mode fantôme, fonctions sans titulaire. Une tuile mène à sa liste.', '« Les chiffres du club » : licenciés, cotisations, licences, présence aux entraînements. Sur ordinateur, avec les graphiques.', 'Onglet « Bureau » : chaque fonction a sa page, la même que celle de la personne qui la tient. Onglet « Équipes » : toutes les équipes (tableau sur ordinateur), « Statistiques des équipes », puis créer et importer.'] },
+  // bêta 1.9.3 : la vitrine du club (président, fonction « Responsable vitrine », et tous les membres pour la voir). Textes de Claude, à relire.
+  VI1: { q: 'Comment mettre la vitrine du club en ligne ?', line: 'Mettre la vitrine en ligne', who: () => isPresident(),
+    why: 'La vitrine est la page publique du club (mypocketclub.fr/nom-du-club) : planning, équipes, gymnases, inscriptions. Les familles demandent un essai ou écrivent au club sans créer de compte, et peuvent s’inscrire en un geste.',
+    steps: ['« Mes rôles » › Président, onglet « Vitrine ».', 'Vérifie l’adresse proposée (le crayon la change), puis « Voir l’aperçu ».', 'Active « Mettre la vitrine en ligne ». « Copier le lien » pour le partager (réseaux, affiche, e-mail aux familles).'],
+    role: RK.pres, show: [[ROLE(RK.pres), 0], [PTAB('vitrine'), 0], ['label.switch:has([data-vitonoff])', 2, 'zs']], auto: () => !!S.vit?.enabled },
+  VI2: { q: 'Comment remplir la vitrine ?', line: 'Remplir la vitrine', who: () => isPresident() || fnHas('Responsable vitrine'),
+    why: 'Le planning, les équipes et les cotisations viennent tout seuls de l’application (entraînements de l’agenda, équipes, tarifs du trésorier). Tu écris seulement ce qui présente le club.',
+    steps: ['Onglet « Vitrine » (président) ou « Mes rôles » › Responsable vitrine.', 'Textes et infos : phrase d’accueil, présentation, pièces à fournir, période d’inscription, « On cherche », palmarès, partenaires, liens des réseaux.', '« Enregistrer », puis « Voir la page » pour vérifier.'],
+    role: (k) => k === 'president' || k === 'f:Responsable vitrine', show: [[ROLE((k) => k === 'president' || k === 'f:Responsable vitrine'), 0], [PTAB('vitrine'), 0], ['#vittxt', 1, 'z']] },
+  VI3: { q: 'Comment changer l’ordre des blocs de la vitrine ?', line: 'Choisir ce que montre la vitrine', who: () => isPresident() || fnHas('Responsable vitrine'),
+    why: 'Chaque club met en avant ce qui compte pour lui : les inscriptions à la rentrée, les matchs à domicile en saison.',
+    steps: ['Ouvre la vitrine connecté, puis « Éditer la page » en haut.', '↑ et ↓ déplacent un bloc ; l’œil le cache. Sur une équipe : « On recrute » ou « Complet », et l’œil des créneaux (« horaires sur demande »).', '« Enregistrer » : la page publique suit tout de suite. « Annuler » ne change rien.'] },
+  VI4: { q: 'Qui reçoit les demandes d’essai et les messages de la vitrine ?', faq: true, who: () => isPresident() || fnHas('Responsable vitrine'),
+    why: 'Aucune coordonnée n’est affichée sur la vitrine : tout passe par mypocketclub (notification et e-mail), le visiteur n’a pas besoin de compte.',
+    steps: ['« Venir faire un essai » arrive au contact licences (sinon au président) ; « Écrire au club » arrive au président.', 'Le président change le destinataire : onglet « Vitrine », « Changer » sur chaque ligne.', 'Les demandes sont dans « Demandes reçues » (« Répondre », « Traitée », « Effacer ») et gardées 3 mois.'] },
+  VI5: { q: 'Comment passer la vitrine à la nouvelle saison ?', faq: true, who: () => isPresident() || fnHas('Responsable vitrine'),
+    why: 'La vitrine montre une saison à la fois. À la rentrée, un encart te prévient quand les équipes de la nouvelle saison sont prêtes.',
+    steps: ['Crée d’abord les équipes de la nouvelle saison.', 'Onglet « Vitrine » : « Passer à la saison 2027-2028 » (grisé tant qu’aucune équipe de cette saison n’existe).', 'Pas encore prêt ? « Repousser de 7 jours » ou « Repousser d’1 mois » dans l’encart.'] },
+  VI6: { q: 'Où voir la vitrine de mon club ?', faq: true,
+    why: 'La vitrine est la page publique du club : la montrer à un ami, un voisin, un futur joueur.',
+    steps: ['Onglet « Club » : carte « Vitrine du club », « Voir la vitrine » (seulement si le club l’a mise en ligne).', 'Ou mypocketclub.fr : cherche le club, « Voir la vitrine ».'] },
   PR5: { q: 'Président : abonnement, présidence, journal, suppression', faq: true, who: () => isPresident(), why: 'Les gestes rares du président.',
     steps: ['Ce que le club paiera : « Réglages », cadre « Ton club chez mypocketclub ».', 'Transférer la présidence ou supprimer le club : « Réglages », « Zone sensible ».', 'Le journal : onglet « Journal » (qui a fait quoi).', 'Supprimer le compte d’un joueur : sa fiche (30 jours à la corbeille).'] },
 };
@@ -322,10 +343,10 @@ function blocks() {
   for (const m of mems) {
     const k = m.role + (m.role === 'bureau' ? ':' + (m.fonction || '') : ''); if (seen.has(k)) continue; seen.add(k);
     const f = m.fonction || '';
-    if (m.role === 'president') add(k, 'Président', ['R1', 'PR1', 'PR2', 'PR3', 'PR4', 'R4'], m);
+    if (m.role === 'president') add(k, 'Président', ['R1', 'PR1', 'PR2', 'PR3', 'PR4', 'VI1', 'VI2', 'R4'], m); // bêta 1.9.3 : la vitrine
     else if (m.role === 'coach') add(k, 'Coach' + (coachTids().length === 1 ? ' · ' + teamName(coachTids()[0]) : ''), ['R1', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C10', 'C19'], m);
     else if (m.role === 'bureau') {
-      const ids = /^Trésorier/.test(f) ? ['TR1', 'TR2', 'TR3'] : /^Secrétaire/.test(f) ? ['SE1', 'SE2', 'SE3'] : f === 'Correspondant rencontres' ? ['CR1', 'CR2', 'CR3'] : f === 'Correspondant licences' ? ['SE3'] : f === 'Directeur technique' ? ['DT1'] : f === 'Vice-président' ? ['VP1'] : f === 'Chargé de communication' ? ['COM1'] : f === 'Responsable événements' ? ['EV1'] : ['B1'];
+      const ids = /^Trésorier/.test(f) ? ['TR1', 'TR2', 'TR3'] : /^Secrétaire/.test(f) ? ['SE1', 'SE2', 'SE3'] : f === 'Correspondant rencontres' ? ['CR1', 'CR2', 'CR3'] : f === 'Correspondant licences' ? ['SE3'] : f === 'Directeur technique' ? ['DT1'] : f === 'Vice-président' ? ['VP1'] : f === 'Chargé de communication' ? ['COM1'] : f === 'Responsable événements' ? ['EV1'] : f === 'Responsable vitrine' ? ['VI2', 'VI3'] : ['B1'];
       add(k, f === 'Correspondant rencontres' ? 'Contact rencontres' : f === 'Correspondant licences' ? 'Contact licences' : f || 'Membre du bureau', ['R1', 'R4', ...ids], m);
     } else if (m.role === 'parent') add(k, 'Parent', ['P1', 'T3', 'T4', 'K5'], m);
     else if (m.role === 'joueur') add(k, 'Joueur', ['J1', 'T3', 'T4', 'J2', 'K5'], m);
@@ -419,7 +440,7 @@ V310_VIEWS.obfiche = (v) => ({ head: header({ back: true, kicker: v.faq || FICHE
 const FAQ_GROUPS = [
   ['Pour tout le monde', ['T1', 'T2', 'T3', 'T4', 'T5', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K10', 'K11', 'K12', 'K13', 'K9', 'M1', 'E1']], ['Mes rôles', ['R1', 'R2', 'R4']],
   ['Joueur', ['J1', 'J2', 'P4']], ['Parent', ['P1', 'P2', 'P3', 'P4']], ['Supporteur', ['S1', 'S2', 'S3']], ['Coach', ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C12', 'C14', 'C15', 'C16', 'C17', 'C18', 'C8', 'C13', 'C9', 'C10', 'C11']],
-  ['Président', ['PR6', 'C17', 'PR1', 'PR2', 'PR3', 'PR4', 'PR5']], ['Trésorier', ['TR1', 'TR2', 'TR3', 'TR4']], ['Secrétaire et licences', ['SE1', 'SE2', 'SE3']],
+  ['Président', ['PR6', 'C17', 'PR1', 'PR2', 'PR3', 'PR4', 'PR5']], ['Vitrine du club', ['VI6', 'VI1', 'VI2', 'VI3', 'VI4', 'VI5']], ['Trésorier', ['TR1', 'TR2', 'TR3', 'TR4']], ['Secrétaire et licences', ['SE1', 'SE2', 'SE3']],
   ['Contact rencontres', ['CR1', 'CR2', 'CR3', 'F1']], ['Directeur technique', ['DT1']], ['Vice-président', ['VP1']], ['Communication', ['COM1']], ['Événements', ['EV1']], ['Autres fonctions du bureau', ['B1']],
 ];
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

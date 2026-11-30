@@ -1110,3 +1110,11 @@ html.ouv:has(.ouvert.web),html.ouv:has(.ouvert.web) body{background:var(--pc-fon
   .wtxt .btns>.btn{flex:none;width:auto;padding:12px 26px}
 }
 @media (max-width:599px){.wnav .wlink{display:none}.wnav .btn.small{padding:6px 12px;font-size:14px}.wlogo .wordmark{font-size:24px!important}.wtxt .btns{flex-direction:column}}
+
+/* bêta 1.9.3 · n° 308 et 309 : graphique des quotas et carte de chaleur de l'audience (espace admin) */
+.qchart{width:100%;height:150px;display:block;margin:6px 0 4px}
+.hmwrap{overflow-x:auto;margin:6px 0}
+.hmgrid{display:grid;gap:2px;min-width:420px;align-items:center}
+.hmh{font-size:11px;color:var(--pc-texte-doux);text-align:center}
+.hmd{font-size:12px;color:var(--pc-texte-doux)}
+.hm{display:block;aspect-ratio:1;border-radius:3px;background:color-mix(in srgb,var(--pc-action) calc(var(--o) * 100%),var(--pc-bleu-pale))}
