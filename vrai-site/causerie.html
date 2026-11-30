@@ -920,7 +920,14 @@ const ic=(k,c='currentColor')=>`<svg viewBox="0 0 24 24" fill="none" stroke="${c
 /* ----- mise à l'échelle des maquettes ----- */
 function fit(){const vw=innerWidth,vh=innerHeight,st=vw<=860||vw<=vh;
  $$('[data-w]').forEach(e=>{const w=st&&e.dataset.wm?+e.dataset.wm:+e.dataset.w,h=+e.dataset.h;let z=st?Math.min(1,(vw-36)/w):Math.min(1,(vh-176)/h,(vw*.5)/w);e.style.zoom=Math.max(.36,z).toFixed(3)})}
-addEventListener('resize',fit);
+/* chaque diapo se réduit pour tenir dans la fenêtre (ordinateur, tablette à l’horizontale) : plus besoin de défiler pour voir le bouton */
+function fitSlide(s){if(!s)return;const kids=[...s.children].filter(c=>!c.classList.contains('balls')&&getComputedStyle(c).position!=='absolute');
+ kids.forEach(k=>k.style.zoom='');if(innerWidth<=860||innerWidth<=innerHeight)return;
+ const cs=getComputedStyle(s),avail=s.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-6;
+ const need=Math.max(0,...kids.map(k=>k.offsetHeight));if(need<=avail||!need)return;
+ const f=Math.max(.45,avail/need);kids.forEach(k=>k.style.zoom=f.toFixed(3))}
+let fsT=[];function fitSoon(){fsT.forEach(clearTimeout);fsT=[60,500,1500,3500].map(ms=>setTimeout(()=>fitSlide(SL[cur]),ms))}
+addEventListener('resize',()=>{fit();fitSoon()});
 
 /* ----- doigt et toucher ----- */
 function zoomOf(el){const h=el.closest('[data-w]');return h?parseFloat(h.style.zoom)||1:1}
@@ -1240,7 +1247,7 @@ function go(i){i=Math.max(0,Math.min(SL.length-1,i));if(i===cur)return;clearT();
  if(!inited[id]&&INIT[id]){INIT[id]();inited[id]=1}
  if(obs){obs.disconnect();obs=null}
  if(ENTER[id]){if(needsClick(s))prepare(s,id);else startScene(s,id)}
- showNote()}
+ showNote();fitSoon()}
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;const k=e.key;
  if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();go(cur+1)}
  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();go(cur-1)}
