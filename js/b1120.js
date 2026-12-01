@@ -15,11 +15,11 @@ hooks.rankOf = (tid) => { const st = hooks.standings()[tid], me = myRow(st); ret
 function lastOf(tid) {
   const st = hooks.standings()[tid], r = arr(st?.results)[0];
   if (r) { const us = r.me === 'home' ? r.sh : r.sa, them = r.me === 'home' ? r.sa : r.sh, opp = r.me === 'home' ? r.away : r.home;
-    return { at: r.at, us, them, opp, home: r.me === 'home', sets: r.sets || '', k: us > them ? 'v' : us < them ? 'd' : 'n' }; }
+    return { at: r.at, known: [r.at, st.at].sort().pop(), us, them, opp, home: r.me === 'home', sets: r.sets || '', k: us > them ? 'v' : us < them ? 'd' : 'n' }; }
   const e = S.events.filter((x) => (x.team_ids || []).includes(tid) && x.scores?.length).sort((a, b) => b.starts_at.localeCompare(a.starts_at))[0];
   if (!e) return null;
   const l = e.scores[0], us = +l.us, them = +l.them;
-  return { at: e.starts_at, us, them, opp: l.opponent || e.opponents || '', home: e.at_home !== false, sets: '', k: us > them ? 'v' : us < them ? 'd' : 'n' };
+  return { at: e.starts_at, known: e.score_at || e.starts_at, us, them, opp: l.opponent || e.opponents || '', home: e.at_home !== false, sets: '', k: us > them ? 'v' : us < them ? 'd' : 'n' };
 }
 const VERD = { v: 'Victoire', d: 'Défaite', n: 'Nul' };
 const day = (iso) => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -31,15 +31,20 @@ hooks.homeResults = () => {
   let scope = store.get(key) || (mine.length ? 'mine' : 'club');
   if (!mine.length) scope = 'club';
   const ids = scope === 'mine' ? mine : all;
-  const rows = ids.map((tid) => ({ tid, r: lastOf(tid) })).filter((x) => x.r && Date.now() - new Date(x.r.at).getTime() < 21 * 864e5)
+  // Gaël, 2 décembre 0 h 35 : comme l'ancien encart « Résultat », 36 h après que le résultat est connu, ou jusqu'à ce qu'on le touche
+  const seenKey = (tid, r) => 'pc_res_' + tid + '_' + r.at;
+  const rows = ids.map((tid) => ({ tid, r: lastOf(tid) })).filter((x) => x.r && Date.now() - new Date(x.r.known).getTime() < 36 * 3600e3 && !store.get(seenKey(x.tid, x.r)))
     .sort((a, b) => b.r.at.localeCompare(a.r.at));
-  if (!rows.length && scope === 'mine' && !all.length) return '';
+  const anyClub = all.some((tid) => { const r = lastOf(tid); return r && Date.now() - new Date(r.known).getTime() < 36 * 3600e3 && !store.get(seenKey(tid, r)); });
+  if (!rows.length && !anyClub) return '';
   const v = rows.filter((x) => x.r.k === 'v').length;
-  const chips = mine.length ? `<div class="chips" style="margin:0"><button class="chip" data-act="resscope" data-v="mine" aria-pressed="${scope === 'mine'}">Mes équipes</button><button class="chip" data-act="resscope" data-v="club" aria-pressed="${scope === 'club'}">Tout le club</button></div>` : '';
+  const chips = mine.length ? `<div class="chips" style="margin:0"><button class="chip" data-act="resscope" data-v="mine" aria-pressed="${scope === 'mine'}">${mine.length > 1 ? 'Mes équipes' : 'Mon équipe'}</button><button class="chip" data-act="resscope" data-v="club" aria-pressed="${scope === 'club'}">Tout le club</button></div>` : '';
   const sum = scope === 'club' && rows.length > 1 ? `<p class="note" style="margin:0 0 2px">Ce week-end au club : <b>${v} victoire${v > 1 ? 's' : ''}</b> sur ${rows.length} match${rows.length > 1 ? 's' : ''}</p>` : '';
-  return `<div class="sec"><h2>Résultats</h2></div>${chips}${sum}<div class="card"><div class="list">${rows.length ? rows.map(({ tid, r }) => `<button class="row hres" data-act="clubteam" data-id="${tid}">
+  return `<div class="sec"><h2>Résultats</h2></div>${chips}${sum}<div class="card"><div class="list">${rows.length ? rows.map(({ tid, r }) => `<button class="row hres" data-act="resseen" data-id="${tid}" data-k="${esc(seenKey(tid, r))}">
     <span class="hrk res-k-${r.k}">${r.k === 'v' ? 'V' : r.k === 'd' ? 'D' : 'N'}</span>
     <span class="g">${esc(teamName(tid))} · ${VERD[r.k]} ${r.us} – ${r.them}<small>${r.opp ? `${r.home ? 'Contre' : 'Chez'} ${esc(r.opp)} · ` : ''}${esc(day(r.at))}${hooks.rankOf(tid) ? ' · ' + hooks.rankOf(tid) : ''}${r.sets ? '<br>' + esc(r.sets) : ''}</small></span><span class="chev"></span></button>`).join('')
-    : '<p class="empty">Pas de résultat ces trois dernières semaines.</p>'}</div></div>`;
+    : `<p class="empty">Pas de nouveau résultat pour ${mine.length > 1 ? 'tes équipes' : 'ton équipe'}.</p>`}</div></div>`;
 };
+// toucher un résultat : il est vu (il quitte l'Accueil) et la page de l'équipe s'ouvre
+ACTIONS.resseen = (el, d) => { store.set(d.k, '1'); ACTIONS.clubteam(el, d); };
 ACTIONS.resscope = (el, d) => { store.set('pc_resscope_' + S.clubId, d.v); render(true); };
