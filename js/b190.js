@@ -139,11 +139,14 @@ function vitReqNow() {
   }
   return null;
 }
-hooks.vitReqNew = () => arr(vitReqNow()).filter((r) => !r.read_at).length;
+// bêta 1.9.8 · règle de Gaël (1er décembre, 11 h 19) : la pastille et la tuile ne comptent que les demandes de la personne
+// (adressées à elle ; sans destinataire, c'est le président qui les voit). Le bloc, lui, reste celui du président seul.
+const mine = (r) => !r.to_user || r.to_user === S.me?.id;
+hooks.vitReqNew = () => arr(vitReqNow()).filter((r) => !r.read_at && mine(r)).length;
 hooks.vitReqBlock = () => {
   const l = vitReqNow(); if (!l) return '';
   const nw = l.filter((r) => !r.read_at); if (!nw.length) return '';
-  return `<div class="sec" id="vitreqd"><h2>Demandes de la vitrine</h2><span class="pill wait">${nw.length}</span></div>${nw.map(reqOne).join('')}<p class="note">Une fois « Traitée », la demande quitte cette liste et reste 3 mois dans l’onglet Vitrine.</p>`;
+  return `<div class="sec" id="vitreqd"><h2>Demandes de la vitrine</h2><span class="pill wait">${nw.length}</span></div>${nw.map(reqOne).join('')}<p class="note">Une fois « Traitée », la demande quitte cette liste et reste 3 mois dans l’onglet Vitrine.${nw.some((r) => !mine(r)) ? ' Seules celles qui te sont adressées comptent dans la pastille.' : ''}</p>`;
 };
 function blocksCard(v) {
   const hidden = new Set(arr(v.layout?.hidden)), order = orderOf(v.layout), lbl = Object.fromEntries(BLOCKS);
