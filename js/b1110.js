@@ -9,11 +9,11 @@ import { icon, crest } from './ui.js';
 const FAM = ['moi', 'enfants'];
 export const isFamCasq = (k) => FAM.includes(k);
 hooks.famOnly = (l) => l.length > 0 && l.every((x) => isFamCasq(x.k));
-const famLabel = (l) => (l.length > 1 ? 'Ma famille' : l[0]?.label || '');
+const famLabel = () => 'Espace joueur'; // Gaël, 19 h 57 : on doit sentir que c'est l'espace joueur (pour le joueur comme pour le parent)
 // Bouton distinctif : pastille jaune avec l'icône et le mot (lisible pour un parent qui n'a que ce rôle)
 hooks.famBtn = (l) => {
   const n = hooks.famTodo ? hooks.famTodo() : 0;
-  return `<button class="fambtn" data-act="espace" aria-label="${esc(famLabel(l))}${n ? ' · ' + n + ' à compléter' : ''}">${icon(l.some((x) => x.k === 'enfants') ? 'kids' : 'user', 20)}<span>${esc(famLabel(l))}</span>${n ? `<span class="dot" aria-hidden="true">${n}</span>` : ''}</button>`;
+  return `<button class="fambtn" data-act="espace" aria-label="${esc(famLabel(l))}${n ? ' · ' + n + ' à compléter' : ''}">${icon('jersey', 20)}<span>Joueur</span>${n ? `<span class="dot" aria-hidden="true">${n}</span>` : ''}</button>`;
 };
 hooks.famTitle = (l) => famLabel(l);
 
