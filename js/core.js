@@ -160,7 +160,7 @@ export const hasArea = (a) => (S.areas || []).includes(a);
 export const isVP = () => active().some((m) => m.role === 'bureau' && m.fonction === 'Vice-président');
 export const canAllStats = () => isPresident() || isVP() || hasArea('technique');
 export const AREAS = { tresorerie: 'Trésorerie', secretariat: 'Secrétariat', technique: 'Technique', communication: 'Communication', evenements: 'Événements', vitrine: 'Vitrine' }; // bêta 1.9.0 · n° 311 : accès « vitrine »
-export const FONCTIONS = ['Vice-président', 'Secrétaire', 'Secrétaire adjoint', 'Trésorier', 'Trésorier adjoint', 'Directeur technique', 'Correspondant rencontres', 'Correspondant licences', 'Chargé de communication', 'Responsable événements', 'Responsable sponsoring', 'Responsable vitrine', 'Membre du bureau'];
+export const FONCTIONS = ['Vice-président', 'Secrétaire', 'Secrétaire adjoint', 'Trésorier', 'Trésorier adjoint', 'Directeur technique', 'Correspondant rencontres', 'Correspondant licences', 'Chargé de communication', 'Responsable événements', 'Responsable sponsoring', 'Responsable vitrine', 'Gestionnaire de l\'appli', 'Membre du bureau']; // bêta 1.10.0 : « Gestionnaire de l'appli » (claude/75)
 // Casquettes de l'espace (charte du 31 octobre) : Coach, Président, chaque fonction du bureau
 // N° 100 : un coach de plusieurs équipes a une casquette par équipe (« Coach U9 », « Coach Reines », clé « coach:<équipe> ») ;
 // un coach d'une seule équipe garde la casquette « coach », comme avant.
@@ -228,7 +228,7 @@ export async function loadMe() {
   if (S.clubId) store.set('pc_club', S.clubId);
 }
 // 4.4.0 (n° 114) : la table des fiches ne donne plus les coordonnées (contact du parent importé, contact d'urgence)
-const PLAYER_COLS = 'id,club_id,team_id,user_id,first_name,last_name,birth_date,consents,deleted_at,deleted_by,created_by,created_at,from_partner';
+const PLAYER_COLS = 'id,club_id,team_id,user_id,first_name,last_name,birth_date,consents,deleted_at,deleted_by,created_by,created_at,from_partner,position,apparel_size,photo_path'; // bêta 1.10.0 : poste, taille, photo
 const inList = (q, col, ids) => (ids.length ? q.in(col, ids) : Promise.resolve({ data: [] }));
 export async function loadClub() {
   if (!S.clubId || !isActive()) return;
@@ -333,6 +333,8 @@ export async function loadClub() {
     (un.data || []).forEach((m) => { const g = S.myGroups.find((x) => x.group_id === m.group_id); if (g && m.created_at > g.last_read_at) S.unread[m.group_id] = (S.unread[m.group_id] || 0) + 1; });
   }
   S.pparents = pp.data || []; S.padmin = pa.data || []; S.att = at.data || []; S.pteams = pt.data || [];
+  { const pn = await inList(sb.from('player_numbers').select('*'), 'player_id', pids); S.pnums = pn.error ? [] : pn.data || []; } // bêta 1.10.0 : numéros de maillot
+  if (hooks.playerCacheReset) hooks.playerCacheReset();
   // 4.4.0 : une ligne de licence sans montant (nofee) pour chaque fiche dont la cotisation n'est pas lisible
   const seen = new Set(S.padmin.map((a) => a.player_id));
   S.licRows.forEach((r) => { if (!seen.has(r.player_id)) S.padmin.push({ player_id: r.player_id, licence_state: r.licence_state, licence_number: r.licence_number, health_doc: r.health_doc, fee_ok: r.fee_ok, nofee: true }); });

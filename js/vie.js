@@ -18,7 +18,7 @@ import { coachHub, coachSingle, defaultAsk, defaultCasq, presidentSpace310, pres
 
 // Rubriques de chaque fonction (même table que la base : fonction_areas)
 export const FONCTION_AREAS = {
-  'Vice-président': ['tresorerie', 'secretariat', 'technique', 'communication', 'evenements'], 'Responsable vitrine': ['vitrine'], /* bêta 1.9.0 : la vitrine n'est pas donnée au vice-président */ 'Trésorier': ['tresorerie'], 'Trésorier adjoint': ['tresorerie'], 'Secrétaire': ['secretariat'], 'Secrétaire adjoint': ['secretariat'],
+  'Vice-président': ['tresorerie', 'secretariat', 'technique', 'communication', 'evenements'], 'Responsable vitrine': ['vitrine'], 'Gestionnaire de l\'appli': ['technique', 'evenements', 'communication', 'vitrine'], /* bêta 1.10.0 (claude/75) */ /* bêta 1.9.0 : la vitrine n'est pas donnée au vice-président */ 'Trésorier': ['tresorerie'], 'Trésorier adjoint': ['tresorerie'], 'Secrétaire': ['secretariat'], 'Secrétaire adjoint': ['secretariat'],
   // n° 114 : « Correspondant licences » = les licences seulement (sous-rubrique « licences », hors AREAS) ; « Correspondant rencontres » (ex-coordinateur)
   // sans la rubrique Technique ; « Directeur technique » (ex-directeur sportif) ; le sponsoring n'a pas encore d'espace
   'Correspondant licences': [], 'Directeur technique': ['technique'], 'Correspondant rencontres': ['evenements'], 'Chargé de communication': ['communication'], 'Responsable événements': ['evenements'], // 5.2.0 (n° 172)

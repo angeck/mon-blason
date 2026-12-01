@@ -286,6 +286,8 @@ const RPC = {
   request_attestation: (a) => { window.__AREQUEST = a; (window.__AMINE || []).forEach((x) => { if (x.player_id === a.p_player) x.status = 'attente'; }); return 'req-new'; },
   deliver_attestation: (a) => { window.__ADELIV = a; return null; }, refuse_attestation: (a) => { window.__AREFUSE = a; return null; },
   attestation_pdf: () => 'JVBERi0xLjQK',
+  // bêta 1.10.0 : cartes de l'équipe, présence de la saison (window.__TCARDS, window.__PSTATS)
+  team_cards: (a) => (window.__TCARDS || {})[a.p_team] || [], player_season_stats: (a) => (window.__PSTATS || {})[a.p_player] || { season: '2026-2027', train: { n: 0, ok: 0, late: 0 }, match: { n: 0, ok: 0, late: 0 } },
   export_my_data: () => ({ profil: D.profiles[0] }), validate_membership: ({ mid }) => { D.memberships.find((m) => m.id === mid).status = 'active'; return null; },
 };
 window.__RPC = RPC; // 4.6.0 : les tests d'écrans ajoutent des réponses (admin_list…)
@@ -301,6 +303,12 @@ export function createClient() {
     from: (t) => new Q(t),
     // comme la vraie bibliothèque : un objet « then » seulement (pas de .catch), pour attraper ce genre d'erreur (4.4.1)
     rpc: (n, a) => { const p = (async () => { window.__CALLS.push(['rpc', n, a]); const er = (window.__RPCERR || {})[n]; if (er) return { data: null, error: { message: er } }; /* 4.9.0 : refus de la base imité */ return RPC[n] ? { data: clone(RPC[n](a || {}) ?? null), error: null } : { data: true, error: null }; })(); return { then: (f, r) => p.then(f, r) }; },
+    // bêta 1.10.0 : stockage imité (photos des joueurs) ; une fausse image de 4 px
+    storage: { from: (bk) => ({
+      upload: async (path, file, o) => { window.__CALLS.push(['upload', bk, path, o]); return { data: { path }, error: null }; },
+      remove: async (paths) => { window.__CALLS.push(['remove', bk, paths]); return { data: [], error: null }; },
+      createSignedUrls: async (paths) => ({ data: paths.map((path) => ({ path, signedUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>' })), error: null }),
+    }) },
     channel: () => { const c = { on: () => c, subscribe: () => c }; return c; }, removeChannel: () => {},
     functions: { invoke: async (n, o) => { window.__CALLS.push(['functions', n, o?.body]);
       // 5.10.0 · n° 161 : fausse IA (window.__AIRESP remplace la réponse)

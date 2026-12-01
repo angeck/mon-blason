@@ -180,7 +180,7 @@ export const FONCTION_RIGHTS = {
   'Secrétaire': 'Secrétariat : demandes, fiches, licences, import et export', 'Secrétaire adjoint': 'Comme le secrétaire',
   'Correspondant licences': 'Licences (état, numéro, certificat fourni) et contact licences', 'Directeur technique': 'Technique : toutes les équipes, coachs, exercices, ententes',
   'Correspondant rencontres': 'Événements : matchs, plateaux, tournois, convocations, bénévoles', 'Chargé de communication': 'Communication : annonces et lecteurs', 'Responsable événements': 'Événements : événements du club, participants, bénévoles',
-  'Responsable sponsoring': 'Pas d’espace pour l’instant (partie Commun)', 'Responsable vitrine': 'Vitrine du club : ce que montre la page publique, textes, équipes et créneaux, passage de saison', 'Membre du bureau': 'La partie Commun, et les accès que tu ouvres en plus',
+  'Responsable sponsoring': 'Pas d’espace pour l’instant (partie Commun)', 'Responsable vitrine': 'Vitrine du club : ce que montre la page publique, textes, équipes et créneaux, passage de saison', 'Gestionnaire de l\'appli': 'La personne qui fait vivre l’appli au club : équipes, coachs, joueurs, rendez-vous, annonces, vitrine. Ni argent, ni licences, ni certificats, ni bureau', 'Membre du bureau': 'La partie Commun, et les accès que tu ouvres en plus',
 };
 export function rightsNote() {
   return `<details class="card"><summary>Ce que donne chaque fonction</summary><div class="list">${FONCTIONS.map((f) => `<div class="row static"><span class="g">${esc(fl(f))}<small>${esc(FONCTION_RIGHTS[f] || '')}</small></span></div>`).join('')}</div><p class="note">Les droits s’additionnent quand une personne a plusieurs fonctions. Seuls les adultes reçoivent une fonction.</p></details>`;

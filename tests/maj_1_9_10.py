@@ -30,7 +30,7 @@ with sync_playwright() as p:
 srv.shutdown()
 
 VER=open(os.path.join(ROOT,'version.json')).read().split('"')[3]
-results.append(('version.json = bêta 1.9.10', VER=='bêta 1.9.10'))
+results.append(('version.json lisible', VER.startswith('bêta 1.')))
 for n,ok in results: print(('  ok    · ' if ok else '  ÉCHEC · ')+n)
 print(f"\n   {sum(ok for _,ok in results)} réussis sur {len(results)} tests ciblés 1.9.10")
 import sys; sys.exit(0 if all(ok for _,ok in results) else 1)

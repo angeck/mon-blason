@@ -76,7 +76,7 @@ function coachBlock(tid) {
   const sum = [plural(ps.length, 'joueur'), plural(lic, 'licencié'), plural(pre, 'préinscrit'), withFee.length ? `cotisations ${paid}/${withFee.length} payées` : ''].filter(Boolean).join(' · ');
   h += `<div class="sec"><h2>Joueurs</h2><span class="det">${ps.length}</span></div><p class="note" style="margin:-4px 0 0">${esc(sum)}</p>`;
   if (noBirth) h += `<div class="card warn"><b>${plural(noBirth, 'date de naissance manque', 'dates de naissance manquent')}</b><span class="note" style="color:var(--pc-texte-ecran)">Sans elle, le joueur est traité comme mineur pour les autorisations.</span></div>`;
-  h += `<div class="card"><div class="list">${ps.length ? ps.map((p) => { const pr = presence(p.id), a = adminOf(p.id); return `<button class="row" data-act="player" data-id="${p.id}"><span class="g">${esc(pname(p))}<small>${[pr.n ? 'présence ' + Math.round((100 * pr.ok) / pr.n) + ' %' : '', a?.licence_state || '', p.birth_date ? '' : 'date de naissance à compléter'].filter(Boolean).join(' · ')}</small></span><span class="chev"></span></button>`; }).join('') : '<p class="empty">Aucune fiche joueur. Ajoute tes joueurs depuis ton espace coach.</p>'}</div></div>`;
+  h += `<div class="card"><div class="list">${ps.length ? ps.map((p) => { const pr = presence(p.id), a = adminOf(p.id); const fc = hooks.teamCardFace ? hooks.teamCardFace(tid, p.id, (p.first_name[0] || '') + (p.last_name?.[0] || '')) : '', cs = hooks.teamCardSub ? hooks.teamCardSub(tid, p.id) : ''; /* bêta 1.10.0 */ return `<button class="row" data-act="player" data-id="${p.id}">${fc}<span class="g">${esc(pname(p))}<small>${[cs, pr.n ? 'présence ' + Math.round((100 * pr.ok) / pr.n) + ' %' : '', a?.licence_state || '', p.birth_date ? '' : 'date de naissance à compléter'].filter(Boolean).join(' · ')}</small></span><span class="chev"></span></button>`; }).join('') : '<p class="empty">Aucune fiche joueur. Ajoute tes joueurs depuis ton espace coach.</p>'}</div></div>`;
   return h + coachLine(tid, true);
 }
 // Parent ou joueur de l'équipe : une seule liste en « Prénom N. » (cahier des charges § 6) ; ses propres fiches restent ouvrables
@@ -84,8 +84,8 @@ function familyBlock(tid) {
   const ps = people(S.roster.filter((x) => x.team_id === tid && x.kind === 'joueur')).sort((a, b) => a.first.localeCompare(b.first, 'fr'));
   const mineIds = new Set(myPlayers().map((p) => p.id));
   let h = `<div class="sec"><h2>Joueurs</h2><span class="det">${ps.length}</span></div><div class="card"><div class="list">`;
-  h += ps.length ? ps.map((p) => { const own = p.player && mineIds.has(p.player), label = esc(short(p)), av = `<span class="avatar">${esc(initialsOf(p.name))}</span>`;
-    return own ? `<button class="row" data-act="player" data-id="${p.player}">${av}<span class="g">${label}<small>${pl(p.player)?.user_id === S.me.id ? 'Moi' : 'Mon enfant'}</small></span><span class="chev"></span></button>` : `<div class="row static">${av}<span class="g">${label}</span></div>`; }).join('') : '<p class="empty">Aucun joueur pour l’instant.</p>';
+  h += ps.length ? ps.map((p) => { const own = p.player && mineIds.has(p.player), label = esc(short(p)), av = hooks.teamCardFace ? hooks.teamCardFace(tid, p.player, initialsOf(p.name)) : `<span class="avatar">${esc(initialsOf(p.name))}</span>`, cs = hooks.teamCardSub ? hooks.teamCardSub(tid, p.player) : ''; // bêta 1.10.0
+    return own ? `<button class="row" data-act="player" data-id="${p.player}">${av}<span class="g">${label}<small>${[pl(p.player)?.user_id === S.me.id ? 'Moi' : 'Mon enfant', cs].filter(Boolean).join(' · ')}</small></span><span class="chev"></span></button>` : `<div class="row static">${av}<span class="g">${label}${cs ? `<small>${esc(cs)}</small>` : ''}</span></div>`; }).join('') : '<p class="empty">Aucun joueur pour l’instant.</p>';
   return h + `</div></div>` + coachLine(tid, false);
 }
 const initialsOf = (n) => String(n || '').split(' ').map((w) => w[0]).slice(0, 2).join('');
@@ -110,7 +110,7 @@ export function teamTab() {
   const evs = upcoming(S.events.filter((e) => evTeams(e).includes(tid)));
   const rdv = `<div class="sec"><h2>Prochains rendez-vous</h2>${coach ? `<button data-act="evnew" data-team="${tid}">${icon('plus', 18)} Ajouter</button>` : ''}</div>` + (evs.length ? evs.slice(0, 5).map((e) => evCard(e, { answer: true })).join('') : '<p class="empty">Aucun rendez-vous prévu pour l’équipe.</p>');
   // coach de l'équipe : liste complète ; sinon (parent, joueur, et bureau dans ce rôle) : « Prénom N. » ; le détail pour le bureau reste dans « Gestion du club »
-  h += coach ? coachBlock(tid) + rdv : rdv + familyBlock(tid);
+  h += coach ? coachBlock(tid) + rdv : (hooks.teamSlots ? hooks.teamSlots(tid) : '') + rdv + familyBlock(tid); // bêta 1.10.0 : créneaux et gymnase pour les familles
   h += seasonBlock(tid); // n° 77
   return h + `<button class="btn ghost" data-act="team" data-id="${tid}">Fiche de l'équipe ${esc(teamName(tid))}</button>`;
 }

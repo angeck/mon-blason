@@ -5,7 +5,7 @@ import { backAfterDelete } from './core.js';
 import { icon, delBtn, field } from './ui.js';
 import { payFamilySoon } from './v310.js';
 
-const CONSENTS = [['image', "Droit à l'image (photos et vidéos du club)"], ['alone', 'Rentre seul après la séance'], ['care', "Soins d'urgence autorisés en cas d'accident"], ['transport', 'Covoiturage par les parents'], ['rgpd', 'Politique de confidentialité acceptée']];
+const CONSENTS = [['image', "Droit à l'image (photos et vidéos du club)"], ['photo', 'Photo sur la fiche (vue dans le club seulement)'], /* bêta 1.10.0 */ ['alone', 'Rentre seul après la séance'], ['care', "Soins d'urgence autorisés en cas d'accident"], ['transport', 'Covoiturage par les parents'], ['rgpd', 'Politique de confidentialité acceptée']];
 const LIC = ['Préinscrit club', 'Préinscrit fédé', 'Licencié'];
 const PAY = ['Chèque', 'Espèces', 'Virement', 'HelloAsso', 'Carte', "Pass'Sport", 'Autre'];
 const eur = (x) => (x == null ? '—' : (+x).toFixed(2).replace('.00', '').replace('.', ',') + ' €');
@@ -111,9 +111,11 @@ export function playerPage(pid) {
     ${canManagePlayer(p) ? field('f6', 'Équipe principale', `<select id="f6" name="team_id">${S.teams.map((t) => `<option value="${t.id}" ${t.id === p.team_id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`) : ''}
     ${hid ? '' : `<div class="kick">Contact d'urgence</div><div class="grid2">${field('f4', 'Prénom', `<input id="f4" name="em_first" value="${esc(em[0] || '')}">`)}${field('f4b', 'Nom', `<input id="f4b" name="em_last" value="${esc(em.slice(1).join(' '))}">`)}</div>
     ${field('f5', "Téléphone d'urgence", `<input id="f5" name="emergency_phone" type="tel" value="${esc(p.emergency_phone || '')}">`)}`}
+    ${hooks.playerFields ? hooks.playerFields(p) : ''}
     <p class="note">Ne saisis aucune information médicale (maladie, allergie, traitement).</p><button class="btn main" type="submit">Enregistrer</button></form>`;
   } else if (!hid) h += `<div class="card"><div>Contact d'urgence : ${esc(p.emergency_name || '—')} ${esc(p.emergency_phone || '')}</div></div>`;
   if (p.emergency_phone && !ed) h += `<a class="btn" href="tel:${esc(tel(p.emergency_phone))}">${icon('phone', 20)}Appeler le contact d'urgence</a>`;
+  if (hooks.playerExtra && !p.foreign) h += hooks.playerExtra(p, ed); // bêta 1.10.0 : sur le terrain, photo, présence, historique
   // contact importé et invitation
   if ((p.parent_email || p.parent_phone) && (canManagePlayer(p) || isParentOf(p.id))) {
     const c0 = club(), inv = `Bonjour, ${c0.name} utilise ${BRAND.name} pour les convocations et les messages. Ouvre ${location.href.split('#')[0]}, crée ton compte puis « Rejoindre un club » avec le code ${c0.join_code} et le rôle « Parent de joueur » pour ${p.first_name}.`;
@@ -126,7 +128,8 @@ export function playerPage(pid) {
   h += `<div class="sec"><h2>Autorisations</h2></div><div class="card"><div class="list">${CONSENTS.filter(([k]) => !(isMajor(p) && k === 'alone')).map(([k, l]) => {
     if (k === 'transport' && isMajor(p)) l = 'Covoiturage';
     const v = c[k] || {}, sub = k === 'image' && v.conflict ? 'Les parents ne sont pas d’accord : le refus s’applique' + (v.at ? ' · ' + new Date(v.at).toLocaleDateString('fr-FR') : '') : v.at ? (v.ok ? 'Accordé' : 'Retiré') + ' le ' + new Date(v.at).toLocaleDateString('fr-FR') : 'Pas encore renseigné', pill = `<span class="pill ${v.ok ? 'ok' : 'ko'}">${v.ok ? 'Oui' : 'Non'}</span>`;
-    return cons ? `<button class="row" data-act="consent" data-id="${pid}" data-k="${k}" aria-pressed="${!!v.ok}"><span class="g">${l}<small>${sub}</small></span>${pill}</button>` : `<div class="row static"><span class="g">${l}<small>${sub}</small></span>${pill}</div>`;
+    const can = k === 'photo' ? (isMajor(p) ? p.user_id === S.me.id : isParentOf(p.id)) : cons; // bêta 1.10.0 : l'accord photo, seulement le joueur majeur ou un parent
+    return can ? `<button class="row" data-act="consent" data-id="${pid}" data-k="${k}" aria-pressed="${!!v.ok}"><span class="g">${l}<small>${sub}</small></span>${pill}</button>` : `<div class="row static"><span class="g">${l}<small>${sub}</small></span>${pill}</div>`;
   }).join('')}</div></div>${cons ? '<p class="note">Touche une ligne pour accorder ou retirer. La date est enregistrée.</p>' : ''}<p class="note">${isMajor(p) ? 'Joueur majeur : il donne lui-même ses autorisations.' : 'Joueur mineur : les autorisations sont données par un parent' + (p.birth_date ? '.' : ' (date de naissance à compléter).')}</p>`;
   // licence et cotisation
   h += '<div class="sec" id="pl-lic"><h2>Licence et cotisation</h2></div>'; // n° 140 : arrivée des pastilles
@@ -176,7 +179,7 @@ Object.assign(ACTIONS, {
     }
     const c = { ...(p.consents || {}) }, cur = !!(c[d.k] || {}).ok;
     c[d.k] = { ok: !cur, at: new Date().toISOString(), by: S.me.id };
-    if (await run(sb.from('players').update({ consents: c }).eq('id', p.id))) { p.consents = c; render(true); }
+    if (await run(sb.from('players').update({ consents: c }).eq('id', p.id))) { p.consents = c; if (d.k === 'photo' && cur && hooks.photoConsentOff) await hooks.photoConsentOff(p); render(true); }
   },
   paydel: async (el, d) => { if (!armed('pay' + d.id)) return; if (await run(sb.from('player_payments').delete().eq('id', d.id), 'Versement retiré.')) await refresh(); },
   paid: async (el, d) => { if (!armed('paid' + d.id)) return; if (await run(sb.rpc('mark_paid', { p_player: d.id, p_paid: true }), 'Cotisation payée.')) await refresh(); },
@@ -198,6 +201,7 @@ Object.assign(FORMS, {
     const row = { first_name: v.first_name.trim(), last_name: v.last_name.trim(), birth_date: v.birth_date || null };
     if (v.em_first !== undefined) Object.assign(row, { emergency_name: em || null, emergency_phone: (v.emergency_phone || '').trim() || null }); // 4.4.0 : rien n'est effacé quand le contact est masqué
     if (v.team_id) row.team_id = v.team_id;
+    if (hooks.playerSave && !(await hooks.playerSave(v, f.dataset.id, row))) return; // bêta 1.10.0 : poste, taille, numéro
     if (await run(sb.from('players').update(row).eq('id', f.dataset.id), 'Informations enregistrées.')) await refresh();
   },
   padminf: async (v, f) => {
