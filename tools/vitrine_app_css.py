@@ -50,6 +50,7 @@ out += '''
 /* membres connectés : pas de formulaire d'essai ni « Écrire au club » (ils ont les messages de l'application) */
 .vitin [data-a="form"],.vitin .rejoindre{display:none}
 .vitin .tlink{cursor:pointer}
+.vitin .stand .stft a{color:var(--pc-action)}
 /* fonds clairs de la vitrine : couleurs du thème de l'application (clair ou sombre) */
 .vitin .gym .map{background:var(--pc-bleu-pale);color:var(--pc-action)}
 .vitin .pill.ko{background:var(--pc-trait);color:var(--pc-texte-ecran)}

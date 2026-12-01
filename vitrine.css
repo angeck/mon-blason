@@ -184,3 +184,19 @@ button{font:inherit}
 .team .tlink:hover{background:rgba(47,91,255,.08)}
 .vhero .vid a{text-decoration:underline;text-underline-offset:3px}
 
+/* maquette 1.12.0 : classement de la poule (chantier claude/70) */
+.stand{padding:0;overflow:hidden}
+.stand .sthd{padding:14px 18px 10px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.stand .sthd span{color:var(--pc-doux);font-size:14px}
+.stand table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.stand th{font-size:12px;font-weight:700;color:var(--pc-doux);text-align:center;padding:6px 4px;border-bottom:1px solid var(--pc-trait)}
+.stand td{text-align:center;padding:10px 4px;border-bottom:1px solid var(--pc-trait)}
+.stand .tn{text-align:left;width:100%;padding-left:8px}
+.stand th:first-child,.stand td:first-child{padding-left:18px;width:34px}
+.stand th:last-child,.stand td:last-child{padding-right:18px}
+.stand tr.me td{background:var(--pc-attente-fond);color:var(--pc-attente-texte);font-weight:700}
+.stand .stft{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding:12px 18px;font-size:13px;color:var(--pc-doux)}
+.stand .stft a{display:inline-flex;align-items:center;gap:2px;font-weight:700;color:var(--pc-bleu);text-decoration:none}
+.team .rk{color:inherit;font-weight:700;white-space:nowrap}
+@media (max-width:420px){.stand .wide{display:none}}
+.rows .r .pill{align-self:flex-start}

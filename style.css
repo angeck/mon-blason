@@ -1138,3 +1138,7 @@ html.ouv:has(.ouvert.web),html.ouv:has(.ouvert.web) body{background:var(--pc-fon
 .tvnums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 2px} /* bêta 1.11.0 : trois chiffres sur une ligne, même sur téléphone */
 .tvnums b{display:block;font-family:var(--pc-titre);font-size:24px;line-height:1}
 .tvnums span{display:block;font-size:13px;line-height:1.25;color:var(--pc-texte-doux)}
+/* maquette 1.12.0 : carte « Résultats » de l'Accueil (claude/70) */
+.hres{gap:12px}
+.hrk{flex:none;width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-family:var(--pc-titre);font-weight:800;font-size:16px}
+.res-k-v{background:var(--pc-oui-fond);color:var(--pc-oui-texte)}.res-k-d{background:var(--pc-non-fond,#FDE2E1);color:var(--pc-non-texte)}.res-k-n{background:var(--pc-trait);color:var(--pc-texte-doux)}

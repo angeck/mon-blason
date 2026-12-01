@@ -66,7 +66,7 @@ hooks.teamView = (tid) => {
   if (d === undefined) return waitCard;
   const t = d ? arr(d.teams).find((x) => x.id === tid) : null;
   const sl = t && d ? arr(d.slots).filter((x) => x.team === tid).length : 0, ma = t && d ? R.teamMatches(d, t).filter((m) => new Date(m.at) >= Date.now()).length : upcomingOf(tid, ['Match', 'Plateau', 'Tournoi']).length;
-  const sub = [t0.category && t0.category !== t0.name ? t0.category : '', t0.gender, t ? (t.status === 'complet' ? 'Équipe complète' : 'L’équipe recrute') : ''].filter(Boolean).join(' · ');
+  const sub = [t0.category && t0.category !== t0.name ? t0.category : '', t0.gender, t ? (t.status === 'complet' ? 'Équipe complète' : 'L’équipe recrute') : '', hooks.rankOf && hooks.rankOf(tid) ? hooks.rankOf(tid) + ' de sa poule' : ''].filter(Boolean).join(' · ');
   let h = `<div class="card lift tview"><div class="kick">${esc(sub || 'Équipe')}</div><b class="tvname">${esc(t0.name)}</b>
     ${nums([t ? pl(+t.players || 0, 'joueur') : null, t ? [t.slots_hidden ? '–' : sl, 'entraînement' + (sl > 1 ? 's' : '') + ' par semaine'] : null, [ma, (ma > 1 ? 'matchs' : 'match') + ' à venir']])}</div>`;
   // ce qui n'est pas public : mon prochain rendez-vous avec cette équipe, puis les chiffres de la saison
@@ -75,7 +75,7 @@ hooks.teamView = (tid) => {
     h += `<div class="sec"><h2>Prochain rendez-vous</h2><button data-act="tab" data-i="1">Tout l’agenda</button></div>${nx && hooks.evCard ? hooks.evCard(nx, { answer: true }) : '<p class="empty">Aucun rendez-vous prévu.</p>'}`;
     if (hooks.teamSeasonStats) h += hooks.teamSeasonStats(tid);
   }
-  h += t && d ? `<div class="vitin">${R.teamBlocks(d, t)}</div>` : '<p class="empty">Cette équipe n’est pas sur la vitrine de la saison.</p>';
+  h += t && d ? `<div class="vitin">${R.teamBlocks({ ...d, standings: hooks.standings ? hooks.standings() : {} }, t)}</div>` : '<p class="empty">Cette équipe n’est pas sur la vitrine de la saison.</p>';
   const base = vitBase();
   return h + (base && t ? vitBtn(base + '#e=' + tid, 'Voir la page publique de l’équipe') : '');
 };
@@ -90,7 +90,7 @@ hooks.clubView = (priv) => {
   h += priv || '';
   if (d === undefined) return h + waitCard;
   if (!d) return h + '<p class="empty">La vitrine du club ne se charge pas pour l’instant.</p>';
-  h += `<div class="vitin">${R.blocks(d)}</div>`;
+  h += `<div class="vitin">${R.blocks({ ...d, standings: hooks.standings ? hooks.standings() : {} })}</div>`;
   const base = vitBase();
   return h + (d.enabled && base ? vitBtn(base, 'Voir la page publique du club') : '');
 };

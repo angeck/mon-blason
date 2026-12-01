@@ -60,7 +60,7 @@ export function makeRender(V, opts = {}) {
   function teamsBlock(d) {
     const ts = arr(d.teams); if (!ts.length) return '';
     const ed = V.ed, st = (t) => (ed ? V.draft.team_status[t.id] || 'recrute' : t.status), sh = (t) => (ed ? V.draft.slots_hidden.includes(t.id) : t.slots_hidden);
-    return `<h3 class="h3">Nos équipes</h3><div class="teams">${ts.map((t) => `<div class="carte team"><div class="g"><b>${esc(t.name)}</b><small>${t.players ? `${t.players} joueur${t.players > 1 ? 's' : ''}` : esc(t.category || '')}${sh(t) && !ed ? ' · horaires sur demande' : ''}</small></div>
+    return `<h3 class="h3">Nos équipes</h3><div class="teams">${ts.map((t) => `<div class="carte team"><div class="g"><b>${esc(t.name)}</b><small>${t.players ? `${t.players} joueur${t.players > 1 ? 's' : ''}` : esc(t.category || '')}${sh(t) && !ed ? ' · horaires sur demande' : ''}${!ed && rankTxt(stOf(d, t)) ? ` · <span class="rk">${rankTxt(stOf(d, t))}</span>` : ''}</small></div>
       ${ed ? `<button class="pill ${st(t) === 'complet' ? 'ko' : 'ok'}" style="border:0;cursor:pointer" data-a="status" data-id="${t.id}" title="Changer">${st(t) === 'complet' ? 'Complet' : 'On recrute'}</button><button class="rb" data-a="slots" data-id="${t.id}" aria-pressed="${sh(t)}" aria-label="${sh(t) ? 'Montrer les créneaux de cette équipe' : 'Cacher les créneaux de cette équipe'}">${ic(sh(t) ? 'eyeoff' : 'eye', 18)}</button>`
         : `<span class="pill ${st(t) === 'complet' ? 'ko' : 'ok'}">${st(t) === 'complet' ? 'Complet' : 'On recrute'}</span><a class="tlink" href="${esc(here('#e=' + t.id))}" aria-label="Voir l’équipe ${esc(t.name)}">${ic('right', 20)}</a>`}</div>`).join('')}</div>`; // bêta 1.11.0 : page de l'équipe
   }
@@ -80,6 +80,7 @@ export function makeRender(V, opts = {}) {
       return `<h2 class="h2">Viens nous encourager</h2><div class="carte rows">${m.map((x) => `<div class="r"><div class="a">${esc(when(x.at))}</div><div class="b">${esc(x.teams || x.type)}${x.opponents ? ` reçoi${/·/.test(x.teams || '') ? 'vent' : 't'} ${esc(x.opponents)}` : ` · ${esc(x.type)}`}</div><div class="doux" style="font-size:14px">${esc(x.gym || '')}</div></div>`).join('')}</div>`;
     }
     if (k === 'resultats') {
+      { const off = clubOfficial(d); if (off) return off; } // maquette 1.12.0 : résultats officiels de toutes les équipes
       if (d.results == null) return `<h2 class="h2">Derniers résultats</h2><div class="carte lock"><div class="flou" aria-hidden="true"><div>Seniors · 78 – 64 · Victoire</div><div>U13 · 42 – 45 · Défaite</div><div>U11 · 30 – 22 · Victoire</div></div><div class="sur"><strong style="font-size:18px">Les résultats sont réservés aux membres</strong><div class="vbtns" style="justify-content:center"><a class="btn bleu petit" href="${esc(APP)}">Se connecter</a><a class="btn blanc petit" href="${esc(APP)}">Devenir supporteur</a></div></div></div>`;
       const r = arr(d.results).slice(0, 5); if (!r.length) return `<h2 class="h2">Derniers résultats</h2><div class="carte" style="padding:20px"><p class="empty">Pas encore de résultat cette saison.</p></div>`;
       return `<h2 class="h2">Derniers résultats</h2><div class="carte rows">${r.map((x) => arr(x.scores).map((l) => { const v = +l.us > +l.them ? 'Victoire' : +l.us < +l.them ? 'Défaite' : 'Nul';
@@ -133,19 +134,48 @@ export function makeRender(V, opts = {}) {
   }
 
 
+  // ---------- maquette 1.12.0 (Gaël, 2 décembre, 0 h 24 ; chantier claude/70) : classement de la poule, venu de la fédération ----------
+  // d.standings[id équipe] = { comp, poule, source, url, at, sport, rows: [{ r, team, pts, j, g, p, bp, bc, sp, sc, me }], results: [{ at, home, away, sh, sa, sets, me }] }
+  const ord = (n) => (n === 1 ? '1er' : n + 'e');
+  const stOf = (d, t) => (d.standings || {})[t.id] || null;
+  const rankTxt = (st) => { const me = arr(st?.rows).find((x) => x.me); return me ? `${ord(me.r)} sur ${arr(st.rows).length}` : ''; };
+  const upd = (st) => { const x = new Date(st.at); return `Mis à jour le ${x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })} · source ${esc(st.source)}`; };
+  function standBlock(d, t) {
+    const st = stOf(d, t); if (!st) return '';
+    const volley = st.sport === 'volley', rows = arr(st.rows);
+    const head = `<tr><th>#</th><th class="tn">Équipe</th><th>Pts</th><th>J</th><th>G</th><th>P</th>${volley ? '<th class="wide">Sets</th>' : '<th class="wide">Diff.</th>'}</tr>`;
+    const line = (x) => `<tr class="${x.me ? 'me' : ''}"><td>${x.r}</td><td class="tn">${esc(x.team)}</td><td><b>${x.pts}</b></td><td>${x.j}</td><td>${x.g}</td><td>${x.p}</td><td class="wide">${volley ? `${x.sp}-${x.sc}` : (x.bp - x.bc > 0 ? '+' : '') + (x.bp - x.bc)}</td></tr>`;
+    return `<h2 class="h2">Classement</h2><div class="carte stand"><div class="sthd"><b>${esc(st.comp)}</b><span>${esc(st.poule)}</span></div><table>${head}${rows.map(line).join('')}</table>
+      <div class="stft"><span>${upd(st)}</span>${st.url ? `<a href="${esc(st.url)}" target="_blank" rel="noopener">Classement officiel ${ic('right', 16)}</a>` : ''}</div></div>`;
+  }
+  function clubOfficial(d) {
+    if (!d.standings) return '';
+    const all = arr(d.teams).flatMap((t) => arr(stOf(d, t)?.results).slice(0, 2).map((x) => ({ ...x, tn: t.name }))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
+    if (!all.length) return '';
+    return `<h2 class="h2">Derniers résultats</h2><div class="carte rows">${all.map((x) => { const us = x.me === 'home' ? x.sh : x.sa, them = x.me === 'home' ? x.sa : x.sh, k = us > them ? 'v' : us < them ? 'd' : 'n', opp = x.me === 'home' ? x.away : x.home;
+      return `<div class="r"><div class="a">${esc(when(x.at).split(' · ')[0])}</div><div class="b"><b>${esc(x.tn)}</b> · ${us} – ${them} ${x.me === 'home' ? 'contre' : 'chez'} ${esc(opp)}</div><span class="pill ${k === 'v' ? 'ok' : 'ko'}">${k === 'v' ? 'Victoire' : k === 'd' ? 'Défaite' : 'Nul'}</span></div>`; }).join('')}</div>`;
+  }
+  function officialResults(d, t) {
+    const st = stOf(d, t); if (!st || !arr(st.results).length) return '';
+    const r = arr(st.results).slice(0, 5);
+    return `<h2 class="h2">Derniers résultats</h2><div class="carte rows">${r.map((x) => { const us = x.me === 'home' ? x.sh : x.sa, them = x.me === 'home' ? x.sa : x.sh, k = us > them ? 'v' : us < them ? 'd' : 'n';
+      return `<div class="r"><div class="a">${esc(when(x.at).split(' · ')[0])}</div><div class="b">${esc(x.home)} <b>${x.sh} – ${x.sa}</b> ${esc(x.away)}${x.sets ? `<br><small class="doux">${esc(x.sets)}</small>` : ''}</div><span class="pill ${k === 'v' ? 'ok' : 'ko'}">${k === 'v' ? 'Victoire' : k === 'd' ? 'Défaite' : 'Nul'}</span></div>`; }).join('')}</div>`;
+  }
+
   const teamMatches = (d, t) => arr(d.team_matches || d.matches).filter((m) => arr(m.team_ids).includes(t.id) || String(m.teams || '').split(' · ').includes(t.name));
   function teamBlocks(d, t) {
     const sl = arr(d.slots).filter((x) => x.team === t.id), d2 = { ...d, slots: sl, allSlots: d.slots, teams: [t] }, out = [];
     out.push(`<h2 class="h2">Entraînements</h2>${t.slots_hidden ? '<div class="carte" style="padding:20px"><p class="empty">Horaires sur demande : écris au club.</p></div>' : planning(d2)}`);
     const ms = teamMatches(d, t).filter((m) => new Date(m.at) >= Date.now() - 3 * 3600e3);
-    out.push(`<h2 class="h2">Calendrier des matchs</h2>${ms.length ? `<div class="carte rows">${ms.map((x) => `<div class="r"><div class="a">${esc(when(x.at))}</div><div class="b">${x.home === false ? 'À l’extérieur' : 'À domicile'}${x.opponents ? ` · contre ${esc(x.opponents)}` : ` · ${esc(x.type)}`}</div><div class="doux" style="font-size:14px">${x.home === false ? '' : esc(x.gym || '')}</div></div>`).join('')}</div>` : '<div class="carte" style="padding:20px"><p class="empty">Pas de match prévu pour l’instant.</p></div>'}<p class="doux" style="font-size:13px;margin:8px 0 0">Classement : bientôt, avec le lien avec la fédération.</p>`);
+    out.push(`<h2 class="h2">Calendrier des matchs</h2>${ms.length ? `<div class="carte rows">${ms.map((x) => `<div class="r"><div class="a">${esc(when(x.at))}</div><div class="b">${x.home === false ? 'À l’extérieur' : 'À domicile'}${x.opponents ? ` · contre ${esc(x.opponents)}` : ` · ${esc(x.type)}`}</div><div class="doux" style="font-size:14px">${x.home === false ? '' : esc(x.gym || '')}</div></div>`).join('')}</div>` : '<div class="carte" style="padding:20px"><p class="empty">Pas de match prévu pour l’instant.</p></div>'}${stOf(d, t) ? '' : '<p class="doux" style="font-size:13px;margin:8px 0 0">Classement : bientôt, avec le lien avec la fédération.</p>'}`);
+    out.push(standBlock(d, t));
     const rs = d.results == null ? null : arr(d.results).filter((m) => arr(m.team_ids).includes(t.id) || String(m.teams || '').split(' · ').includes(t.name));
-    out.push(body('resultats', { ...d, results: rs }));
+    out.push(officialResults(d, t) || body('resultats', { ...d, results: rs }));
     const gn = new Set(sl.map((x) => x.gym).filter(Boolean)), gy = arr(d.gyms).filter((g) => gn.has(g.name));
     if (gy.length) out.push(body('gymnases', { ...d, gyms: gy, allSlots: d.slots }));
     if (t.fee != null) out.push(`<h2 class="h2">S’inscrire</h2><div class="carte rows"><div class="r"><div class="b">Cotisation de la saison</div><b>${esc(eur(t.fee))}</b></div></div>`);
     out.push(`<div class="rejoindre"><div style="flex:1 1 260px"><h2 class="h2" style="margin-bottom:6px">${t.status === 'complet' ? 'L’équipe est complète' : 'Envie de jouer avec nous ?'}</h2><div style="opacity:.92">${t.status === 'complet' ? 'Écris au club : il te propose une autre équipe ou une liste d’attente.' : 'Ta demande arrive directement au club.'}</div></div>${t.status === 'complet' ? '' : `<button class="btn jaune" data-a="form" data-k="essai" data-t="${t.id}">Venir faire un essai</button>`}<button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button></div>`);
     return out.filter(Boolean).map((h, i) => `<section class="blk" data-b="t${i}">${h}</section>`).join('');
   }
-  return { eur, feeRows, ic, hmOf, planning, teamsBlock, when, body, blocks, teamMatches, teamBlocks, gymColors };
+  return { eur, feeRows, ic, hmOf, planning, teamsBlock, when, body, blocks, teamMatches, teamBlocks, gymColors, standBlock, rankTxt, ord };
 }
