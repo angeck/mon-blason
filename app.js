@@ -5,10 +5,10 @@ import { BRAND, VERSION, CGU_VERSION, IS_TEST } from './config.js';
 if (IS_TEST) document.documentElement.classList.add('site-test');
 import {
   S, sb, $, run, toast, hooks, ACTIONS, FORMS, INPUTS, CHANGES, club, active, isActive, ROLES, roleLabel, teamName, teamsLabel, evTeams, pl, pname, team,
-  loadMe, loadClub, loadGroup, checkVersion, fmtShort, hm, esc, timeRange,
+  store, loadMe, loadClub, loadGroup, checkVersion, fmtShort, hm, esc, timeRange,
 } from './js/core.js';
 import { header, tabBar, seeTab, applyTheme, wordmark, icon } from './js/ui.js';
-import { authScreen, cguScreen, onboarding, legalScreen, publicHome, publicClubScreen, recoveryScreen, mountCaptcha, openPendingJoin, restoreForm, pendingJoin } from './js/auth.js';
+import { authScreen, cguScreen, onboarding, legalScreen, publicHome, publicClubScreen, recoveryScreen, mountCaptcha, openPendingJoin, restoreForm, pendingJoin, leaveJoin } from './js/auth.js';
 import { homeTab, homeTitle } from './js/accueil.js';
 import { agendaTab, eventForm, eventPage, appelPage } from './js/agenda.js';
 import { messagesTab, groupForm, groupPage, grp, scrollEnd, bump, forwardPage } from './js/messages.js';
@@ -79,7 +79,7 @@ function render(keep) {
   const vt = S.view?.type;
   if (notMeToken()) html = notMeScreen(); // n° 147 : lien « Ce n'était pas moi » de l'e-mail, connecté ou non
   else if (unsubToken()) html = unsubScreen(); // n° 185 : lien de désinscription des e-mails d'information, connecté ou non
-  else if (!S.session) html = vt === 'legal' ? legalScreen() : (vt === 'auth' || (!vt && pendingJoin())) ? authScreen() : vt === 'pclub' ? publicClubScreen(S.view.id) : vt === 'creq' || vt === 'reco' ? V37_TOP[vt](S.view) : publicHome(); // n° 96 : demande d'ajout d'un club, aussi sans compte
+  else if (!S.session) html = vt === 'legal' ? legalScreen() : (vt === 'auth' || (!vt && S.joinFresh && pendingJoin())) ? authScreen() : vt === 'pclub' ? publicClubScreen(S.view.id) : vt === 'creq' || vt === 'reco' ? V37_TOP[vt](S.view) : publicHome(); // n° 96 : demande d'ajout d'un club, aussi sans compte
   else if (S.recovery) html = recoveryScreen();
   else if (!S.me) html = `<div class="splash bigsplash" data-ouv="1">${wordmark(Math.min(92, Math.round(innerWidth * 0.125)), null, true)}</div>`; // n° 90 ; 5.0.0 : fond encre, comme l'écran d'ouverture
   else if (vt === 'legal') html = legalScreen();
@@ -90,6 +90,7 @@ function render(keep) {
   else if ((vt === 'faq' || vt === 'obfiche') && !inClubNow()) { const o = V310_VIEWS[vt](S.view); html = o.head + `<main class="bd">${o.body}</main>`; } // bêta 1.0.1 · n° 259 : Aide et fiches aussi sans club (tronc commun)
   else if (V37_TOP[vt]) html = V37_TOP[vt](S.view) + (vt === 'guide' && inClubNow() ? tabBar() : ''); // n° 96 : demande d'ajout d'un club, page Admin ; 5.7.0 : onglets sur le guide
   else if (vt === 'csearch' && !S.clubId && VIE_VIEWS.csearch) { const o = VIE_VIEWS.csearch(S.view); html = o.head + `<main class="bd">${o.body}</main>`; } // 5.7.0 · n° 205 : loupe d'un compte sans club (administrateur)
+  else if (vt === 'schemas' && S.isAdmin && !S.clubId) { const [k, t, fn] = COACH_VIEWS.schemas(S.view); html = header({ back: true, kicker: k, title: t }) + `<main class="bd">${fn()}</main>`; } // bêta 1.9.6 · n° 315 : « Demandes de schéma » d'un administrateur sans club (avant : renvoyé à l'accueil « Créer mon club »)
   else if (!vt && hooks.adminLanding && (html = hooks.adminLanding())) { /* 5.6.0 · n° 202 : compte administrateur sans club : espace admin ou code à 6 chiffres */ }
   else if (!S.clubId || !isActive() || S.onb !== null) html = onboarding();
   else if (club()?.deleted_at && !active().some((m) => m.role === 'president')) html = clubGoneScreen(); // n° 114 : club dans la corbeille
@@ -211,7 +212,7 @@ Object.assign(ACTIONS, {
   refresh: () => refresh(true),
   tab: (el, d) => { seeTab(+d.i); S.tab = +d.i; S.view = null; S.stack = []; S.sel = null; S.tmpLogo = undefined; render(); },
   // n° 101 : le bouton Retour retrouve la position de défilement de l'écran d'avant
-  back: () => { if (hooks.obBack?.()) return; /* 5.9.0 · n° 221 : pendant « Me montrer », retour à la fiche */ const v = (S.stack || []).pop() || null, y = v?._y || 0; if (v) delete v._y; S.view = v; S.form = null; S.tmpLogo = undefined; render(); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); },
+  back: () => { if (!S.session && (S.view?.type === 'auth' || (!S.view && S.joinFresh)) && pendingJoin()) { if (S.joinFresh) { leaveJoin(); return; } store.set('pc_join', ''); } /* bêta 1.9.6 · n° 319 : quitter « Crée ton compte » oublie le club choisi */ if (hooks.obBack?.()) return; /* 5.9.0 · n° 221 : pendant « Me montrer », retour à la fiche */ const v = (S.stack || []).pop() || null, y = v?._y || 0; if (v) delete v._y; S.view = v; S.form = null; S.tmpLogo = undefined; render(); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); },
 });
 // ---------- jour de la semaine sous les champs date (5.2.1) ----------
 // Le calendrier du téléphone ne dit pas quel jour on a présélectionné : on l'écrit sous le champ (« Samedi 21 novembre 2026 »), à jour à chaque choix.

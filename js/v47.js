@@ -6,7 +6,7 @@ import { S, sb, esc, run, toast, render, ACTIONS, FORMS, armed, isArmed } from '
 import { BRAND } from '../config.js';
 import { header, icon, field } from './ui.js';
 import { unlinkPush } from './notif.js';
-import { captcha } from './auth.js';
+import { captcha, logoutAndReload } from './auth.js';
 const unlink = () => Promise.race([unlinkPush().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); // comme profils.js : jamais bloquant
 
 export function deviceId() {
@@ -58,6 +58,7 @@ Object.assign(ACTIONS, {
     const { error } = await sb.auth.signOut({ scope: 'global' });
     if (error) { toast('Déconnexion impossible : réessaie.'); return; }
     toast('Déconnecté de tous les appareils.');
+    await logoutAndReload('local'); // bêta 1.9.6 · n° 316 : la page repart de zéro
   },
 });
 FORMS.notmef = async (v) => {

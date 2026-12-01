@@ -22,11 +22,13 @@ export function captureJoin() {
   const m = /^#rejoindre=([0-9a-f-]{36})$/.exec(location.hash || ''); if (!m) return false;
   const id = m[1];
   history.replaceState(null, '', location.pathname + location.search);
-  store.set('pc_join', JSON.stringify({ id, name: 'ce club' })); S.authMode = 'signup';
+  // bêta 1.9.6 · n° 319 : le club choisi est daté (gardé 2 h au plus, voir pendingJoin) et retient l'adresse de sa vitrine,
+  // pour que « Retour » y ramène ; S.joinFresh n'ouvre « Crée ton compte » d'office que pour cette arrivée-là.
+  store.set('pc_join', JSON.stringify({ id, name: 'ce club', at: Date.now() })); S.authMode = 'signup'; S.joinFresh = true;
   loadPublicClub(id).then(() => {
     const c = (S.pclubs || {})[id];
-    if (!c) { store.set('pc_join', ''); render(true); return; }
-    store.set('pc_join', JSON.stringify({ id: c.id, name: c.name }));
+    if (!c) { store.set('pc_join', ''); S.joinFresh = false; render(true); return; }
+    store.set('pc_join', JSON.stringify({ id: c.id, name: c.name, vit: c.vitrine || '', at: Date.now() }));
     render(true);
   }).catch(() => {});
   const ses = typeof sb.auth.getSession === 'function' ? sb.auth.getSession() : Promise.resolve({ data: { session: S.session } });

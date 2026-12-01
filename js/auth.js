@@ -160,7 +160,33 @@ export function authScreen() {
 export function recoveryScreen() {
   return header({ title: 'Choisis un nouveau mot de passe', brand: true }) + `<main class="bd"><form id="npwf" class="card lift">${newPwdFields('np')}<button class="btn main" type="submit">Enregistrer le mot de passe</button></form></main>`;
 }
-export const pendingJoin = () => { try { return JSON.parse(store.get('pc_join') || 'null'); } catch { return null; } };
+// bêta 1.9.6 · n° 316 : déconnexion qui recharge la page (aussi après « Me déconnecter de tous les appareils »)
+const within = (p, ms) => Promise.race([Promise.resolve(p).catch((e) => ({ error: e })), new Promise((r) => setTimeout(() => r({ error: 'délai' }), ms))]);
+export async function logoutAndReload(scope) {
+  if (S.loggingOut) return; S.loggingOut = true;
+  try { document.body.style.cursor = 'progress'; toast('Déconnexion…'); } catch { /* */ }
+  await within(unlinkPush(), 1000);
+  const r = await within(sb.auth.signOut(scope ? { scope } : undefined), 3000);
+  if (r?.error) await within(sb.auth.signOut({ scope: 'local' }), 1000);
+  try { for (const a of [localStorage, sessionStorage]) Object.keys(a).filter((k) => /^sb-.*-auth-token/.test(k)).forEach((k) => a.removeItem(k)); } catch { /* navigation privée */ }
+  store.set('pc_join', '');
+  location.replace(location.pathname + location.search);
+  return r;
+}
+// bêta 1.9.6 · n° 319 : un club choisi depuis une vitrine est oublié après 2 h (assez pour confirmer l'adresse e-mail,
+// qui s'ouvre dans un nouvel onglet) ; un ancien choix sans date est oublié aussi.
+export const JOIN_TTL = 2 * 3600 * 1000;
+export const pendingJoin = () => {
+  let pj = null; try { pj = JSON.parse(store.get('pc_join') || 'null'); } catch { pj = null; }
+  if (pj && !(Date.now() - (+pj.at || 0) < JOIN_TTL)) { store.set('pc_join', ''); return null; }
+  return pj;
+};
+// Quitter « Crée ton compte » ouvert depuis une vitrine : le club choisi est oublié, retour à la vitrine (sinon à l'écran d'ouverture)
+export function leaveJoin() {
+  const pj = pendingJoin(); store.set('pc_join', ''); S.joinFresh = false;
+  if (pj?.vit) { location.href = new URL('./' + encodeURIComponent(pj.vit), location.href.split('#')[0].replace(/[^/]*$/, '')).href; return true; }
+  S.view = null; S.stack = []; render(); return true;
+}
 export async function loadPublicClub(id) {
   S.pclubs = S.pclubs || {};
   const { data, error } = await sb.rpc('public_club', { p_club: id });
@@ -283,22 +309,20 @@ Object.assign(ACTIONS, {
     // même message que l'adresse ait un compte ou non
     await authRun(sb.auth.resetPasswordForEmail(em, { redirectTo: location.href.split('#')[0], captchaToken: captcha() }), "Si un compte existe avec cette adresse, un e-mail vient d'être envoyé.");
   },
-  auth: (el, d) => { S.authMode = d.v; S.view = { type: 'auth' }; render(); },
+  auth: (el, d) => { if (!S.joinFresh) store.set('pc_join', ''); /* bêta 1.9.6 · n° 319 : « Se connecter » depuis l'accueil n'ouvre jamais l'inscription d'un club */ S.authMode = d.v; S.view = { type: 'auth' }; render(); },
   pssport: (el, d) => { S.ps.sport = d.v; if ((S.ps.q || '').trim().length >= 2) doSearch(); else render(true); },
   pclub: async (el, d) => { S.view = { type: 'pclub', id: d.id }; render(); await loadPublicClub(d.id); render(true); },
   pjoin: async (el, d) => {
-    const c = (S.pclubs || {})[d.id]; store.set('pc_join', JSON.stringify({ id: d.id, name: c?.name || 'ce club' }));
+    const c = (S.pclubs || {})[d.id]; store.set('pc_join', JSON.stringify({ id: d.id, name: c?.name || 'ce club', at: Date.now() }));
     if (!S.session) { S.authMode = 'signup'; S.view = { type: 'auth' }; return render(); }
     await openPendingJoin(); render();
   },
   joincancel: () => { store.set('pc_join', ''); S.join = { code: '', role: 'supporteur', teams: [] }; S.onb = isActive() ? null : ''; render(); },
   // 5.7.0 · n° 205 : déconnexion immédiate (le désabonnement des notifications n'attend pas plus d'une seconde) ;
   // si la déconnexion côté serveur échoue, la session de cet appareil est quand même fermée
-  logout: async () => {
-    await Promise.race([unlinkPush().catch(() => {}), new Promise((r) => setTimeout(r, 1000))]);
-    let r = null; try { r = await sb.auth.signOut(); } catch (e) { r = { error: e }; }
-    if (r?.error) { try { await sb.auth.signOut({ scope: 'local' }); } catch { /* */ } }
-  },
+  // bêta 1.9.6 · n° 316 (Gaël, 1er décembre) : « Me déconnecter » finit toujours par recharger la page : simple et direct.
+  // Le serveur a 3 s au plus ; la session de cet appareil est effacée dans tous les cas, puis la page repart de zéro.
+  logout: async () => { await logoutAndReload(); },
   legal: (el, d) => { // n° 175 : la saisie de l'inscription (sauf les mots de passe) est gardée le temps de lire les textes
     const f = el?.closest?.('form[id]') || document.querySelector('#authf, #cguf');
     if (f && S.view?.type !== 'legal') S.formKeep = { id: f.id, v: [...f.querySelectorAll('input[name]')].filter((x) => x.type !== 'password' && x.type !== 'file').map((x) => [x.name, x.type === 'checkbox' ? x.checked : x.value]) };

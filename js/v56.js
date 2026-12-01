@@ -43,6 +43,7 @@ async function load(tab) {
   // 5.11.0 · n° 228 : e-mails du jour et du mois (sans message d'erreur si le script 5.11.0 n'est pas encore lancé)
   if (cockpit) { try { const r = await sb.rpc('admin_mail_stats'); a.mails = r.error ? (/function|fonction|schema cache/i.test(r.error.message || '') ? { missing: true } : null) : r.data; } catch { a.mails = null; } }
   if (cockpit && S.admQuo) { S.admQuo.data = undefined; S.admQuo.aud = null; } // bêta 1.9.3 : quotas et audience relus
+  if (cockpit || tab === 'todo') { try { const r = await sb.rpc('admin_test_requests'); if (!r.error) S.admTest = r.data || []; } catch { /* script 1.9.2 pas lancé */ } } // bêta 1.9.6 · n° 317
   if (cockpit) await crmLoadHome(); // bêta 1.3.0 : fiches des clubs, actions, usage, parc, phrases à ranger
   if (tab === 'clubs') await crmLoadList();
   if (tab === 'clubs' || tab === 'todo' || tab === 'club' || tab === 'usage') a.clubs = arr(await rpc('admin_club_list')) || a.clubs || [];
@@ -66,7 +67,9 @@ hooks.adminLanding = adminLanding;
 hooks.admRefresh = async () => { const o = await rpc('admin_overview'); if (o) A().ov = o; };
 
 // ---------- l'espace admin ----------
-const todoCount = (ov) => (+ov.to_validate || 0) + (+ov.club_requests || 0) + (+ov.schemas || 0) + (+ov.duplicates || 0) + (+ov.reports || 0);
+// bêta 1.9.6 · n° 317 : les demandes de test (accueil.html) comptent dans « À traiter » (pastille de l'onglet et carte du Vestiaire)
+const testCount = () => (Array.isArray(S.admTest) ? S.admTest.length : 0);
+const todoCount = (ov) => (+ov.to_validate || 0) + (+ov.club_requests || 0) + (+ov.schemas || 0) + (+ov.duplicates || 0) + (+ov.reports || 0) + testCount();
 function nav() {
   const t = S.admTab || 'home', ov = A().ov || {}, todo = todoCount(ov);
   const btn = (k, l, short, ic, more, cur, n) => `<button data-act="admtab" data-k="${k}" class="${more ? 'admx' : ''}" ${cur ? 'aria-current="page"' : ''}><span class="ic">${icon(ic, 24, 'currentColor', cur ? 2.2 : 2)}</span><span class="tl">${l}</span><span class="ts">${short}</span>${n ? `<span class="n">${n > 99 ? '99+' : n}</span>` : ''}</button>`;
@@ -85,7 +88,7 @@ function space(asView) {
 
 // ---------- Vestiaire (ex-Cockpit, bêta 1.3.0) ----------
 const todoRows = (ov) => { const n = (k) => +ov[k] || 0; return [['Présidents à valider', n('to_validate'), 'admgo', 'clubs:aval'], ['Signalements transmis', n('reports'), 'admtab', 'todo'], ['Doublons d’exercices publics', n('duplicates'), 'admtab', 'todo'],
-  ['Demandes de clubs', n('club_requests'), 'creqs', ''], ['Demandes de schéma', n('schemas'), 'cschemas', '']]; };
+  ['Demandes de test', testCount(), 'admtab', 'todo'], ['Demandes de clubs', n('club_requests'), 'creqs', ''], ['Demandes de schéma', n('schemas'), 'cschemas', '']]; };
 function todoCard(ov) {
   const rows = todoRows(ov), total = rows.reduce((s, r) => s + r[1], 0);
   return `<section class="card yellow" style="transform:none"><div style="display:flex;justify-content:space-between;align-items:center"><h3>À traiter</h3><span class="pill" style="background:var(--pc-encre);color:#fff">${total}</span></div>
