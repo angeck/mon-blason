@@ -38,6 +38,9 @@ $$;
 alter table players add column if not exists position text;
 alter table players add column if not exists apparel_size text;
 alter table players add column if not exists photo_path text;
+-- La table players donne ses droits colonne par colonne (coordonnées à part, 4.4.0) : ouvrir la lecture des nouvelles colonnes
+-- (oubli corrigé le 1er décembre à 19 h 25 : sans cette ligne, la liste des joueurs ne se chargeait plus)
+grant select (position, apparel_size, photo_path) on players to authenticated;
 do $$ begin
   alter table players add constraint players_position_len check (position is null or char_length(position) <= 40);
 exception when duplicate_object then null; end $$;

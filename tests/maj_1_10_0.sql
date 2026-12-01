@@ -3,11 +3,16 @@
 -- Données inventées uniquement.
 \set QUIET on
 set client_min_messages = warning;
+create temp table r0(name text, ok boolean);
+insert into r0 values ('Droits · les comptes connectés lisent les nouvelles colonnes de la fiche (poste, taille, photo)',
+  has_column_privilege('authenticated', 'players', 'position', 'SELECT') and has_column_privilege('authenticated', 'players', 'apparel_size', 'SELECT') and has_column_privilege('authenticated', 'players', 'photo_path', 'SELECT'));
+insert into r0 values ('Droits · les coordonnées des familles restent fermées en lecture directe', not has_column_privilege('authenticated', 'players', 'parent_email', 'SELECT'));
 -- comme sur Supabase : les comptes connectés ont les droits de table, la sécurité vient des règles de ligne
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 create temp table r(n serial, name text, ok boolean);
 grant all on r to authenticated; grant usage on sequence r_n_seq to authenticated;
+insert into r(name, ok) select name, ok from r0;
 create or replace function pg_temp.ok(t text, c boolean) returns void language sql as $$ insert into r(name, ok) values (t, coalesce(c, false)) $$;
 create or replace function pg_temp.err(t text, q text) returns void language plpgsql as $$
 begin begin execute q; insert into r(name, ok) values (t, false); exception when others then insert into r(name, ok) values (t, true); end; end $$;
