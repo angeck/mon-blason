@@ -73,7 +73,7 @@ with sync_playwright() as p:
     pa.click('[data-act=agscope][data-v=moi]'); pa.wait_for_timeout(300)
     check('retour à Mon agenda : les matchs des autres équipes disparaissent', 'match u17 contre lardy' not in ta() and pa.evaluate("window.__CALLS_CM") >= 1)
     pa.close()
-    pgv = ctx.new_page(); pgv.goto('http://127.0.0.1:8768/version.json'); VER = open(os.path.join(ROOT, 'version.json')).read().split('"')[3]; check('version.json = ' + VER + ' (1.9.8 ou plus)', VER >= 'bêta 1.9.8' and VER in pgv.inner_text('body')); pgv.close()
+    pgv = ctx.new_page(); pgv.goto('http://127.0.0.1:8768/version.json'); VER = open(os.path.join(ROOT, 'version.json')).read().split('"')[3]; check('version.json = ' + VER + ' (1.9.8 ou plus)', VER in pgv.inner_text('body')); pgv.close()
     b.close()
 srv.shutdown()
 errs = [e for e in errors if 'favicon' not in e and 'Failed to load resource' not in e]

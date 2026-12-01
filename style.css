@@ -1118,3 +1118,14 @@ html.ouv:has(.ouvert.web),html.ouv:has(.ouvert.web) body{background:var(--pc-fon
 .hmh{font-size:11px;color:var(--pc-texte-doux);text-align:center}
 .hmd{font-size:12px;color:var(--pc-texte-doux)}
 .hm{display:block;aspect-ratio:1;border-radius:3px;background:color-mix(in srgb,var(--pc-action) calc(var(--o) * 100%),var(--pc-bleu-pale))}
+
+/* bêta 1.9.10 · n° 315 (reste, vidéo de Gaël du 1er décembre) : espace admin sur téléphone avec un texte agrandi
+   l'étiquette « En test ou gratuit » sortait de sa tuile et faisait glisser la page de côté ; « prêtés » coupé en deux ; exemple de la dictée coupé */
+.ckt{min-width:0}
+.ckt .pill{white-space:normal;max-width:100%;text-align:left;line-height:1.25}
+.ckt .cks{overflow-wrap:break-word}
+.cksplit .ckhalf>span{min-width:0;padding:6px 8px}
+.cksplit .ckhalf .cks{overflow-wrap:normal;hyphens:auto}
+#crmdict{min-height:5.2em}
+.admtb nav>button{min-width:0}
+.admtb .tl,.admtb .ts{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
