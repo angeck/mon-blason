@@ -43,6 +43,7 @@ const P = {
   team: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="10" r="2"/><path d="M17 15c2.2 0 4 1.8 4 4"/>',
   shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
+  kids: '<circle cx="9" cy="7" r="3.5"/><circle cx="17" cy="10" r="2.5"/><path d="M2.5 21c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M14.5 21c0-2.5 1.1-4.4 2.5-4.4s4.5 1.2 4.5 4.4"/>', // bêta 1.11.0
   back: '<path d="M15 5l-7 7 7 7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -125,7 +126,7 @@ export function header(o = {}) {
   const c = club(), br = o.brand || brandMode(), sport = br ? null : (c?.sport || null); // hors club : ballon de la marque, étoile creuse (n° 106)
   const acc = S.session && S.me && S.view?.type !== 'account' && S.me.cgu_version === CGU_VERSION && !S.me.deleted_at; // n° 180
   const inClub = acc && S.clubId && isActive() && S.onb === null;
-  let h = `<div class="band">${o.back ? backBtn() : ''}<span class="logo">${wordmark(22, sport)}</span>${acc && S.view?.type !== 'csearch' ? searchBtn() : ''}${inClub && S.view?.type !== 'espace' && casquettes().length ? espaceBtn() : ''}${acc ? accountBtn() : '<span style="width:44px"></span>'}</div>`;
+  let h = `<div class="band">${o.back ? backBtn() : ''}<span class="logo">${wordmark(22, sport)}</span>${acc && S.view?.type !== 'csearch' ? searchBtn() : ''}${inClub && S.view?.type !== 'espace' && casquettes().length ? (hooks.famOnly && hooks.famOnly(casquettes()) ? hooks.famBtn(casquettes()) : espaceBtn()) : ''}${acc ? accountBtn() : '<span style="width:44px"></span>'}</div>`;
   const tags = o.tags?.length ? `<div class="tags">${o.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : '';
   // N° 116 (alpha 4.1.0) : un seul bloc bleu dans les espaces : en-tête, puis qui (blason, équipe ou rôle, « club · saison »),
   // puis la rangée des casquettes, puis les onglets de l'espace. Chaque information n'apparaît qu'une fois.
@@ -144,7 +145,7 @@ export function header(o = {}) {
 export const clubSeason = (season) => [club()?.name, season ? 'saison ' + season : ''].filter(Boolean).join(' · ');
 
 // ---------- Icônes des casquettes (n° 85, n° 98) ----------
-export const casqIcon = (k, size = 20) => icon(k === 'coach' || String(k).startsWith('coach:') ? 'flag' : k === 'president' ? 'crown' : (k === 'f:Directeur technique' || k === 'f:Directeur sportif') ? 'target' : 'user', size);
+export const casqIcon = (k, size = 20) => icon(k === 'enfants' ? 'kids' : k === 'moi' ? 'user' : k === 'coach' || String(k).startsWith('coach:') ? 'flag' : k === 'president' ? 'crown' : (k === 'f:Directeur technique' || k === 'f:Directeur sportif') ? 'target' : 'user', size);
 // Écrans qui font partie d'un espace (le rôle ouvert est allumé dans « Mes rôles » sur ordinateur)
 export const SPACE_VIEWS = ['espace', 'rub', 'fonctions', 'journal', 'timport', 'fview']; // n° 133 : l'espace d'une fonction ouvert par le président garde « Président » allumé (Mes rôles, sur ordinateur)
 
@@ -169,7 +170,7 @@ export function tabBar() {
 function rolesNav() {
   const l = casquettes(); if (!l.length) return '';
   const inSpace = SPACE_VIEWS.includes(S.view?.type);
-  return `<nav class="roles" aria-label="Mes rôles"><span class="rolestitle">Mes rôles</span>${l.map((x) => {
+  return `<nav class="roles" aria-label="Mes rôles"><span class="rolestitle">${hooks.famOnly && hooks.famOnly(l) ? esc(hooks.famTitle(l)) : 'Mes rôles'}</span>${l.map((x) => {
     const cur = inSpace && x.k === S.casq;
     return `<button data-act="casq" data-v="${esc(x.k)}" ${cur ? 'aria-current="page"' : ''}><span class="ic">${casqIcon(x.k, 22)}</span><span>${esc(x.label)}</span>${hooks.roleBadge ? hooks.roleBadge(x.k) : ''}</button>`; // n° 190
   }).join('')}</nav>`;

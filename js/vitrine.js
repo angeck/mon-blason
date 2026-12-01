@@ -69,7 +69,7 @@ const ICON = {
   eyeoff: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>',
   pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', link: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
-  chev: '<path d="M6 9l6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/>',
+  chev: '<path d="M6 9l6 6 6-6"/>', right: '<path d="M9 6l6 6-6 6"/>', left: '<path d="M15 6l-6 6 6 6"/>', // bêta 1.11.0 x: '<path d="M6 6l12 12M18 6L6 18"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/>',
 };
 const ic = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
@@ -107,7 +107,7 @@ function teamsBlock(d) {
   const ed = V.ed, st = (t) => (ed ? V.draft.team_status[t.id] || 'recrute' : t.status), sh = (t) => (ed ? V.draft.slots_hidden.includes(t.id) : t.slots_hidden);
   return `<h3 class="h3">Nos équipes</h3><div class="teams">${ts.map((t) => `<div class="carte team"><div class="g"><b>${esc(t.name)}</b><small>${t.players ? `${t.players} joueur${t.players > 1 ? 's' : ''}` : esc(t.category || '')}${sh(t) && !ed ? ' · horaires sur demande' : ''}</small></div>
     ${ed ? `<button class="pill ${st(t) === 'complet' ? 'ko' : 'ok'}" style="border:0;cursor:pointer" data-a="status" data-id="${t.id}" title="Changer">${st(t) === 'complet' ? 'Complet' : 'On recrute'}</button><button class="rb" data-a="slots" data-id="${t.id}" aria-pressed="${sh(t)}" aria-label="${sh(t) ? 'Montrer les créneaux de cette équipe' : 'Cacher les créneaux de cette équipe'}">${ic(sh(t) ? 'eyeoff' : 'eye', 18)}</button>`
-      : `<span class="pill ${st(t) === 'complet' ? 'ko' : 'ok'}">${st(t) === 'complet' ? 'Complet' : 'On recrute'}</span>`}</div>`).join('')}</div>`;
+      : `<span class="pill ${st(t) === 'complet' ? 'ko' : 'ok'}">${st(t) === 'complet' ? 'Complet' : 'On recrute'}</span><a class="tlink" href="${esc(here('#e=' + t.id))}" aria-label="Voir l’équipe ${esc(t.name)}">${ic('right', 20)}</a>`}</div>`).join('')}</div>`; // bêta 1.11.0 : page de l'équipe
 }
 const when = (iso) => { const d = new Date(iso); const s = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', ' h ').replace(/ h 00$/, ' h'); return `${s.charAt(0).toUpperCase() + s.slice(1)} · ${h}`; };
 
@@ -177,6 +177,26 @@ function blocks(d) {
   }).join('');
 }
 
+// ---------- bêta 1.11.0 (Gaël, 1er décembre, claude/75 partie E) : page d'une équipe = la vitrine filtrée sur cette équipe ----------
+// la page a une balise <base> : un lien « #… » seul partirait vers l'accueil ; on garde l'adresse de la vitrine
+const here = (h) => location.pathname + location.search + h;
+const curTeam = () => { const m = /^#e=([0-9a-f-]{36})$/i.exec(location.hash || ''); return m && V.d ? arr(V.d.teams).find((t) => t.id === m[1]) || null : null; };
+const teamMatches = (d, t) => arr(d.team_matches || d.matches).filter((m) => arr(m.team_ids).includes(t.id) || String(m.teams || '').split(' · ').includes(t.name));
+function teamBlocks(d, t) {
+  const sl = arr(d.slots).filter((x) => x.team === t.id), d2 = { ...d, slots: sl, teams: [t] }, out = [];
+  out.push(`<h2 class="h2">Entraînements</h2>${t.slots_hidden ? '<div class="carte" style="padding:20px"><p class="empty">Horaires sur demande : écris au club.</p></div>' : planning(d2)}`);
+  const ms = teamMatches(d, t).filter((m) => new Date(m.at) >= Date.now() - 3 * 3600e3);
+  out.push(`<h2 class="h2">Calendrier des matchs</h2>${ms.length ? `<div class="carte rows">${ms.map((x) => `<div class="r"><div class="a">${esc(when(x.at))}</div><div class="b">${x.home === false ? 'À l’extérieur' : 'À domicile'}${x.opponents ? ` · contre ${esc(x.opponents)}` : ` · ${esc(x.type)}`}</div><div class="doux" style="font-size:14px">${x.home === false ? '' : esc(x.gym || '')}</div></div>`).join('')}</div>` : '<div class="carte" style="padding:20px"><p class="empty">Pas de match prévu pour l’instant.</p></div>'}<p class="doux" style="font-size:13px;margin:8px 0 0">Classement : bientôt, avec le lien avec la fédération.</p>`);
+  const rs = d.results == null ? null : arr(d.results).filter((m) => arr(m.team_ids).includes(t.id) || String(m.teams || '').split(' · ').includes(t.name));
+  out.push(body('resultats', { ...d, results: rs }));
+  const gn = new Set(sl.map((x) => x.gym).filter(Boolean)), gy = arr(d.gyms).filter((g) => gn.has(g.name));
+  if (gy.length) out.push(body('gymnases', { ...d, gyms: gy }));
+  if (t.fee != null) out.push(`<h2 class="h2">S’inscrire</h2><div class="carte rows"><div class="r"><div class="b">Cotisation de la saison</div><b>${esc(eur(t.fee))}</b></div></div>`);
+  out.push(`<div class="rejoindre"><div style="flex:1 1 260px"><h2 class="h2" style="margin-bottom:6px">${t.status === 'complet' ? 'L’équipe est complète' : 'Envie de jouer avec nous ?'}</h2><div style="opacity:.92">${t.status === 'complet' ? 'Écris au club : il te propose une autre équipe ou une liste d’attente.' : 'Ta demande arrive directement au club.'}</div></div>${t.status === 'complet' ? '' : `<button class="btn jaune" data-a="form" data-k="essai" data-t="${t.id}">Venir faire un essai</button>`}<button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button></div>`);
+  return out.filter(Boolean).map((h, i) => `<section class="blk" data-b="t${i}">${h}</section>`).join('');
+}
+addEventListener('hashchange', () => { if (V.d) { V.form = null; page(); scrollTo(0, 0); } });
+
 function page() {
   const d = V.d, c = d.club, txtc = inkOn(c.color1);
   document.documentElement.style.setProperty('--club', c.color1);
@@ -191,12 +211,18 @@ function page() {
   const lead = txt(cc.lead) || `Le ${c.sport === 'Volley-ball' ? 'volley' : 'basket'} pour tout le monde${c.city ? ', à ' + c.city : ''}. Viens essayer avant de t’inscrire.`;
   const sub = [c.sport === 'Volley-ball' ? 'Volley' : 'Basket', c.city ? `${c.city}${c.postal_code ? ' (' + String(c.postal_code).slice(0, 2) + ')' : ''}` : ''].filter(Boolean).join(' · ');
   const edbar = V.ed ? `<div class="vedbar"><div class="wrap"><div class="t"><strong style="font-family:var(--titre)">Mode édition</strong><span> · ↑ ↓ pour l’ordre, l’œil pour cacher. L’en-tête et le bas de page restent fixes.</span></div><button class="btn contour petit" data-a="cancel">Annuler</button><button class="btn jaune petit" data-a="save" ${V.busy ? 'disabled' : ''}>Enregistrer</button></div></div>` : '';
+  const tm = V.ed ? null : curTeam(); // bêta 1.11.0 : page d'une équipe
+  if (tm) document.title = tm.name + ' · ' + c.name + ' · mypocketclub';
+  const tnum = tm ? { pl: +tm.players || 0, sl: arr(d.slots).filter((x) => x.team === tm.id).length, ma: teamMatches(d, tm).filter((m) => new Date(m.at) >= Date.now()).length } : null;
+  const hero = tm ? `<div class="vhero"><div class="txt"><div class="vid">${crest}<div style="font-size:15px;opacity:.9"><a href="${esc(here('#'))}" style="color:inherit">${esc(c.name)}</a><br>${esc(sub)}</div></div>
+    <h1 class="vh1">${esc(tm.name)}</h1><p class="vlead">${esc([tm.category && tm.category !== tm.name ? tm.category : '', tm.status === 'complet' ? 'Équipe complète' : 'L’équipe recrute'].filter(Boolean).join(' · '))}</p><div class="vbtns">${tm.status === 'complet' ? '' : `<button class="btn jaune" data-a="form" data-k="essai" data-t="${tm.id}">Venir faire un essai</button>`}<a class="btn contour" href="${esc(here('#'))}">${ic('left', 18)}Tout le club</a></div></div>
+    <div class="vnums"><div class="vnum"><b>${tnum.pl}</b><span>joueur${tnum.pl > 1 ? 's' : ''}</span></div><div class="vnum"><b>${tm.slots_hidden ? '–' : tnum.sl}</b><span>entraînement${tnum.sl > 1 ? 's' : ''} par semaine</span></div><div class="vnum"><b>${tnum.ma}</b><span>match${tnum.ma > 1 ? 's' : ''} à venir</span></div></div></div>` : null;
   const pre = !d.enabled ? '<div class="preview">Aperçu : la vitrine n’est pas encore activée, seuls le président et le responsable la voient.</div>' : '';
   $('#vit').innerHTML = `${edbar}${pre}<header class="vhd ${txtc === '#11162E' ? 'ink' : ''}"><div class="wrap"><div class="vtop"><a class="vmpc" href="${esc(APP)}" aria-label="my pocket club : accueil"><span class="wm" aria-hidden="true"><span class="my">my</span><span class="pocket">p<img class="ball" src="${ball}" alt="">cket</span><span class="club">club</span></span></a><span class="url">${esc(url)}</span>${d.can_edit && !V.ed ? '<button class="btn contour petit" data-a="edit" style="min-height:40px">Éditer la page</button>' : ''}${d.logged ? `<a href="${esc(APP)}">Ouvrir mypocketclub</a>` : `<a href="${esc(APP)}">Se connecter</a><a class="plein" href="${esc(APP)}#rejoindre=${esc(c.id)}">S’inscrire</a>`}</div>
-    <div class="vhero"><div class="txt"><div class="vid">${crest}<div style="font-size:15px;opacity:.9">${esc(sub)}${txt(cc.founded) ? `<br>Club fondé en ${esc(txt(cc.founded))}` : ''}</div></div>
+    ${hero || `<div class="vhero"><div class="txt"><div class="vid">${crest}<div style="font-size:15px;opacity:.9">${esc(sub)}${txt(cc.founded) ? `<br>Club fondé en ${esc(txt(cc.founded))}` : ''}</div></div>
     <h1 class="vh1">${esc(c.name)}</h1><p class="vlead">${esc(lead)}</p><div class="vbtns"><button class="btn jaune" data-a="form" data-k="essai">Venir faire un essai</button><button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button></div></div>
-    <div class="vnums"><div class="vnum"><b>${+n.teams || 0}</b><span>équipe${+n.teams > 1 ? 's' : ''}</span></div><div class="vnum"><b>${+n.players || 0}</b><span>licencié${+n.players > 1 ? 's' : ''}</span></div><div class="vnum"><b>${+n.gyms || 0}</b><span>gymnase${+n.gyms > 1 ? 's' : ''}</span></div></div></div></div></header>
-    <main class="wrap vmain">${blocks(d)}</main>
+    <div class="vnums"><div class="vnum"><b>${+n.teams || 0}</b><span>équipe${+n.teams > 1 ? 's' : ''}</span></div><div class="vnum"><b>${+n.players || 0}</b><span>licencié${+n.players > 1 ? 's' : ''}</span></div><div class="vnum"><b>${+n.gyms || 0}</b><span>gymnase${+n.gyms > 1 ? 's' : ''}</span></div></div></div>`}</div></header>
+    <main class="wrap vmain">${tm ? teamBlocks(d, tm) : blocks(d)}</main>
     <footer class="vft"><div class="wrap"><div class="by">Propulsé par <a href="https://mypocketclub.fr" aria-label="my pocket club" class="wm" style="color:#FFFFFF"><span class="my">my</span>p<img src="img/ballon-mypocketclub-etoile.svg" alt="">cket<span class="cl">club</span></a></div><a href="https://mypocketclub.fr">Teste gratuitement pour ton club</a><small><a href="${esc(APP)}" style="color:#A9AFC9;font-weight:400">Vos données · Mentions légales</a></small></div></footer>
     ${V.form ? formHtml() : ''}`;
   if (V.form) mountCaptcha();
@@ -209,7 +235,7 @@ function formHtml() {
   if (f.done) return `<div class="vmodal" role="dialog" aria-modal="true" aria-labelledby="vft"><div class="vform"><div class="fh"><button class="x" data-a="close" aria-label="Fermer">${ic('x')}</button><strong>${esc(d.club.name)}</strong></div><div class="fb ok"><h2 id="vft">Merci !</h2><p class="doux" style="margin:0">${essai ? 'Ta demande d’essai est arrivée au club. Il te répond vite.' : 'Ton message est arrivé au club. Il te répond vite.'}</p><button class="btn bleu" data-a="close">Fermer</button></div></div></div>`;
   return `<div class="vmodal" role="dialog" aria-modal="true" aria-labelledby="vft"><form class="vform" id="vf"><div class="fh"><button type="button" class="x" data-a="close" aria-label="Fermer">${ic('x')}</button><strong>${esc(d.club.name)}</strong></div><div class="fb">
     <div><h2 id="vft">${essai ? 'Venir faire un essai' : 'Écrire au club'}</h2><p class="doux" style="margin:0;font-size:15px">${essai ? 'Quelques séances pour découvrir le club. Le nom de l’enfant n’est pas demandé ici.' : 'Une question, une envie d’aider ou de devenir partenaire ? Écris-nous.'}</p></div>
-    ${essai ? `<div><label class="lab" for="vteam">Pour quelle équipe ?</label><select id="vteam" name="team"><option value="">Je ne sais pas</option>${list.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>${open.length && open.length < teams.length ? '<div class="doux" style="font-size:13px;margin-top:6px">Seules les équipes qui recrutent sont proposées.</div>' : ''}</div>
+    ${essai ? `<div><label class="lab" for="vteam">Pour quelle équipe ?</label><select id="vteam" name="team"><option value="">Je ne sais pas</option>${list.map((t) => `<option value="${t.id}" ${f.t === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>${open.length && open.length < teams.length ? '<div class="doux" style="font-size:13px;margin-top:6px">Seules les équipes qui recrutent sont proposées.</div>' : ''}</div>
       <div><label class="lab" for="vbirth">Année de naissance du joueur ou de la joueuse</label><select id="vbirth" name="birth"><option value="">Choisir…</option>${Array.from({ length: y - 1949 - 3 }, (_, i) => y - 3 - i).map((a) => `<option>${a}</option>`).join('')}</select></div>` : ''}
     <div><label class="lab" for="vname">Ton prénom et ton nom</label><input id="vname" name="name" type="text" maxlength="80" autocomplete="name" required placeholder="Ex. Camille Dupont"></div>
     <div><label class="lab" for="vcontact">${essai ? 'Téléphone ou e-mail' : 'Ton e-mail ou ton téléphone'}</label><input id="vcontact" name="contact" type="text" maxlength="120" autocomplete="email" required placeholder="Pour que le club te réponde"></div>
@@ -264,7 +290,7 @@ async function save() {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, k = b.dataset.k, id = b.dataset.id;
-  if (a === 'form') { V.form = { k, s: b.dataset.s || '' }; V.captcha = null; tsW = null; page(); setTimeout(() => $('#vf select, #vf input')?.focus(), 30); return; }
+  if (a === 'form') { V.form = { k, s: b.dataset.s || '', t: b.dataset.t || '' }; V.captcha = null; tsW = null; page(); setTimeout(() => $('#vf select, #vf input')?.focus(), 30); return; }
   if (a === 'close') { V.form = null; page(); return; }
   if (a === 'acc') { V.open = V.open === id ? null : id; page(); return; }
   if (a === 'edit') { startEdit(); return; }

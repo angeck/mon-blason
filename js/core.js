@@ -171,6 +171,9 @@ export function casquettes() {
   if (ct.length) l.push({ k: 'coach', label: 'Coach', pill: 'Coach', teams: ct }); // 5.8.0 · n° 211 : le bouton s'appelle « Coach » ; il ouvre l'équipe, ou la liste des équipes
   if (isPresident()) l.push({ k: 'president', label: 'Président', pill: 'Président' });
   active().filter((m) => m.role === 'bureau').forEach((m) => { const f = m.fonction || 'Membre du bureau'; if (!l.some((x) => x.k === 'f:' + f)) l.push({ k: 'f:' + f, label: fonctionLabel(m), pill: f === 'Membre du bureau' ? (m.title || 'Bureau') : f.replace(/ adjoint$/, '').replace('Responsable ', '').replace('Chargé de ', '') }); });
+  // bêta 1.11.0 (claude/75 E) : « Mon profil » (joueur) et « Mes enfants » (parent de joueur) sont des rôles, rangés après les autres
+  if (mySelf().length) l.push({ k: 'moi', label: 'Mon profil', pill: 'Mon profil' });
+  if (myKids().length) l.push({ k: 'enfants', label: 'Mes enfants', pill: 'Mes enfants' });
   return l;
 }
 export const isCoachCasq = (k) => k === 'coach' || String(k || '').startsWith('coach:');

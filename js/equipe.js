@@ -98,21 +98,15 @@ function startFollow() {
 }
 export function teamTab() {
   const mine = myTeamIds().filter((t) => team(t)), fol = S.follows.filter((t) => team(t) && !mine.includes(t)), ids = mine.concat(fol);
-  if (!ids.length) { S.teamSel = null; return kidsBlock() + coachEntry() + startFollow() + '<button class="btn ghost" data-act="rqgo">Demander un rôle dans une équipe</button>'; }
+  // bêta 1.11.0 (claude/75 E) : plus de fiches ici (elles sont dans les rôles Mon profil, Mes enfants, Coach et bureau) ;
+  // l'onglet montre la vue simplifiée de la page de l'équipe de la vitrine, avec un bouton vers la page complète
+  if (!ids.length) { S.teamSel = null; return startFollow() + '<button class="btn ghost" data-act="rqgo">Demander un rôle dans une équipe</button>'; }
   if (!ids.includes(S.teamSel)) S.teamSel = ids[0];
-  const tid = S.teamSel, coach = coachOf(tid);
-  let h = kidsBlock() + coachEntry();
-  // n° 93 : chaque équipe une seule fois, même avec plusieurs profils (coach et parent dans la même équipe, etc.)
-  if (ids.length > 1) h += `<div class="chips">${ids.map((i) => `<button class="chip" data-act="teamsel" data-id="${i}" aria-pressed="${i === tid}">${esc(teamName(i))}${fol.includes(i) ? ' · Suivie' : ''}</button>`).join('')}</div>`;
-  if (fol.includes(tid)) return h + '<span class="pill blue">Équipe suivie</span>' + followView(tid) + '<button class="btn ghost" data-act="tab" data-i="4">Suivre une autre équipe du club</button>';
-  const vp = toValidate().filter((m) => m.team_id === tid);
-  if (vp.length) h += `<div class="sec"><h2>Demandes à valider</h2><span class="pill wait">${vp.length}</span></div><div class="card">${pendRows(vp)}</div>`;
-  const evs = upcoming(S.events.filter((e) => evTeams(e).includes(tid)));
-  const rdv = `<div class="sec"><h2>Prochains rendez-vous</h2>${coach ? `<button data-act="evnew" data-team="${tid}">${icon('plus', 18)} Ajouter</button>` : ''}</div>` + (evs.length ? evs.slice(0, 5).map((e) => evCard(e, { answer: true })).join('') : '<p class="empty">Aucun rendez-vous prévu pour l’équipe.</p>');
-  // coach de l'équipe : liste complète ; sinon (parent, joueur, et bureau dans ce rôle) : « Prénom N. » ; le détail pour le bureau reste dans « Gestion du club »
-  h += coach ? coachBlock(tid) + rdv : (hooks.teamSlots ? hooks.teamSlots(tid) : '') + rdv + familyBlock(tid); // bêta 1.10.0 : créneaux et gymnase pour les familles
-  h += seasonBlock(tid); // n° 77
-  return h + `<button class="btn ghost" data-act="team" data-id="${tid}">Fiche de l'équipe ${esc(teamName(tid))}</button>`;
+  const tid = S.teamSel;
+  let h = ids.length > 1 ? `<div class="chips">${ids.map((i) => `<button class="chip" data-act="teamsel" data-id="${i}" aria-pressed="${i === tid}">${esc(teamName(i))}${fol.includes(i) ? ' · Suivie' : ''}</button>`).join('')}</div>` : '';
+  if (hooks.teamView) h += hooks.teamView(tid);
+  if (fol.includes(tid)) h += followBtn(tid);
+  return h;
 }
 
 // ---------- fiche d'équipe ----------

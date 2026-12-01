@@ -52,6 +52,7 @@ function tagHtml(x, manage) {
   if (manage && x.kind === 'membre' && x.role !== 'president' && m && canValidate(m)) return `<button class="pill ${isArmed('m' + x.ref) ? 'armed' : 'blue'}" data-act="mdel" data-id="${x.ref}" aria-label="Retirer le profil ${esc(lab)}">${esc(lab)} ${isArmed('m' + x.ref) ? '· confirmer le retrait' : '×'}</button>`;
   return `<span class="pill">${esc(lab)}</span>`;
 }
+hooks.membersBlock = () => membersBlock(); // bêta 1.11.0
 export function membersBlock() {
   if (!S.roster.length) return '';   // n° 40 : un supporteur ne voit aucun membre
   const board = isBoard(), coach = coachTeams().length > 0, mgmt = board || coach;
@@ -273,6 +274,8 @@ export function clubTab() {
   // n° 101 : la gestion se fait dans l'espace (bouton « Mes rôles ») ; 5.1.0 (n° 190) : les demandes à valider aussi, plus dans l'onglet Club
     h += `<div class="card yellow" style="transform:none"><span class="kick" style="color:var(--pc-texte-ecran)">Code pour rejoindre le club</span><span class="codebox">${esc(c.join_code)}</span><button class="btn ink small" data-act="share">${icon('share', 18, '#FFFFFF')}Partager l'invitation</button></div>`;
   // 5.1.0 (n° 191) : la page « Gestion du club » n'existe plus ; la liste des membres (consulter) est dans l'onglet Club pour tous
+  // bêta 1.11.0 (claude/75 E) : vue simplifiée de la vitrine du club + ce qui n'est pas public (code, contacts) ; la liste des membres passe dans Mes rôles
+  if (hooks.clubView) return hooks.clubView() + h + contactsBlock() + (hooks.gymsBlock ? hooks.gymsBlock() : '') + (hooks.clubVitBtn ? hooks.clubVitBtn() : '');
   h += (hooks.vitrineCard ? hooks.vitrineCard() : '') + contactsBlock() + (hooks.gymsBlock ? hooks.gymsBlock() : '') + teamsBlock() + (board ? '' : feesBlock()) + membersBlock(); // bêta 1.8.2 · n° 305 : gymnases
   return h;
 }

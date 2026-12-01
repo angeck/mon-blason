@@ -126,6 +126,7 @@ export function seasonStats(tid, now = new Date()) {
   });
   return s;
 }
+hooks.teamSeasonStats = (tid) => seasonBlock(tid); // bêta 1.11.0 (nom distinct du passage de saison, hooks.seasonBlock de v44.js)
 export function seasonBlock(tid) {
   const s = seasonStats(tid); if (!s.rencontres) return '';
   const cell = (n, l) => `<div><div class="big">${n}</div><div class="note">${l}</div></div>`;

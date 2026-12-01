@@ -86,6 +86,7 @@ export async function acceptParentInvite() {
 }
 // 5.3.0 : le président retire l'accès d'un joueur qui a un compte (ce club seulement) ; la fiche part à la corbeille 30 jours
 const accBtn = (p) => isPresident() && p.user_id && p.user_id !== S.me.id ? `<p class="note">Cette personne a un compte. « Supprimer le compte » retire son accès à ce club seulement (son compte reste valable ailleurs).</p>${delBtn('pacc', p.id, 'Supprimer le compte de ce joueur', 'Confirmer : accès retiré, fiche à la corbeille (30 jours)', isArmed('pacc' + p.id))}` : '';
+hooks.playerPage = (pid) => playerPage(pid); // bêta 1.11.0 : la fiche s'ouvre dans les rôles Mon profil et Mes enfants
 export function playerPage(pid) {
   const p = pl(pid); if (!p) return '<p class="empty">Fiche introuvable (à la corbeille ?).</p>';
   // n° 113 : le staff modifie une fiche depuis l'espace de l'équipe (onglet Effectif) ; ouverte depuis l'onglet Équipe, elle est en lecture seule

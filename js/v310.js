@@ -203,7 +203,7 @@ export function presidentSpace310() {
   let h = '';
   // bêta 1.1.0 · n° 244 : Vue d'ensemble « pro », Bureau et Équipes (js/b110.js) ; le suivi d'avant reste sous la Vue d'ensemble
   if (t === 'ensemble') h += hooks.presVue(presidentOverview());
-  else if (t === 'bureau') h += hooks.presBureau(quiView());
+  else if (t === 'bureau') h += hooks.presBureau(quiView()) + (hooks.membersBlock ? hooks.membersBlock() : ''); // bêta 1.11.0 : la liste des membres du club, ici et plus dans l'onglet Club
   else if (t === 'equipes') h += hooks.presEquipes(teamToolsBlock(true));
   else if (t === 'demandes') { h += hooks.attestReqBlock ? hooks.attestReqBlock() : ''; const vb = hooks.vitReqBlock ? hooks.vitReqBlock() : ''; h += vb; /* bêta 1.9.7 · n° 318 */ const vp = toValidate(); h += vp.length ? `<div class="card lift">${pendRows(vp)}</div><p class="note">Toi seul valides les demandes des membres du bureau. Le secrétariat et les coachs valident aussi les autres.</p>` : vb ? '' : '<p class="empty">Aucune demande à valider.</p>'; }
   else if (t === 'reglages') h += reglagesView();

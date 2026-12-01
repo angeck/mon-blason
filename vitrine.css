@@ -176,3 +176,10 @@ button{font:inherit}
 @media (max-width:380px){.vtop{gap:6px}}
 @media (max-width:380px){.vtop .vmpc{flex-basis:100%}}
 .vload .wm{font-size:clamp(32px,11vw,48px)}
+
+/* bêta 1.11.0 : la carte d'une équipe mène à sa page (vitrine filtrée) */
+.team{position:relative}
+.team .tlink{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:22px;color:inherit;flex:none}
+.team .tlink::after{content:"";position:absolute;inset:0;border-radius:18px}
+.team .tlink:hover{background:rgba(47,91,255,.08)}
+.vhero .vid a{text-decoration:underline;text-underline-offset:3px}

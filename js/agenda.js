@@ -278,6 +278,7 @@ export function cancelBtn(e) {
   return `<button type="button" class="btn small ${isArmed(k) ? 'danger armed' : 'ghost'}" data-act="evcancelq" data-id="${e.id}">${esc(isArmed(k) ? 'Confirmer : ' + lab.toLowerCase() : lab)}</button>`;
 }
 // Carte d'un rendez-vous ; opts : { answer: boutons si une réponse manque, select: mode sélection }
+hooks.evCard = (e, o) => evCard(e, o); // bêta 1.11.0
 export function evCard(e, o = {}) {
   const sub = [timeRange(e), e.place, e.audience !== 'club' && e.audience !== 'team' ? '' : teamsLabel(evTeams(e)), myMissionLabel(e)].filter(Boolean).join(' · ');
   const sel = o.select && canManageEvent(e), checked = S.sel?.has(e.id);
