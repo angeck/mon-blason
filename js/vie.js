@@ -121,6 +121,7 @@ export function fonctionSpace(f, asPresident = false) {
   const bl = [{ id: 'alerte', pin: true, html: h }];
   if (own.includes('tresorerie') || extra.includes('tresorerie')) bl.push({ id: 'heures', label: 'Heures des coachs', html: hoursCheckBlock() });
   if (own.includes('technique')) bl.push({ id: 'ententes', label: 'Ententes', html: partnerRequests() }, { id: 'resultats', label: 'Derniers résultats', html: clubResults() });
+  if (f === 'Gestionnaire de l\'appli') bl.push({ id: 'membres', label: 'Membres du club', html: membersBlock() }); // bêta 1.11.1 (Gaël, 1er décembre, 23 h 18) : la liste des membres, comme le président (Bureau) et le secrétariat (Fiches)
   own.forEach((a, i) => bl.push({ id: a, label: AREAS[a], html: (i || own.length > 1 ? `<div class="sec"><h2>${esc(AREAS[a])}</h2></div>` : '') + rubBody(a) }));
   if (['technique', 'secretariat'].some((x) => own.includes(x) || extra.includes(x))) bl.push({ id: 'joueurs', label: 'Ajouter des joueurs', html: addPlayersBlock(clubTeamIds()) }); // n° 95
   if (!asPresident) bl.push({ id: 'rubriques', label: 'Accès', html: rubList((own.length ? ['commun'] : []).concat(extra)) }); // n° 116 : le président passe par « Bureau »
