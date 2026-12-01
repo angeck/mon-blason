@@ -4,17 +4,22 @@
 //   « Crée ton compte » s'ouvre ; après la connexion, la demande d'adhésion s'ouvre et la personne choisit son profil.
 import { S, sb, esc, hooks, run, render, store, ACTIONS } from './core.js';
 import { loadPublicClub } from './auth.js';
-import { icon } from './ui.js';
+import { icon, header } from './ui.js';
+import { V37_TOP } from './v37.js';
 
 const arr = (x) => (Array.isArray(x) ? x : []);
 const when = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 
 // ---------- Admin › À traiter : demandes de test ----------
-hooks.adminTests = () => {
-  const a = S.admTest; if (a === undefined) { S.admTest = null; sb.rpc('admin_test_requests').then((r) => { S.admTest = r.error ? [] : r.data || []; render(true); }); return ''; }
-  const l = arr(a); if (!l.length) return '';
-  return `<div class="sec"><h2>Demandes de test</h2><span class="det">${l.length}</span></div><section class="card"><div class="list">${l.map((r) => `<div class="row static"><span class="g">${esc(r.club)}<small>${esc(when(r.at))}${r.sport ? ' · ' + esc(r.sport) : ''}${r.role ? ' · ' + esc(r.role) : ''} · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a></small></span><button class="btn small" data-act="admtestdone" data-id="${esc(r.id)}">Fait</button></div>`).join('')}</div><p class="note">Demandes faites sur la page d’accueil (« Demander un test »), gardées 1 an.</p></section>`;
+// bêta 1.9.7 · n° 321 : les demandes de test ont leur page (Admin › À traiter › « Demandes de test »), comme les demandes de clubs
+const testList = () => {
+  const a = S.admTest; if (a === undefined) { S.admTest = null; sb.rpc('admin_test_requests').then((r) => { S.admTest = r.error ? [] : r.data || []; render(true); }); }
+  if (!Array.isArray(S.admTest)) return '<p class="empty">Chargement…</p>';
+  const l = S.admTest; if (!l.length) return '<p class="empty">Aucune demande de test à traiter.</p><p class="note">Les demandes faites sur la page d’accueil (« Demander un test ») arrivent ici.</p>';
+  return `<section class="card"><div class="list">${l.map((r) => `<div class="row static" data-testreq="${esc(r.id)}"><span class="g">${esc(r.club)}<small>${esc(when(r.at))}${r.sport ? ' · ' + esc(r.sport) : ''}${r.role ? ' · ' + esc(r.role) : ''} · ${esc(r.email)}</small></span><a class="btn small ghost" href="mailto:${esc(r.email)}">${icon('mail', 18)}Écrire</a><button class="btn small" data-act="admtestdone" data-id="${esc(r.id)}">Fait</button></div>`).join('')}</div><p class="note">« Fait » retire la demande de cette liste. La fiche du club reste dans Clubs › Suivi des clubs. Demandes gardées 1 an.</p></section>`;
 };
+V37_TOP.admtests = () => header({ back: true, kicker: 'Administration', title: 'Demandes de test' }) + `<main class="bd adm">${S.isAdmin ? testList() : '<p class="empty">Réservé à l’administrateur.</p>'}</main>`;
+ACTIONS.admtests = () => { S.admTest = undefined; S.view = { type: 'admtests' }; render(); };
 ACTIONS.admtestdone = async (el, d) => { if (await run(sb.rpc('admin_test_done', { p_id: d.id }), 'Demande marquée comme faite.')) { S.admTest = undefined; render(true); } };
 
 // ---------- « S'inscrire » depuis la vitrine ----------

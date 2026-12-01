@@ -64,6 +64,12 @@ export function adminLanding() {
   return '';
 }
 hooks.adminLanding = adminLanding;
+// bêta 1.9.7 · n° 322 : au retour dans l'espace admin (demandes de clubs, de schéma, de test, fiche d'un club…), « À traiter » est relu tout de suite
+hooks.afterBack = (from) => {
+  if (!S.isAdmin || !from || from === 'adm') return;
+  if (!(S.view?.type === 'adm' || (!S.view && !S.clubId))) return;
+  load(S.admTab || 'home').then(() => render(true));
+};
 hooks.admRefresh = async () => { const o = await rpc('admin_overview'); if (o) A().ov = o; };
 
 // ---------- l'espace admin ----------
@@ -88,7 +94,7 @@ function space(asView) {
 
 // ---------- Vestiaire (ex-Cockpit, bêta 1.3.0) ----------
 const todoRows = (ov) => { const n = (k) => +ov[k] || 0; return [['Présidents à valider', n('to_validate'), 'admgo', 'clubs:aval'], ['Signalements transmis', n('reports'), 'admtab', 'todo'], ['Doublons d’exercices publics', n('duplicates'), 'admtab', 'todo'],
-  ['Demandes de test', testCount(), 'admtab', 'todo'], ['Demandes de clubs', n('club_requests'), 'creqs', ''], ['Demandes de schéma', n('schemas'), 'cschemas', '']]; };
+  ['Demandes de test', testCount(), 'admtests', ''], ['Demandes de clubs', n('club_requests'), 'creqs', ''], ['Demandes de schéma', n('schemas'), 'cschemas', '']]; };
 function todoCard(ov) {
   const rows = todoRows(ov), total = rows.reduce((s, r) => s + r[1], 0);
   return `<section class="card yellow" style="transform:none"><div style="display:flex;justify-content:space-between;align-items:center"><h3>À traiter</h3><span class="pill" style="background:var(--pc-encre);color:#fff">${total}</span></div>
@@ -255,10 +261,9 @@ function todoTab() {
   h += '<p class="note">Seuls les messages qu’un président te transmet arrivent ici : tu vois le message signalé, jamais la conversation.</p>';
   h += `<div class="sec"><h2>Doublons d’exercices publics</h2><span class="det">${a.dups.length}</span></div>`;
   h += a.dups.length ? `<section class="card"><div class="list">${a.dups.map((d) => { const on = isArmed('admdup' + d.id); return `<div class="row static"><span class="g">« ${esc(d.title)} » = « ${esc(d.other_title)} »<small>${esc(d.reported_by_name || '')} · ${esc(day(d.reported_at))}</small></span><button class="btn small ${on ? 'danger armed' : 'main'}" data-act="admdupm" data-id="${esc(d.id)}">${on ? 'Confirmer' : 'Fusionner'}</button><button class="btn small ghost" data-act="admdupn" data-id="${esc(d.id)}">Pas un doublon</button></div>`; }).join('')}</div><p class="note">« Fusionner » garde le second exercice ; le premier part à la corbeille.</p></section>` : '<p class="empty">Aucun doublon signalé.</p>';
-  if (hooks.adminTests) h += hooks.adminTests(); // bêta 1.9.2 : demandes de test (accueil.html)
   if (hooks.adminLogos) h += hooks.adminLogos(); // bêta 1.9.1 : demandes de logo
   if (hooks.adminVitrines) h += hooks.adminVitrines(); // bêta 1.9.0 · n° 314
-  h += `<div class="sec"><h2>Demandes</h2></div><section class="card"><button class="btn" data-act="creqs">${icon('search', 20)}Demandes de clubs · ${+ov.club_requests || 0}</button><p class="note">« Mon club n’est pas dans la liste ».</p><button class="btn" data-act="cschemas">${icon('doc', 20)}Demandes de schéma · ${+ov.schemas || 0}</button><p class="note">Exercices envoyés par les coachs : dépose la vidéo du schéma.</p></section>`;
+  h += `<div class="sec"><h2>Demandes</h2></div><section class="card"><button class="btn" data-act="admtests">${icon('mail', 20)}Demandes de test · ${testCount()}</button><p class="note">Faites sur la page d’accueil (« Demander un test »).</p><button class="btn" data-act="creqs">${icon('search', 20)}Demandes de clubs · ${+ov.club_requests || 0}</button><p class="note">« Mon club n’est pas dans la liste ».</p><button class="btn" data-act="cschemas">${icon('doc', 20)}Demandes de schéma · ${+ov.schemas || 0}</button><p class="note">Exercices envoyés par les coachs : dépose la vidéo du schéma.</p></section>`;
   return h;
 }
 

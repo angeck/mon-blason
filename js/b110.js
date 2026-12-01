@@ -196,11 +196,12 @@ function presTodo() {
   vp.forEach((m) => (byRole[m.role] = (byRole[m.role] || 0) + 1));
   const RL = { joueur: ['joueur', 'joueurs'], parent: ['parent', 'parents'], coach: ['coach', 'coachs'], bureau: ['membre du bureau', 'membres du bureau'], supporteur: ['supporteur', 'supporteurs'] };
   const vs = Object.entries(byRole).map(([r, n]) => plural(n, ...(RL[r] || ['demande', 'demandes']))).join(' · ');
+  const nv = hooks.vitReqNew ? hooks.vitReqNew() : 0;
   const f = feeStats(), nc = live().filter(TFLT.nocoach[1]), gh = live().filter(TFLT.ghost[1]);
   const empty = ['Vice-président', 'Secrétaire', 'Trésorier'].filter((x) => !holderOf(x).length);
   const names = (l) => l.slice(0, 3).map((t) => t.name).join(' · ') + (l.length > 3 ? '…' : '');
   return todoTiles([
-    { n: vp.length, l: 'Demandes à valider', s: vs, act: 'ptab', attrs: 'data-v="demandes"' },
+    { n: vp.length + nv, l: 'Demandes à valider', s: [vs, nv ? plural(nv, 'demande de la vitrine', 'demandes de la vitrine') : ''].filter(Boolean).join(' · '), act: 'ptab', attrs: 'data-v="demandes"' }, // bêta 1.9.7 · n° 318
     { n: f.late.length, l: 'Cotisations à relancer', s: f.late.length ? eur(f.rest) + ' restent dus' : '', act: 'fview', attrs: 'data-v="Trésorier" data-tab="cotis"' },
     { n: nc.length, l: nc.length > 1 ? 'Équipes sans coach' : 'Équipe sans coach', s: names(nc), act: 'tflt', attrs: 'data-v="nocoach"' },
     { n: gh.length, l: 'Équipes en mode fantôme', s: names(gh), act: 'tflt', attrs: 'data-v="ghost"', hot: false },

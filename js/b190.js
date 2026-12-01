@@ -27,7 +27,7 @@ async function loadVit(force) {
   if (r.error) { S.vit = { error: /function|fonction|schema cache|does not exist/i.test(r.error.message || '') ? NEED : r.error.message }; return; }
   S.vit = r.data;
   const q = await sb.from('vitrine_requests').select('*').eq('club_id', cid).order('created_at', { ascending: false }).limit(60);
-  S.vitReq = q.error ? [] : q.data || [];
+  S.vitReq = q.error ? [] : q.data || []; S.vitReqClub = cid;
 }
 const vitNow = () => {
   if (S.vitClub !== S.clubId || !S.vit) { if (!S.vitLoading) { S.vitLoading = true; loadVit(true).finally(() => { S.vitLoading = false; render(true); }); } return null; }
@@ -114,17 +114,37 @@ function destCard(v, pres) {
   };
   return `<div class="sec"><h2>Où arrivent les demandes</h2></div><div class="card"><div class="list">${opt('essai')}${opt('ecrire')}</div><p class="note" style="margin:0">Une notification dans mypocketclub et un e-mail. Aucune coordonnée du club n’est affichée sur la page.</p></div>`;
 }
-function reqCard() {
-  const rs = S.vitReq || [], nw = rs.filter((r) => !r.read_at).length;
-  const one = (r) => { const del = isArmed('vitdel' + r.id);
+function reqOne(r) { const del = isArmed('vitdel' + r.id);
     return `<div class="card ${r.read_at ? 'flat' : ''}"><div class="kick">${r.kind === 'essai' ? 'Demande d’essai' : 'Message'} · ${esc(ago(r.created_at))}${r.read_at ? '' : ' · <b>nouveau</b>'}</div>
       <b>${esc(r.full_name)}</b><div class="det">${esc(r.contact)}</div>
       ${r.kind === 'essai' ? `<div class="det">${esc(r.team_name || 'Équipe à choisir')}${r.birth_year ? ' · né(e) en ' + esc(r.birth_year) : ''}</div>` : r.subject ? `<div class="det">${esc(r.subject)}</div>` : ''}
       ${r.message ? `<blockquote class="admquote">${esc(r.message)}</blockquote>` : ''}
       <div class="btns">${/@/.test(r.contact) ? `<a class="btn small" href="mailto:${esc(r.contact)}">${icon('mail', 18)}Répondre</a>` : /^[+0-9 .()-]{8,}$/.test(r.contact) ? `<a class="btn small" href="tel:${esc(r.contact.replace(/[^+0-9]/g, ''))}">${icon('phone', 18)}Appeler</a>` : ''}
-      ${r.read_at ? '' : `<button class="btn small ghost" data-act="vitread" data-id="${r.id}">${icon('check', 18)}Traitée</button>`}<button class="btn small ${del ? 'danger armed' : 'ghost'}" data-act="vitdel" data-id="${r.id}">${del ? 'Confirmer' : 'Effacer'}</button></div></div>`; };
+      ${r.read_at ? '' : `<button class="btn small ghost" data-act="vitread" data-id="${r.id}">${icon('check', 18)}Traitée</button>`}<button class="btn small ${del ? 'danger armed' : 'ghost'}" data-act="vitdel" data-id="${r.id}">${del ? 'Confirmer' : 'Effacer'}</button></div></div>`; }
+function reqCard() {
+  const rs = S.vitReq || [], nw = rs.filter((r) => !r.read_at).length, one = reqOne;
   return `<div class="sec" id="vitreq"><h2>Demandes reçues</h2>${nw ? `<span class="pill wait">${nw}</span>` : ''}</div>${rs.length ? rs.map(one).join('') : '<p class="empty">Aucune demande pour l’instant.</p>'}<p class="note">Chaque demande est effacée après 3 mois. Tu vois celles qui t’arrivent${isPresident() ? ' (le président les voit toutes)' : ''}.</p>`;
 }
+// bêta 1.9.7 · n° 318 : les demandes de la vitrine pas encore traitées arrivent aussi dans Président › Demandes
+// (et comptent dans la pastille de l'onglet et la tuile « Demandes à valider »), sans ouvrir l'onglet Vitrine.
+function vitReqNow() {
+  const cid = S.clubId; if (!cid) return [];
+  if (S.vitReqClub === cid) return arr(S.vitReq);
+  if (!S.vitReqLoading) {
+    S.vitReqLoading = true;
+    (async () => {
+      let q; try { q = await sb.from('vitrine_requests').select('*').eq('club_id', cid).order('created_at', { ascending: false }).limit(60); } catch (e) { q = { error: e }; }
+      if (S.clubId === cid) { S.vitReq = q.error ? [] : q.data || []; S.vitReqClub = cid; }
+    })().finally(() => { S.vitReqLoading = false; render(true); });
+  }
+  return null;
+}
+hooks.vitReqNew = () => arr(vitReqNow()).filter((r) => !r.read_at).length;
+hooks.vitReqBlock = () => {
+  const l = vitReqNow(); if (!l) return '';
+  const nw = l.filter((r) => !r.read_at); if (!nw.length) return '';
+  return `<div class="sec" id="vitreqd"><h2>Demandes de la vitrine</h2><span class="pill wait">${nw.length}</span></div>${nw.map(reqOne).join('')}<p class="note">Une fois « Traitée », la demande quitte cette liste et reste 3 mois dans l’onglet Vitrine.</p>`;
+};
 function blocksCard(v) {
   const hidden = new Set(arr(v.layout?.hidden)), order = orderOf(v.layout), lbl = Object.fromEntries(BLOCKS);
   return `<div class="sec"><h2>Ce qui se voit</h2></div><div class="card"><p class="note" style="margin:0">Pour changer l’ordre, touche « Éditer la page » : ↑ ↓ sur chaque bloc. Un bloc vide n’apparaît pas.</p>
@@ -219,4 +239,4 @@ FORMS.admrent = async (v) => { if (await run(sb.rpc('admin_rentree_set', { p_yea
 
 // changement de club : on recharge
 export async function loadB190() { if (S.vit && S.vitClub === S.clubId && !S.vit.error) await loadVit(true).catch(() => {}); }
-hooks.vitrineReset = () => { S.vit = null; S.vitReq = null; S.vitClub = null; S.vitForm = null; S.vitDest = null; };
+hooks.vitrineReset = () => { S.vit = null; S.vitReq = null; S.vitReqClub = null; S.vitClub = null; S.vitForm = null; S.vitDest = null; };

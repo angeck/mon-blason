@@ -194,7 +194,7 @@ const ptabNow = () => (S.ptab === 'qui' ? 'bureau' : S.ptab || 'ensemble');
 // N° 116 : les onglets du président au bas du bloc bleu de l'en-tête, juste sous les casquettes
 export function presidentTabs() {
   const t = ptabNow();
-  const vp = toValidate().length;
+  const vp = toValidate().length + (hooks.vitReqNew ? hooks.vitReqNew() : 0); // bêta 1.9.7 · n° 318 : + demandes de la vitrine
   return `<nav class="ttabs" aria-label="Espace du président">${PTABS.map(([k, l]) => `<button data-act="ptab" data-v="${k}" ${t === k ? 'aria-current="page"' : ''}>${l}${k === 'demandes' && vp ? ` <span class="tn">${vp}</span>` : ''}</button>`).join('')}</nav>`;
 }
 hooks.presTabsHtml = () => presidentTabs(); // bêta 1.1.0 : bandeau de gauche dans la page d'une fonction (js/v515.js)
@@ -205,7 +205,7 @@ export function presidentSpace310() {
   if (t === 'ensemble') h += hooks.presVue(presidentOverview());
   else if (t === 'bureau') h += hooks.presBureau(quiView());
   else if (t === 'equipes') h += hooks.presEquipes(teamToolsBlock(true));
-  else if (t === 'demandes') { h += hooks.attestReqBlock ? hooks.attestReqBlock() : ''; const vp = toValidate(); h += vp.length ? `<div class="card lift">${pendRows(vp)}</div><p class="note">Toi seul valides les demandes des membres du bureau. Le secrétariat et les coachs valident aussi les autres.</p>` : '<p class="empty">Aucune demande à valider.</p>'; }
+  else if (t === 'demandes') { h += hooks.attestReqBlock ? hooks.attestReqBlock() : ''; const vb = hooks.vitReqBlock ? hooks.vitReqBlock() : ''; h += vb; /* bêta 1.9.7 · n° 318 */ const vp = toValidate(); h += vp.length ? `<div class="card lift">${pendRows(vp)}</div><p class="note">Toi seul valides les demandes des membres du bureau. Le secrétariat et les coachs valident aussi les autres.</p>` : vb ? '' : '<p class="empty">Aucune demande à valider.</p>'; }
   else if (t === 'reglages') h += reglagesView();
   else if (t === 'vitrine') h += hooks.vitrineSpace ? hooks.vitrineSpace('president') : ''; // bêta 1.9.0 · n° 311
   else h += journalBody();

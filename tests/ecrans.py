@@ -1711,7 +1711,7 @@ with sync_playwright() as p:
     check('accueil public : recherche, se connecter, lien « Je n’ai pas encore de compte »', 'Chercher un club' in t2() and 'Se connecter' in t2() and 'Je n’ai pas encore de compte' in t2().replace("'", '’'))
     # 5.0.0 · n° 197 : écran d'ouverture de l'identité
     check('n° 197 · slogan de l’identité', 'Tout ton club dans ta poche' in t2())
-    check('n° 197 · pied : mentions légales, version, contact et site', all(x in t2() for x in ['Mentions légales', 'Vos données', 'Conditions', 'bêta 1.9.6 · version de test', 'contact@', 'Site :']))
+    check('n° 197 · pied : mentions légales, version, contact et site', all(x in t2() for x in ['Mentions légales', 'Vos données', 'Conditions', 'bêta 1.9.7 · version de test', 'contact@', 'Site :']))
     check('n° 197 · fond encre et logo « club » bleu clair', pg2.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(17, 22, 46)' and pg2.evaluate("getComputedStyle(document.querySelector('.ouvert .wordmark .club')).color") == 'rgb(107, 139, 255)')
     check('n° 197 · la recherche est visible sans défiler sur 360 × 640', (pg2.set_viewport_size({'width': 360, 'height': 640}) or True) and pg2.evaluate("document.querySelector('#psf button[type=submit]').getBoundingClientRect().bottom") <= 640)
     # bêta 1.7.3 · n° 288 : page avant la connexion, sur tablette et ordinateur : logo au centre (plus de marge de la colonne d'onglets)
@@ -2284,7 +2284,7 @@ with sync_playwright() as p:
     pg8.click('header [data-act=back]'); pg8.wait_for_timeout(400)
     check('bêta 1.9.6 · n° 315 : retour vers l’espace admin', pg8.locator('.admtb').count() == 1)
     g8("S.admTest = (S.admTest || []).concat([{ id: 'tq9', club: 'AS Essai', sport: 'Volley', role: 'Président', email: 'jo@exemple.invalid', at: '2026-11-30T18:00:00Z' }]); S.admTab = 'todo'")
-    check('bêta 1.9.6 · n° 317 : une demande de test de plus = la pastille « À traiter » augmente, la demande est listée', n8() == n8a + 1 and 'demandes de test' in t8() and 'as essai' in t8())
+    check('bêta 1.9.6 · n° 317 : une demande de test de plus = la pastille « À traiter » augmente (bêta 1.9.7 : bouton « Demandes de test · 1 »)', n8() == n8a + 1 and 'demandes de test · 1' in t8())
     # le président transmet un message signalé à mypocketclub
     g8("window.__ISADM = true; window.__FAKE.memberships.push({ id: 'm-p8', club_id: 'c-1', user_id: 'u-me', role: 'president', team_id: null, status: 'active', created_at: new Date().toISOString() }); window.__RPC.reported_messages = () => [{ report_id: 'r-8', group_name: 'Seniors', message_id: 1, body: 'Texte signalé', author: 'u-pres', reporter: 'u-me', reason: null, created_at: new Date().toISOString(), handled_at: null, forwarded_at: null }]; S.reports = undefined; S.view = null; S.stack = []; S.tab = 2")
     pg8.evaluate("(async()=>{const c=await import('/js/core.js'); await c.refresh();})()"); pg8.wait_for_timeout(800)
