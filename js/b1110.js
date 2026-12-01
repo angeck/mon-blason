@@ -5,6 +5,7 @@
 //   Onglet Club = vue simplifiée de la vitrine du club (+ code, contacts), avec un bouton vers la vitrine.
 import { S, sb, esc, hooks, render, ACTIONS, club, team, teamName, plural, mySelf, myKids, myTeamIds, follows, evTeams, coachOf, isBoard, SEASON } from './core.js';
 import { icon, crest } from './ui.js';
+import { makeRender } from './vitrine_render.js';
 
 const FAM = ['moi', 'enfants'];
 export const isFamCasq = (k) => FAM.includes(k);
@@ -32,46 +33,76 @@ hooks.famSpace = (k) => {
 };
 ACTIONS.kidsel = (el, d) => { S.kidSel = d.id; render(true); };
 
-// ---------- adresse de la vitrine du club et de ses équipes ----------
+// ---------- la vitrine dans l'application (variante B, Gaël 20 h 17 ; 20 h 19 : « vitrine active » ne règle que la page publique) ----------
+// Les onglets Club et Équipe montrent toujours la vitrine aux membres (vitrine_member), qu'elle soit publiée ou non.
+// Mêmes blocs que la page publique (js/vitrine_render.js), sans son bandeau : l'en-tête de l'application suffit.
+const txt = (x) => (typeof x === 'string' ? x.trim() : '');
+const arr = (x) => (Array.isArray(x) ? x : []);
+const VA = { ed: false, draft: null, open: 'fees' };
+const R = makeRender(VA, { here: (h) => h, app: './' });
+const vitData = () => {
+  const cid = S.clubId; if (!cid) return null;
+  if (S.vitInClub !== cid || (S.vitInAt && Date.now() - S.vitInAt > 5 * 60e3)) {
+    S.vitInClub = cid; S.vitInAt = Date.now(); if (S.vitIn && S.vitIn.club?.id !== cid) S.vitIn = undefined;
+    sb.rpc('vitrine_member', { p_club: cid }).then(({ data, error }) => { if (S.vitInClub === cid) { S.vitIn = error || !data ? null : data; render(true); } })
+      .catch(() => { if (S.vitInClub === cid) { S.vitIn = null; render(true); } });
+  }
+  return S.vitIn;
+};
+hooks.vitInReset = () => { S.vitInAt = 1; }; // après un changement de la vitrine : relue au prochain affichage
+const waitCard = '<div class="card"><p class="empty">Chargement…</p></div>';
 const vitBase = () => (S.vitLink ? new URL('./' + S.vitLink, location.href.split('#')[0].replace(/[^/]*$/, '')).href : '');
 const vitBtn = (href, label) => (href ? `<a class="btn ghost" href="${esc(href)}" target="_blank" rel="noopener">${icon('search', 20)}${esc(label)}</a>` : '');
-const cteam = (tid) => (S.cteams || []).find((x) => x.id === tid);
 const upcomingOf = (tid, types) => S.events.filter((e) => !e.cancelled && evTeams(e).includes(tid) && types.includes(e.type) && new Date(e.starts_at).getTime() >= Date.now() - 2 * 3600e3).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-const when = (iso) => { const d = new Date(iso); return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h '); };
+const sportOf = (c) => (c.sport === 'Volley-ball' ? 'Volley' : 'Basket');
+// ligne de chiffres sous l'en-tête (comme les chiffres du bandeau de la vitrine)
+const nums = (l) => `<div class="tvnums">${l.filter(Boolean).map(([n, w]) => `<div><b>${esc(n)}</b><span>${esc(w)}</span></div>`).join('')}</div>`;
+const pl = (n, w) => [n, w + (+n > 1 ? 's' : '')];
 
-// ---------- onglet Équipe : vue simplifiée de la page de l'équipe ----------
+// ---------- onglet Équipe : la page de l'équipe de la vitrine ----------
 hooks.teamView = (tid) => {
-  const t = team(tid), ct = cteam(tid); if (!t) return '';
-  const nb = ct?.players ?? null, mine = myTeamIds().includes(tid);
-  let h = `<div class="card lift tview"><div class="kick">${esc([t.category !== t.name ? t.category : '', t.gender].filter(Boolean).join(' · ') || 'Équipe')}</div><b class="tvname">${esc(t.name)}</b>
-    <div class="tvnums">${nb != null ? `<div><b>${nb}</b><span>joueur${nb > 1 ? 's' : ''}</span></div>` : ''}<div><b>${upcomingOf(tid, ['Match', 'Plateau', 'Tournoi']).length}</b><span>match${upcomingOf(tid, ['Match', 'Plateau', 'Tournoi']).length > 1 ? 's' : ''} à venir</span></div></div>
-    ${ct?.coach ? `<div class="det">Coach : ${esc(ct.coach)}</div>` : ''}${t.slots ? `<div class="det">${icon('cal', 16)} ${esc(t.slots)}</div>` : ''}</div>`;
-  // ce qui n'est pas public : mon prochain rendez-vous avec cette équipe
+  const t0 = team(tid); if (!t0) return '';
+  const d = vitData(), mine = myTeamIds().includes(tid);
+  if (d === undefined) return waitCard;
+  const t = d ? arr(d.teams).find((x) => x.id === tid) : null;
+  const sl = t && d ? arr(d.slots).filter((x) => x.team === tid).length : 0, ma = t && d ? R.teamMatches(d, t).filter((m) => new Date(m.at) >= Date.now()).length : upcomingOf(tid, ['Match', 'Plateau', 'Tournoi']).length;
+  const sub = [t0.category && t0.category !== t0.name ? t0.category : '', t0.gender, t ? (t.status === 'complet' ? 'Équipe complète' : 'L’équipe recrute') : ''].filter(Boolean).join(' · ');
+  let h = `<div class="card lift tview"><div class="kick">${esc(sub || 'Équipe')}</div><b class="tvname">${esc(t0.name)}</b>
+    ${nums([t ? pl(+t.players || 0, 'joueur') : null, t ? [t.slots_hidden ? '–' : sl, 'entraînement' + (sl > 1 ? 's' : '') + ' par semaine'] : null, [ma, (ma > 1 ? 'matchs' : 'match') + ' à venir']])}</div>`;
+  // ce qui n'est pas public : mon prochain rendez-vous avec cette équipe, puis les chiffres de la saison
   if (mine) {
     const nx = upcomingOf(tid, ['Entraînement', 'Match', 'Plateau', 'Tournoi', 'Événement'])[0];
     h += `<div class="sec"><h2>Prochain rendez-vous</h2><button data-act="tab" data-i="1">Tout l’agenda</button></div>${nx && hooks.evCard ? hooks.evCard(nx, { answer: true }) : '<p class="empty">Aucun rendez-vous prévu.</p>'}`;
+    if (hooks.teamSeasonStats) h += hooks.teamSeasonStats(tid);
   }
-  const ms = upcomingOf(tid, ['Match', 'Plateau', 'Tournoi']).slice(0, 4);
-  h += `<div class="sec"><h2>Calendrier des matchs</h2></div><div class="card"><div class="list">${ms.length ? ms.map((e) => `<div class="row static"><span class="g">${esc(e.opponents ? 'Contre ' + e.opponents : e.type)}<small>${esc(when(e.starts_at))} · ${e.at_home === false ? 'à l’extérieur' : 'à domicile'}</small></span></div>`).join('') : '<p class="empty">Pas de match prévu pour l’instant.</p>'}</div><p class="note" style="margin:0">Classement : bientôt, avec le lien avec la fédération.</p></div>`;
-  if (hooks.teamSeasonStats) h += hooks.teamSeasonStats(tid);
+  h += t && d ? `<div class="vitin">${R.teamBlocks(d, t)}</div>` : '<p class="empty">Cette équipe n’est pas sur la vitrine de la saison.</p>';
   const base = vitBase();
-  h += base ? vitBtn(base + '#e=' + tid, 'Voir la page de l’équipe') : '';
-  return h;
+  return h + (base && t ? vitBtn(base + '#e=' + tid, 'Voir la page publique de l’équipe') : '');
 };
 
-// ---------- onglet Club : vue simplifiée de la vitrine du club ----------
-hooks.clubView = () => {
+// ---------- onglet Club : la vitrine du club ----------
+hooks.clubView = (priv) => {
   const c = club(); if (!c) return '';
-  const teams = (S.cteams || []).filter((t) => t.state === 'Visible' || isBoard());
-  const players = teams.reduce((n, t) => n + (+t.players || 0), 0), gyms = (S.gyms || []).length;
-  let h = `<div class="card lift tview"><div class="row static" style="gap:12px">${crest(c, 56)}<span class="g"><b class="tvname">${esc(c.name)}</b><small>${esc([c.sport === 'Volley-ball' ? 'Volley' : 'Basket', c.city || ''].filter(Boolean).join(' · '))} · saison ${esc(SEASON)}</small></span></div>
-    <div class="tvnums"><div><b>${teams.length}</b><span>équipe${teams.length > 1 ? 's' : ''}</span></div><div><b>${players}</b><span>joueur${players > 1 ? 's' : ''}</span></div>${gyms ? `<div><b>${gyms}</b><span>gymnase${gyms > 1 ? 's' : ''}</span></div>` : ''}</div></div>`;
-  h += `<div class="sec"><h2>Nos équipes</h2><span class="det">${teams.length}</span></div><div class="card"><div class="list">${teams.length ? teams.map((t) => `<button class="row" data-act="clubteam" data-id="${t.id}"><span class="g">${esc(t.name)}<small>${esc([t.players != null ? plural(+t.players, 'joueur') : '', myTeamIds().includes(t.id) ? 'mon équipe' : follows(t.id) ? 'suivie' : ''].filter(Boolean).join(' · '))}</small></span><span class="chev"></span></button>`).join('') : '<p class="empty">Aucune équipe.</p>'}</div></div>`;
-  return h;
+  const d = vitData();
+  const n = d?.counts || {}, sub = [sportOf(c), c.city || '', txt(d?.content?.founded) ? 'fondé en ' + txt(d.content.founded) : ''].filter(Boolean).join(' · ');
+  let h = `<div class="card lift tview"><div class="row static" style="gap:12px">${crest(c, 56)}<span class="g"><b class="tvname">${esc(c.name)}</b><small>${esc(sub)}</small></span></div>
+    ${d ? nums([pl(+n.teams || 0, 'équipe'), pl(+n.players || 0, 'licencié'), pl(+n.gyms || 0, 'gymnase')]) : ''}${d && txt(d.content?.lead) ? `<p class="det" style="margin-top:10px">${esc(txt(d.content.lead))}</p>` : ''}</div>`;
+  h += priv || '';
+  if (d === undefined) return h + waitCard;
+  if (!d) return h + '<p class="empty">La vitrine du club ne se charge pas pour l’instant.</p>';
+  h += `<div class="vitin">${R.blocks(d)}</div>`;
+  const base = vitBase();
+  return h + (d.enabled && base ? vitBtn(base, 'Voir la page publique du club') : '');
 };
-// Une équipe touchée dans le Club : l'onglet Équipe sur cette équipe si elle est à moi (ou suivie), sinon sa vue simple
+// Clics dans la vitrine de l'application : « S'inscrire » (dépliant) et une équipe touchée (l'onglet Équipe sur cette équipe)
+document.addEventListener('click', (e) => {
+  const el = e.target.closest?.('.vitin [data-a], .vitin a.tlink'); if (!el) return;
+  e.preventDefault();
+  if (el.matches('a.tlink')) { const m = /#e=([\w-]{1,40})$/.exec(el.getAttribute('href') || ''); if (m) ACTIONS.clubteam(el, { id: m[1] }); return; }
+  if (el.dataset.a === 'acc') { VA.open = VA.open === el.dataset.id ? null : el.dataset.id; render(true); }
+});
+// Une équipe touchée dans le Club : l'onglet Équipe sur cette équipe (la mienne, une suivie, ou un aperçu avec « Suivre »)
 ACTIONS.clubteam = (el, d) => {
-  if (myTeamIds().includes(d.id) || follows(d.id)) { S.teamSel = d.id; S.view = null; S.tab = 3; render(); return; }
-  S.view = { type: 'team', id: d.id }; render();
+  if (!myTeamIds().includes(d.id) && !follows(d.id)) S.teamPeek = d.id;
+  S.teamSel = d.id; S.view = null; S.tab = 3; render(); scrollTo(0, 0);
 };
-hooks.clubVitBtn = () => vitBtn(vitBase(), 'Voir la vitrine du club');

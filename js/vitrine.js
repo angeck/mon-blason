@@ -25,17 +25,11 @@ const txt = (x) => (typeof x === 'string' ? x.trim() : '');
 
 // ---------- blocs ----------
 import { BLOCKS, orderOf } from './vitrine_blocs.js';
+import { makeRender } from './vitrine_render.js';
 const LABEL = Object.fromEntries(BLOCKS);
 
 // Cotisation : prise équipe par équipe dans les tarifs du trésorier (Club › Tarifs, jamais saisie dans la vitrine).
 // Tarif particulier de l'équipe, sinon celui de sa catégorie ; équipes au même prix regroupées ; sans tarif, pas de ligne.
-const eur = (n) => (+n).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 }) + ' €';
-function feeRows(d) {
-  const by = new Map();
-  arr(d.teams).filter((t) => t.fee != null).forEach((t) => { const k = +t.fee; by.set(k, [...(by.get(k) || []), t.name]); });
-  return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([k, names]) => [names.join(' · '), eur(k)]);
-}
-// Écusson : même dessin que crest() de js/ui.js (n° 37 et n° 92). La vitrine est une page à part : elle ne charge pas ui.js.
 const lum = (hex) => { const n = parseInt(String(hex || '#2F5BFF').slice(1), 16), f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
 function ecu(c, size, bg) {
   const h = Math.round(size * 1.14), clip = 'clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)', m = c.crest_outline || 'auto', base = c.crest_bg || '#FFFFFF';
@@ -63,138 +57,11 @@ function inkOn(hex) {
   return (1.05) / (L + 0.05) >= 4.5 ? '#FFFFFF' : '#11162E';
 }
 
-const ICON = {
-  up: '<path d="M12 19V5M5 12l7-7 7 7"/>', down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
-  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  eyeoff: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>',
-  pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
-  dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', link: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
-  chev: '<path d="M6 9l6 6 6-6"/>', right: '<path d="M9 6l6 6-6 6"/>', left: '<path d="M15 6l-6 6 6 6"/>', // bêta 1.11.0 x: '<path d="M6 6l12 12M18 6L6 18"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/>',
-};
-const ic = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
-
-// ---------- planning ----------
-const hmOf = (min) => { const h = Math.floor(min / 60), m = min % 60; return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`; };
-const hmC = (min) => { const h = Math.floor(min / 60), m = min % 60; return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`; };
-const toMin = (s) => { const [h, m] = String(s || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
-const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-const PALETTE = ['#2F5BFF', '#0B5C43', '#8A5A00', '#6A2FD6', '#A52A12', '#11162E'];
-function gymColors(slots, club) {
-  const names = [...new Set(slots.map((s) => s.gym || 'Lieu à préciser'))];
-  const pal = [club, ...PALETTE.filter((c) => c.toLowerCase() !== String(club).toLowerCase())];
-  return Object.fromEntries(names.map((n, i) => [n, pal[i % pal.length]]));
-}
-function planning(d) {
-  const slots = arr(d.slots), teams = Object.fromEntries(arr(d.teams).map((t) => [t.id, t])), club = d.club.color1;
-  const hidden = arr(d.teams).filter((t) => t.slots_hidden).map((t) => t.name);
-  if (!slots.length) return `<div class="carte" style="padding:20px"><p class="empty">${hidden.length ? 'Horaires sur demande : écris au club.' : 'Le planning de la saison sera bientôt en ligne.'}</p></div>`;
-  const col = gymColors(slots, club), days = [...new Set(slots.map((s) => +s.day))].sort();
-  const show = [1, 2, 3, 4, 5].concat(days.filter((x) => x > 5)).filter((x) => days.includes(x) || x <= 5);
-  const t0 = Math.floor(Math.min(...slots.map((s) => toMin(s.start))) / 60), t1 = Math.ceil(Math.max(...slots.map((s) => toMin(s.start) + (+s.min || 90))) / 60);
-  const pxH = innerWidth < 960 ? 44 : 52, H = (t1 - t0) * pxH;
-  const short = innerWidth < 960;
-  const cal = `<div class="carte cal"><div class="calrow"><div class="ax"></div>${show.map((x) => `<div class="calday"><h4>${short ? DAYS[x - 1].slice(0, 3) + '.' : DAYS[x - 1]}</h4></div>`).join('')}</div>
-    <div class="calrow"><div class="ax" style="height:${H}px">${Array.from({ length: t1 - t0 }, (_, i) => `<span class="calax" style="top:${i * pxH - 8}px">${t0 + i} h</span>`).join('')}</div>
-    ${show.map((x) => `<div class="calday"><div class="calcol" style="height:${H}px">${slots.filter((s) => +s.day === x).map((s) => { const a = toMin(s.start), b = a + (+s.min || 90);
-      return `<div class="slot" style="top:${(a / 60 - t0) * pxH + 2}px;height:${((b - a) / 60) * pxH - 4}px;background:${col[s.gym || 'Lieu à préciser']}"><b>${esc(teams[s.team]?.name || 'Équipe')}</b><span>${hmC(a)}–${hmC(b)}</span></div>`; }).join('')}</div></div>`).join('')}</div></div>`;
-  const list = `<div class="carte callist">${days.map((x) => `<div class="d"><b>${DAYS[x - 1]}</b>${slots.filter((s) => +s.day === x).map((s) => { const a = toMin(s.start), b = a + (+s.min || 90);
-    return `<div class="l"><span class="dot" style="background:${col[s.gym || 'Lieu à préciser']}"></span><span style="flex:0 0 130px">${hmOf(a)} – ${hmOf(b)}</span><b style="flex:1;min-width:0">${esc(teams[s.team]?.name || 'Équipe')}</b></div>`; }).join('')}</div>`).join('')}</div>`;
-  const legend = `<div class="legend">${Object.entries(col).map(([g, c]) => `<span><span class="dot" style="background:${c}"></span>${esc(g)}</span>`).join('')}${hidden.length ? `<span>${esc(hidden.join(', '))} : horaires sur demande</span>` : ''}</div>`;
-  return cal + list + legend;
-}
-function teamsBlock(d) {
-  const ts = arr(d.teams); if (!ts.length) return '';
-  const ed = V.ed, st = (t) => (ed ? V.draft.team_status[t.id] || 'recrute' : t.status), sh = (t) => (ed ? V.draft.slots_hidden.includes(t.id) : t.slots_hidden);
-  return `<h3 class="h3">Nos équipes</h3><div class="teams">${ts.map((t) => `<div class="carte team"><div class="g"><b>${esc(t.name)}</b><small>${t.players ? `${t.players} joueur${t.players > 1 ? 's' : ''}` : esc(t.category || '')}${sh(t) && !ed ? ' · horaires sur demande' : ''}</small></div>
-    ${ed ? `<button class="pill ${st(t) === 'complet' ? 'ko' : 'ok'}" style="border:0;cursor:pointer" data-a="status" data-id="${t.id}" title="Changer">${st(t) === 'complet' ? 'Complet' : 'On recrute'}</button><button class="rb" data-a="slots" data-id="${t.id}" aria-pressed="${sh(t)}" aria-label="${sh(t) ? 'Montrer les créneaux de cette équipe' : 'Cacher les créneaux de cette équipe'}">${ic(sh(t) ? 'eyeoff' : 'eye', 18)}</button>`
-      : `<span class="pill ${st(t) === 'complet' ? 'ko' : 'ok'}">${st(t) === 'complet' ? 'Complet' : 'On recrute'}</span><a class="tlink" href="${esc(here('#e=' + t.id))}" aria-label="Voir l’équipe ${esc(t.name)}">${ic('right', 20)}</a>`}</div>`).join('')}</div>`; // bêta 1.11.0 : page de l'équipe
-}
-const when = (iso) => { const d = new Date(iso); const s = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', ' h ').replace(/ h 00$/, ' h'); return `${s.charAt(0).toUpperCase() + s.slice(1)} · ${h}`; };
-
-// ---------- contenu de chaque bloc (vide = rien en public, « à remplir » en édition) ----------
-function body(k, d) {
-  const c = d.content || {}, club = d.club;
-  if (k === 'presentation') {
-    const p = txt(c.presentation), vals = arr(c.values).map(txt).filter(Boolean);
-    if (!p && !vals.length) return '';
-    return `<div class="grid2" style="align-items:start"><div><h2 class="h2">Le club</h2><p style="margin:0" class="doux">${esc(p)}</p></div>${vals.length ? `<div class="chips" style="align-content:flex-start">${vals.map((v) => `<span class="chip">${esc(v)}</span>`).join('')}</div>` : '<div></div>'}</div>`;
-  }
-  if (k === 'planning') return `<div class="vhead"><div><h2 class="h2" style="margin-bottom:4px">Planning de la semaine</h2><div class="doux" style="font-size:15px">Entraînements de la saison ${esc(d.season)}</div></div></div>${planning(d)}${teamsBlock(d)}`;
-  if (k === 'matchs') {
-    const m = arr(d.matches); if (!m.length) return '';
-    return `<h2 class="h2">Viens nous encourager</h2><div class="carte rows">${m.map((x) => `<div class="r"><div class="a">${esc(when(x.at))}</div><div class="b">${esc(x.teams || x.type)}${x.opponents ? ` reçoi${/·/.test(x.teams || '') ? 'vent' : 't'} ${esc(x.opponents)}` : ` · ${esc(x.type)}`}</div><div class="doux" style="font-size:14px">${esc(x.gym || '')}</div></div>`).join('')}</div>`;
-  }
-  if (k === 'resultats') {
-    if (d.results == null) return `<h2 class="h2">Derniers résultats</h2><div class="carte lock"><div class="flou" aria-hidden="true"><div>Seniors · 78 – 64 · Victoire</div><div>U13 · 42 – 45 · Défaite</div><div>U11 · 30 – 22 · Victoire</div></div><div class="sur"><strong style="font-size:18px">Les résultats sont réservés aux membres</strong><div class="vbtns" style="justify-content:center"><a class="btn bleu petit" href="${esc(APP)}">Se connecter</a><a class="btn blanc petit" href="${esc(APP)}">Devenir supporteur</a></div></div></div>`;
-    const r = arr(d.results); if (!r.length) return `<h2 class="h2">Derniers résultats</h2><div class="carte" style="padding:20px"><p class="empty">Pas encore de résultat cette saison.</p></div>`;
-    return `<h2 class="h2">Derniers résultats</h2><div class="carte rows">${r.map((x) => arr(x.scores).map((l) => { const v = +l.us > +l.them ? 'Victoire' : +l.us < +l.them ? 'Défaite' : 'Nul';
-      return `<div class="r"><div class="a">${esc(when(x.at).split(' · ')[0])}</div><div class="b">${esc(x.teams || '')} · <b>${+l.us} – ${+l.them}</b> ${l.opponent ? 'contre ' + esc(l.opponent) : ''}</div><span class="pill ${v === 'Défaite' ? 'ko' : 'ok'}">${v}</span></div>`; }).join('')).join('')}</div>`;
-  }
-  if (k === 'gymnases') {
-    const g = arr(d.gyms); if (!g.length) return '';
-    const col = gymColors(arr(d.slots), club.color1);
-    return `<h2 class="h2">Nos gymnases</h2><div class="grid2">${g.map((x) => { const q = encodeURIComponent([x.name, x.address].filter(Boolean).join(', '));
-      return `<div class="carte gym"><a class="map" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">${ic('pin', 22)}Voir sur la carte</a><div class="in">${col[x.name] ? `<span class="dot" style="background:${col[x.name]}"></span>` : ''}<div style="flex:1;min-width:0"><b>${esc(x.name)}</b><div class="doux" style="font-size:14px">${esc(x.address || '')}</div></div><a href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener" style="font-weight:700;text-decoration:none;flex:none">Itinéraire</a></div></div>`; }).join('')}</div>`;
-  }
-  if (k === 'inscrire') {
-    const tiles = [
-      ['fees', 'Cotisation', feeRows(d)],
-      ['docs', 'Pièces à fournir', arr(c.docs).map(txt).filter(Boolean).map((x) => [x, ''])],
-      ['when', 'Quand ?', arr(c.when).map(txt).filter(Boolean).map((x) => [x, ''])],
-    ].filter((t) => t[2].length);
-    if (!tiles.length) return '';
-    const sum = (t) => (t[0] === 'fees' ? (t[2].length > 1 ? `${t[2].length} tarifs selon l’âge` : t[2][0].join(' · ')) : t[2][0][0] + (t[2].length > 1 ? '…' : ''));
-    return `<h2 class="h2">S’inscrire</h2><div class="grid3">${tiles.map((t) => `<div class="carte acc ${V.open === t[0] ? 'on' : ''}"><button data-a="acc" data-id="${t[0]}" aria-expanded="${V.open === t[0]}"><span class="g"><b>${t[1]}</b><span class="doux" style="font-size:15px">${esc(sum(t))}</span></span><span class="chev">${ic('chev', 18)}</span></button>${V.open === t[0] ? `<div class="det">${t[2].map(([a, b]) => `<div><span>${esc(a)}</span>${b ? `<b>${esc(b)}</b>` : ''}</div>`).join('')}</div>` : ''}</div>`).join('')}</div>`;
-  }
-  if (k === 'cherche') {
-    const w = arr(c.wanted).map(txt).filter(Boolean); if (!w.length) return '';
-    return `<div class="carte cherche"><div style="flex:1 1 280px"><h2 class="h2" style="margin-bottom:8px">On cherche du monde</h2><div style="font-size:15px">${w.map((x) => '· ' + esc(x)).join('<br>')}</div></div><button class="btn encre" data-a="form" data-k="ecrire" data-s="Aider le club">Je veux aider</button></div>`;
-  }
-  if (k === 'palmares') {
-    const p = arr(c.palmares).filter((x) => txt(x?.[2]) || txt(x?.[1])); if (!p.length) return '';
-    return `<h2 class="h2">Palmarès</h2><div class="carte rows">${p.map((x) => `<div class="r"><span class="doux" style="flex:0 0 110px;font-size:14px">${esc(txt(x[0]))}</span><b style="flex:0 0 140px">${esc(txt(x[1]))}</b><span style="flex:1 1 200px">${esc(txt(x[2]))}</span></div>`).join('')}</div>`;
-  }
-  if (k === 'partenaires') {
-    const p = arr(c.partners).map(txt).filter(Boolean); if (!p.length) return '';
-    const ini = (s) => s.split(/\s+/).filter((w) => w.length > 2 || /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || s[0].toUpperCase();
-    return `<h2 class="h2">Ils soutiennent le club</h2><div class="grid4">${p.map((x) => `<div class="carte partner"><i>${esc(ini(x))}</i><span style="font-weight:700;font-size:15px">${esc(x)}</span></div>`).join('')}</div>`;
-  }
-  if (k === 'liens') {
-    const l = arr(c.links).filter((x) => /^https:\/\//i.test(txt(x?.[1]))); if (!l.length) return '';
-    return `<h2 class="h2">Nous suivre</h2><div class="chips">${l.map((x) => `<a class="btn blanc petit" href="${esc(txt(x[1]))}" target="_blank" rel="noopener nofollow">${ic('link', 18)}${esc(txt(x[0]) || 'Lien')}</a>`).join('')}</div>`;
-  }
-  if (k === 'rejoindre') return `<div class="rejoindre"><div style="flex:1 1 260px"><h2 class="h2" style="margin-bottom:6px">Envie de nous rejoindre ?</h2><div style="opacity:.92">Ta demande arrive directement au club.</div></div><button class="btn jaune" data-a="form" data-k="essai">Venir faire un essai</button><button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button></div>`;
-  return '';
-}
-
-function blocks(d) {
-  const order = V.ed ? V.draft.order : orderOf(d.layout), hidden = new Set(V.ed ? V.draft.hidden : arr(d.layout?.hidden));
-  return order.map((k, i) => {
-    const h = body(k, d), off = hidden.has(k);
-    if (!V.ed) return off || !h ? '' : `<section class="blk" data-b="${k}">${h}</section>`;
-    const bar = `<div class="bar"><span class="l">${esc(LABEL[k])}${off ? ' <em>· caché du public</em>' : ''}</span><button class="rb" data-a="up" data-k="${k}" aria-label="Monter le bloc" ${i ? '' : 'disabled'}>${ic('up')}</button><button class="rb" data-a="down" data-k="${k}" aria-label="Descendre le bloc" ${i < order.length - 1 ? '' : 'disabled'}>${ic('down')}</button><button class="rb" data-a="eye" data-k="${k}" aria-pressed="${off}" aria-label="${off ? 'Montrer le bloc' : 'Cacher le bloc'}">${ic(off ? 'eyeoff' : 'eye')}</button></div>`;
-    return `<section class="blk ed ${off ? 'off' : ''}" data-b="${k}">${bar}${h || `<p class="empty">Rien à montrer pour l’instant : à remplir dans « Mes rôles › Vitrine › Textes et infos ».</p>`}</section>`;
-  }).join('');
-}
-
 // ---------- bêta 1.11.0 (Gaël, 1er décembre, claude/75 partie E) : page d'une équipe = la vitrine filtrée sur cette équipe ----------
 // la page a une balise <base> : un lien « #… » seul partirait vers l'accueil ; on garde l'adresse de la vitrine
 const here = (h) => location.pathname + location.search + h;
+const { eur, feeRows, ic, planning, teamsBlock, when, body, blocks, teamMatches, teamBlocks } = makeRender(V, { here, app: APP }); // bêta 1.11.0 : blocs partagés (js/vitrine_render.js)
 const curTeam = () => { const m = /^#e=([0-9a-f-]{36})$/i.exec(location.hash || ''); return m && V.d ? arr(V.d.teams).find((t) => t.id === m[1]) || null : null; };
-const teamMatches = (d, t) => arr(d.team_matches || d.matches).filter((m) => arr(m.team_ids).includes(t.id) || String(m.teams || '').split(' · ').includes(t.name));
-function teamBlocks(d, t) {
-  const sl = arr(d.slots).filter((x) => x.team === t.id), d2 = { ...d, slots: sl, teams: [t] }, out = [];
-  out.push(`<h2 class="h2">Entraînements</h2>${t.slots_hidden ? '<div class="carte" style="padding:20px"><p class="empty">Horaires sur demande : écris au club.</p></div>' : planning(d2)}`);
-  const ms = teamMatches(d, t).filter((m) => new Date(m.at) >= Date.now() - 3 * 3600e3);
-  out.push(`<h2 class="h2">Calendrier des matchs</h2>${ms.length ? `<div class="carte rows">${ms.map((x) => `<div class="r"><div class="a">${esc(when(x.at))}</div><div class="b">${x.home === false ? 'À l’extérieur' : 'À domicile'}${x.opponents ? ` · contre ${esc(x.opponents)}` : ` · ${esc(x.type)}`}</div><div class="doux" style="font-size:14px">${x.home === false ? '' : esc(x.gym || '')}</div></div>`).join('')}</div>` : '<div class="carte" style="padding:20px"><p class="empty">Pas de match prévu pour l’instant.</p></div>'}<p class="doux" style="font-size:13px;margin:8px 0 0">Classement : bientôt, avec le lien avec la fédération.</p>`);
-  const rs = d.results == null ? null : arr(d.results).filter((m) => arr(m.team_ids).includes(t.id) || String(m.teams || '').split(' · ').includes(t.name));
-  out.push(body('resultats', { ...d, results: rs }));
-  const gn = new Set(sl.map((x) => x.gym).filter(Boolean)), gy = arr(d.gyms).filter((g) => gn.has(g.name));
-  if (gy.length) out.push(body('gymnases', { ...d, gyms: gy }));
-  if (t.fee != null) out.push(`<h2 class="h2">S’inscrire</h2><div class="carte rows"><div class="r"><div class="b">Cotisation de la saison</div><b>${esc(eur(t.fee))}</b></div></div>`);
-  out.push(`<div class="rejoindre"><div style="flex:1 1 260px"><h2 class="h2" style="margin-bottom:6px">${t.status === 'complet' ? 'L’équipe est complète' : 'Envie de jouer avec nous ?'}</h2><div style="opacity:.92">${t.status === 'complet' ? 'Écris au club : il te propose une autre équipe ou une liste d’attente.' : 'Ta demande arrive directement au club.'}</div></div>${t.status === 'complet' ? '' : `<button class="btn jaune" data-a="form" data-k="essai" data-t="${t.id}">Venir faire un essai</button>`}<button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button></div>`);
-  return out.filter(Boolean).map((h, i) => `<section class="blk" data-b="t${i}">${h}</section>`).join('');
-}
 addEventListener('hashchange', () => { if (V.d) { V.form = null; page(); scrollTo(0, 0); } });
 
 function page() {

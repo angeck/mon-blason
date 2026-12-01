@@ -275,7 +275,8 @@ export function clubTab() {
     h += `<div class="card yellow" style="transform:none"><span class="kick" style="color:var(--pc-texte-ecran)">Code pour rejoindre le club</span><span class="codebox">${esc(c.join_code)}</span><button class="btn ink small" data-act="share">${icon('share', 18, '#FFFFFF')}Partager l'invitation</button></div>`;
   // 5.1.0 (n° 191) : la page « Gestion du club » n'existe plus ; la liste des membres (consulter) est dans l'onglet Club pour tous
   // bêta 1.11.0 (claude/75 E) : vue simplifiée de la vitrine du club + ce qui n'est pas public (code, contacts) ; la liste des membres passe dans Mes rôles
-  if (hooks.clubView) return hooks.clubView() + h + contactsBlock() + (hooks.gymsBlock ? hooks.gymsBlock() : '') + (hooks.clubVitBtn ? hooks.clubVitBtn() : '');
+  // variante B (Gaël, 20 h 17) : l'onglet Club est la vitrine du club ; le code et les contacts (pas publics) juste sous l'en-tête ; les gymnases sont dans la vitrine
+  if (hooks.clubView) return hooks.clubView(h + contactsBlock());
   h += (hooks.vitrineCard ? hooks.vitrineCard() : '') + contactsBlock() + (hooks.gymsBlock ? hooks.gymsBlock() : '') + teamsBlock() + (board ? '' : feesBlock()) + membersBlock(); // bêta 1.8.2 · n° 305 : gymnases
   return h;
 }

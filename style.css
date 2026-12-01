@@ -1133,8 +1133,8 @@ html.ouv:has(.ouvert.web),html.ouv:has(.ouvert.web) body{background:var(--pc-fon
 /* bêta 1.11.0 (claude/75 E) : bouton « Mon profil / Mes enfants » (distinct des quatre carrés), vue simplifiée de l'équipe et du club */
 .fambtn{flex:none;height:44px;border-radius:22px;border:0;background:var(--pc-jaune);color:var(--pc-encre);display:flex;align-items:center;gap:6px;padding:0 14px 0 12px;font-weight:700;font-size:14px;position:relative;white-space:nowrap;font-family:inherit}
 .fambtn .dot{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--pc-rouge,#E5484D);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
-@media (max-width:359px){.fambtn span:not(.dot){display:none}.fambtn{width:44px;padding:0;justify-content:center}} /* très petit téléphone : icône seule */
+@media (max-width:599px){.fambtn span:not(.dot){display:none}.fambtn{width:44px;padding:0;justify-content:center}} /* téléphone : icône seule (Gaël, 20 h 08) */
 .tview .tvname{font-family:var(--pc-titre);font-size:26px;line-height:1.1}
-.tvnums{display:flex;gap:22px;flex-wrap:wrap;margin:6px 0 2px}
+.tvnums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 2px} /* bêta 1.11.0 : trois chiffres sur une ligne, même sur téléphone */
 .tvnums b{display:block;font-family:var(--pc-titre);font-size:24px;line-height:1}
-.tvnums span{font-size:13px;color:var(--pc-texte-doux)}
+.tvnums span{display:block;font-size:13px;line-height:1.25;color:var(--pc-texte-doux)}

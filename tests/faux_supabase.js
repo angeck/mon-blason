@@ -287,6 +287,21 @@ const RPC = {
   deliver_attestation: (a) => { window.__ADELIV = a; return null; }, refuse_attestation: (a) => { window.__AREFUSE = a; return null; },
   attestation_pdf: () => 'JVBERi0xLjQK',
   // bêta 1.10.0 : cartes de l'équipe, présence de la saison (window.__TCARDS, window.__PSTATS)
+  // bêta 1.11.0 : la vitrine dans les onglets Club et Équipe (données fictives tirées du faux club ; window.__VITIN pour la remplacer)
+  vitrine_member: (a) => {
+    if (window.__VITIN) return window.__VITIN;
+    const c = D.clubs.find((x) => x.id === a.p_club) || {}, ts = D.teams.filter((t) => t.club_id === a.p_club && t.state === 'Visible' && !t.deleted_at);
+    const np = (tid) => D.players.filter((p) => p.team_id === tid && !p.deleted_at).length;
+    const ms = D.events.filter((e) => e.club_id === a.p_club && ['Match', 'Plateau', 'Tournoi'].includes(e.type) && !e.cancelled && new Date(e.starts_at) >= Date.now() - 3 * 3600e3)
+      .map((e) => ({ at: e.starts_at, type: e.type, opponents: e.opponents || '', home: e.at_home !== false, team_ids: e.team_ids || [], teams: (e.team_ids || []).map((i) => (D.teams.find((t) => t.id === i) || {}).name).join(' · '), gym: e.at_home !== false ? (e.place || '').split(',')[0] || null : null }));
+    return { club: { id: c.id, name: c.name, city: c.city, sport: c.sport, logo: c.logo, color1: c.color1 || '#2F5BFF', color2: c.color2 || '#FFC93C', mpc: !c.logo }, slug: null, enabled: false, season: '2026-2027', logged: true, can_edit: false,
+      content: { lead: 'Le basket pour tout le monde. Viens essayer avant de t’inscrire.' }, layout: {},
+      teams: ts.map((t) => ({ id: t.id, name: t.name, category: t.category, players: np(t.id), status: t.id === 't-u15' ? 'complet' : 'recrute', slots_hidden: false, fee: t.id === T9 ? 120 : 150 })),
+      slots: [{ team: T9, day: 3, start: '17:30', min: 90, gym: 'Gymnase Inventé' }, { team: T11, day: 2, start: '18:00', min: 90, gym: 'Gymnase Inventé' }, { team: 't-u15', day: 4, start: '18:00', min: 90, gym: 'Salle Fictive' }],
+      counts: { teams: ts.length, players: D.players.filter((p) => p.club_id === a.p_club && !p.deleted_at).length, gyms: 2 },
+      gyms: [{ name: 'Gymnase Inventé', address: '1 rue Imaginaire, Exempleville' }, { name: 'Salle Fictive', address: '2 avenue Modèle, Exempleville' }],
+      matches: ms.filter((m) => m.home).slice(0, 6), team_matches: ms, results: [] };
+  },
   team_cards: (a) => (window.__TCARDS || {})[a.p_team] || [], player_season_stats: (a) => (window.__PSTATS || {})[a.p_player] || { season: '2026-2027', train: { n: 0, ok: 0, late: 0 }, match: { n: 0, ok: 0, late: 0 } },
   export_my_data: () => ({ profil: D.profiles[0] }), validate_membership: ({ mid }) => { D.memberships.find((m) => m.id === mid).status = 'active'; return null; },
 };

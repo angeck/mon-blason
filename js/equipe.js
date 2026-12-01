@@ -41,8 +41,13 @@ export function teamRoster(tid) {
   // n° 118 : chaque joueur de l'Effectif ouvre sa fiche (modifiable dans l'espace de l'équipe, en lecture seule ailleurs)
   // n° 199 : les renforts de l'équipe sont signalés dans l'Effectif (mention « Renfort », état de la demande), vus de l'encadrement seulement
   const rf = hooks.renfortRows && (isBoard() || coachOf(tid)) ? hooks.renfortRows(tid) : { ids: new Set(), extra: () => '' };
-  const sub = (p) => (p.player && rf.ids.has(p.player) ? 'Joueur · Renfort' : 'Joueur');
-  const pline = (p) => (p.player && pl(p.player) ? `<button class="row" data-act="player" data-id="${p.player}">${av(p)}<span class="g">${esc(p.name)}<small>${sub(p)}</small></span><span class="chev"></span></button>` : line(p, sub(p)));
+  // bêta 1.11.0 : l'onglet Équipe est devenu la page de l'équipe ; l'encadrement retrouve ici photo, numéro, poste, présence et licence
+  const staff = isBoard() || coachOf(tid);
+  const extra = (p) => { if (!staff || !p.player || !pl(p.player)) return []; const pr = presence(p.player), a = adminOf(p.player), cs = hooks.teamCardSub ? hooks.teamCardSub(tid, p.player) : '';
+    return [cs, pr.n ? 'présence ' + Math.round((100 * pr.ok) / pr.n) + ' %' : '', a?.licence_state || '', pl(p.player).birth_date ? '' : 'date de naissance à compléter']; };
+  const sub = (p) => [p.player && rf.ids.has(p.player) ? 'Joueur · Renfort' : 'Joueur', ...extra(p)].filter(Boolean).join(' · ');
+  const face = (p) => (staff && p.player && hooks.teamCardFace ? hooks.teamCardFace(tid, p.player, p.name.split(' ').map((w) => w[0]).slice(0, 2).join('')) : '');
+  const pline = (p) => (p.player && pl(p.player) ? `<button class="row" data-act="player" data-id="${p.player}">${face(p) || av(p)}<span class="g">${esc(p.name)}<small>${sub(p)}</small></span><span class="chev"></span></button>` : line(p, sub(p)));
   const rfExtra = rf.extra(new Set(players.map((p) => p.player).filter(Boolean)));
   return `<div class="sec"><h2>Coachs</h2><span class="det">${coaches.length}</span></div><div class="card"><div class="list">${coaches.length ? coaches.map((p) => line(p, p.tags.some((x) => x.assistant) ? 'Coach assistant' : 'Coach')).join('') : '<p class="empty">Pas encore de coach.</p>'}</div></div>
   <div class="sec"><h2>Effectif</h2><span class="det">${plural(players.length, 'joueur')}</span></div><div class="card"><div class="list">${players.length || rfExtra ? players.map(pline).join('') + rfExtra : '<p class="empty">Aucun joueur pour l’instant.</p>'}</div></div><p class="note">Les parents figurent sur la fiche de leur enfant.${rf.ids.size || rfExtra ? ' Les renforts ne comptent ni dans les licenciés ni dans les cotisations.' : ''}</p>`;
@@ -66,28 +71,7 @@ function coachLine(tid, full) {
   return `<p class="note">${cs.length > 1 ? 'Coachs' : 'Coach'} : ${cs.map((p) => esc(full ? p.name : short(p)) + (p.tags.some((x) => x.assistant) ? ' (assistant)' : '')).join(' · ')}</p>`;
 }
 // Coach de l'équipe : liste « Joueurs » en noms complets, chiffres de l'effectif en une ligne au-dessus
-function coachBlock(tid) {
-  const ps = playersOfTeam(tid).sort((a, b) => pname(a).localeCompare(pname(b), 'fr'));
-  const next = upcoming(S.events.filter((e) => evTeams(e).includes(tid) && !e.cancelled && ['Entraînement', 'Match', 'Plateau', 'Tournoi'].includes(e.type)))[0];
-  let h = '';
-  if (next) h += `<div class="card yellow"><span class="kick" style="color:var(--pc-texte-ecran)">Prochaine séance</span><b style="font-family:var(--pc-titre);font-size:24px;line-height:1.05">${esc(next.title)}</b><span>${esc(fmtShort(next.starts_at))}${next.place ? ' · ' + esc(next.place) : ''}</span></div>`; // n° 88 : l'appel se fait depuis l'Accueil (carte du jour) ou l'Espace coach
-  const ad = ps.map((p) => adminOf(p.id)), lic = ad.filter((a) => a?.licence_state === 'Licencié').length, pre = ad.filter((a) => /^Préinscrit/.test(a?.licence_state || '')).length;
-  const withFee = ad.filter((a) => a && a.fee_amount != null), paid = withFee.filter((a) => +a.fee_paid >= +a.fee_amount).length, noBirth = ps.filter((p) => !p.birth_date).length;
-  const sum = [plural(ps.length, 'joueur'), plural(lic, 'licencié'), plural(pre, 'préinscrit'), withFee.length ? `cotisations ${paid}/${withFee.length} payées` : ''].filter(Boolean).join(' · ');
-  h += `<div class="sec"><h2>Joueurs</h2><span class="det">${ps.length}</span></div><p class="note" style="margin:-4px 0 0">${esc(sum)}</p>`;
-  if (noBirth) h += `<div class="card warn"><b>${plural(noBirth, 'date de naissance manque', 'dates de naissance manquent')}</b><span class="note" style="color:var(--pc-texte-ecran)">Sans elle, le joueur est traité comme mineur pour les autorisations.</span></div>`;
-  h += `<div class="card"><div class="list">${ps.length ? ps.map((p) => { const pr = presence(p.id), a = adminOf(p.id); const fc = hooks.teamCardFace ? hooks.teamCardFace(tid, p.id, (p.first_name[0] || '') + (p.last_name?.[0] || '')) : '', cs = hooks.teamCardSub ? hooks.teamCardSub(tid, p.id) : ''; /* bêta 1.10.0 */ return `<button class="row" data-act="player" data-id="${p.id}">${fc}<span class="g">${esc(pname(p))}<small>${[cs, pr.n ? 'présence ' + Math.round((100 * pr.ok) / pr.n) + ' %' : '', a?.licence_state || '', p.birth_date ? '' : 'date de naissance à compléter'].filter(Boolean).join(' · ')}</small></span><span class="chev"></span></button>`; }).join('') : '<p class="empty">Aucune fiche joueur. Ajoute tes joueurs depuis ton espace coach.</p>'}</div></div>`;
-  return h + coachLine(tid, true);
-}
-// Parent ou joueur de l'équipe : une seule liste en « Prénom N. » (cahier des charges § 6) ; ses propres fiches restent ouvrables
-function familyBlock(tid) {
-  const ps = people(S.roster.filter((x) => x.team_id === tid && x.kind === 'joueur')).sort((a, b) => a.first.localeCompare(b.first, 'fr'));
-  const mineIds = new Set(myPlayers().map((p) => p.id));
-  let h = `<div class="sec"><h2>Joueurs</h2><span class="det">${ps.length}</span></div><div class="card"><div class="list">`;
-  h += ps.length ? ps.map((p) => { const own = p.player && mineIds.has(p.player), label = esc(short(p)), av = hooks.teamCardFace ? hooks.teamCardFace(tid, p.player, initialsOf(p.name)) : `<span class="avatar">${esc(initialsOf(p.name))}</span>`, cs = hooks.teamCardSub ? hooks.teamCardSub(tid, p.player) : ''; // bêta 1.10.0
-    return own ? `<button class="row" data-act="player" data-id="${p.player}">${av}<span class="g">${label}<small>${[pl(p.player)?.user_id === S.me.id ? 'Moi' : 'Mon enfant', cs].filter(Boolean).join(' · ')}</small></span><span class="chev"></span></button>` : `<div class="row static">${av}<span class="g">${label}${cs ? `<small>${esc(cs)}</small>` : ''}</span></div>`; }).join('') : '<p class="empty">Aucun joueur pour l’instant.</p>';
-  return h + `</div></div>` + coachLine(tid, false);
-}
+// bêta 1.11.0 : les anciennes listes de l'onglet Équipe (coach, famille) sont retirées ; l'encadrement a l'effectif (teamRoster), la famille ses fiches (Mes enfants, Mon profil)
 const initialsOf = (n) => String(n || '').split(' ').map((w) => w[0]).slice(0, 2).join('');
 // Personne sans équipe (supporteur surtout) : message positif, équipes du club à suivre, top 5 des équipes les plus suivies
 function startFollow() {
@@ -98,14 +82,16 @@ function startFollow() {
 }
 export function teamTab() {
   const mine = myTeamIds().filter((t) => team(t)), fol = S.follows.filter((t) => team(t) && !mine.includes(t)), ids = mine.concat(fol);
+  // bêta 1.11.0 : une équipe touchée dans l'onglet Club, ni à moi ni suivie : aperçu, avec « Suivre »
+  const peek = S.teamPeek && team(S.teamPeek) && !ids.includes(S.teamPeek) ? S.teamPeek : null; if (!peek) S.teamPeek = null; else ids.push(peek);
   // bêta 1.11.0 (claude/75 E) : plus de fiches ici (elles sont dans les rôles Mon profil, Mes enfants, Coach et bureau) ;
   // l'onglet montre la vue simplifiée de la page de l'équipe de la vitrine, avec un bouton vers la page complète
   if (!ids.length) { S.teamSel = null; return startFollow() + '<button class="btn ghost" data-act="rqgo">Demander un rôle dans une équipe</button>'; }
   if (!ids.includes(S.teamSel)) S.teamSel = ids[0];
   const tid = S.teamSel;
-  let h = ids.length > 1 ? `<div class="chips">${ids.map((i) => `<button class="chip" data-act="teamsel" data-id="${i}" aria-pressed="${i === tid}">${esc(teamName(i))}${fol.includes(i) ? ' · Suivie' : ''}</button>`).join('')}</div>` : '';
+  let h = ids.length > 1 ? `<div class="chips">${ids.map((i) => `<button class="chip" data-act="teamsel" data-id="${i}" aria-pressed="${i === tid}">${esc(teamName(i))}${fol.includes(i) ? ' · Suivie' : i === peek ? ' · Aperçu' : ''}</button>`).join('')}</div>` : '';
   if (hooks.teamView) h += hooks.teamView(tid);
-  if (fol.includes(tid)) h += followBtn(tid);
+  if (fol.includes(tid) || tid === peek) h += followBtn(tid);
   return h;
 }
 

@@ -73,18 +73,21 @@ with sync_playwright() as p:
     # ---------- onglet Équipe ----------
     pg.click('[data-act=tab][data-i="3"]'); pg.wait_for_timeout(500)
     if pg.locator('[data-act=teamsel][data-id=t-u11]').count(): pg.click('[data-act=teamsel][data-id=t-u11]'); pg.wait_for_timeout(500)
-    check('onglet Équipe (parent) : numéro et poste sous le prénom', 'n° 10 · meneur' in t())
+    # bêta 1.11.0 : l'onglet Équipe est la page de l'équipe de la vitrine ; les fiches sont dans Mes enfants, Coach et bureau
+    check('onglet Équipe (parent) : la page de l’équipe (calendrier des matchs)', 'calendrier des matchs' in t())
     if pg.locator('[data-act=teamsel][data-id=t-u9]').count(): pg.click('[data-act=teamsel][data-id=t-u9]'); pg.wait_for_timeout(500)
-    check('onglet Équipe (coach) : numéro et poste dans la liste des joueurs', 'n° 4 · pivot' in t())
+    ev("S.view = { type: 'team', id: 't-u9' }"); pg.wait_for_timeout(500)
+    check('fiche de l’équipe (coach) : numéro et poste dans la liste des joueurs', 'n° 4 · pivot' in t())
+    ev("S.view = null; S.stack = []")
     check('équipe : rien ne déborde sur le côté', pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
 
     # ---------- gestionnaire, « Vos données » ----------
     check('fonction « Gestionnaire de l’appli » : Technique, Événements, Communication, Vitrine', pg.evaluate("(async()=>{const c=await import('/js/core.js'); const v=await import('/js/vie.js'); return c.FONCTIONS.includes(\"Gestionnaire de l'appli\") && v.FONCTION_AREAS[\"Gestionnaire de l'appli\"].join() === 'technique,evenements,communication,vitrine';})()"))
     ev("S.view = { type: 'legal', id: 'politique' }")
     full = (pg.text_content('#app') or '').lower()
-    check('« Vos données » 1.22 : photo sur la fiche (accord, vue dans le club, effacée au retrait), gestionnaire', 'version 1.22' in t() and 'photo sur la fiche' in full and 'effacée dès que l’accord est retiré' in full.replace("'", '’') and 'gestionnaire de l' in full)
+    check('« Vos données » 1.22 : photo sur la fiche (accord, vue dans le club, effacée au retrait), gestionnaire', ('version 1.22' in t() or 'version 1.23' in t()) and 'photo sur la fiche' in full and 'effacée dès que l’accord est retiré' in full.replace("'", '’') and 'gestionnaire de l' in full)
     pg.close()
-    pgv = ctx.new_page(); pgv.goto('http://127.0.0.1:8769/version.json'); check('version.json = bêta 1.10.0', 'bêta 1.10.0' in pgv.inner_text('body')); pgv.close()
+    pgv = ctx.new_page(); pgv.goto('http://127.0.0.1:8769/version.json'); check('version.json = bêta 1.10.0 ou plus récente', 'bêta 1.1' in pgv.inner_text('body')); pgv.close()
     b.close()
 srv.shutdown()
 errs = [e for e in errors if 'favicon' not in e and 'Failed to load resource' not in e]
