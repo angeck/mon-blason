@@ -19,6 +19,7 @@ const testList = () => {
   return `<section class="card"><div class="list">${l.map((r) => `<div class="row static" data-testreq="${esc(r.id)}"><span class="g">${esc(r.club)}<small>${esc(when(r.at))}${r.sport ? ' · ' + esc(r.sport) : ''}${r.role ? ' · ' + esc(r.role) : ''} · ${esc(r.email)}</small></span><a class="btn small ghost" href="mailto:${esc(r.email)}">${icon('mail', 18)}Écrire</a><button class="btn small" data-act="admtestdone" data-id="${esc(r.id)}">Fait</button></div>`).join('')}</div><p class="note">« Fait » retire la demande de cette liste. La fiche du club reste dans Clubs › Suivi des clubs. Demandes gardées 1 an.</p></section>`;
 };
 V37_TOP.admtests = () => header({ back: true, kicker: 'Administration', title: 'Demandes de test' }) + `<main class="bd adm">${S.isAdmin ? testList() : '<p class="empty">Réservé à l’administrateur.</p>'}</main>`;
+hooks.adminTests = () => `<div class="sec"><h2>Demandes de test</h2></div>${testList()}`; // liste seule (tests)
 ACTIONS.admtests = () => { S.admTest = undefined; S.view = { type: 'admtests' }; render(); };
 ACTIONS.admtestdone = async (el, d) => { if (await run(sb.rpc('admin_test_done', { p_id: d.id }), 'Demande marquée comme faite.')) { S.admTest = undefined; render(true); } };
 
