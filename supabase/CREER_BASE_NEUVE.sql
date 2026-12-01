@@ -15372,12 +15372,10 @@ begin
       'players', (select count(*) from players p where p.club_id = c.id and p.deleted_at is null and not p.from_partner),
       'gyms', (select count(*) from club_gyms g where g.club_id = c.id)),
     'gyms', coalesce((select jsonb_agg(jsonb_build_object('name', g.name, 'address', g.address) order by g.position, g.name) from club_gyms g where g.club_id = c.id), '[]'::jsonb),
-    -- page du club : prochains matchs à domicile (comme avant)
     'matches', coalesce((select jsonb_agg(jsonb_build_object('at', e.starts_at, 'type', e.type, 'opponents', e.opponents, 'home', true, 'team_ids', e.team_ids,
         'teams', (select string_agg(t.name, ' · ') from teams t where t.id = any(e.team_ids)), 'gym', nullif(trim(split_part(e.place, ',', 1)), '')) order by e.starts_at)
       from (select * from events e where e.club_id = c.id and e.type in ('Match','Plateau','Tournoi') and e.at_home and not e.cancelled and e.audience = 'team'
               and e.starts_at between now() and now() + interval '31 days' order by e.starts_at limit 6) e), '[]'::jsonb),
-    -- page d'une équipe : son calendrier, à domicile et à l'extérieur, 60 jours ; le lieu seulement à domicile
     'team_matches', coalesce((select jsonb_agg(jsonb_build_object('at', e.starts_at, 'type', e.type, 'opponents', e.opponents, 'home', e.at_home, 'team_ids', e.team_ids,
         'teams', (select string_agg(t.name, ' · ') from teams t where t.id = any(e.team_ids)),
         'gym', case when e.at_home then nullif(trim(split_part(e.place, ',', 1)), '') end) order by e.starts_at)
