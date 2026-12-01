@@ -15044,4 +15044,79 @@ grant execute on function admin_audience(uuid, int) to authenticated;
 
 select close_visitor_functions();
 
+-- ===== beta_1_9_6.sql =====
+-- mypocketclub · bêta 1.9.6 « Correctifs avant Lardy » (Gaël, 1er décembre 2026)
+-- À lancer après beta_1_9_3.sql, sur mpc-test puis sur mpc. Relançable sans risque (create or replace).
+--
+-- N° 317 · une demande de test (mypocketclub.fr/accueil.html) crée aussi une fiche « à contacter » dans le CRM de l'espace admin
+-- (ou complète la fiche qui a déjà cette adresse e-mail), en plus de : la demande rangée (Admin › À traiter), la notification
+-- aux administrateurs (seulement sur un appareil où ils ont activé les notifications) et l'e-mail.
+
+create or replace function test_request_take(p_club text, p_sport text, p_role text, p_email text, p_ip text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare rid uuid; a uuid; cid uuid; ih text := md5('pc-test:' || coalesce(p_ip, ''));
+  cn text := left(trim(regexp_replace(coalesce(p_club, ''), '[<>\r\n"]', ' ', 'g')), 120);
+  sp text := left(trim(regexp_replace(coalesce(p_sport, ''), '[<>\r\n"]', ' ', 'g')), 40);
+  ro text := left(trim(regexp_replace(coalesce(p_role, ''), '[<>\r\n"]', ' ', 'g')), 40);
+  em text := lower(left(trim(coalesce(p_email, '')), 160));
+begin
+  if length(cn) < 2 then raise exception 'Indique le nom de ton club.'; end if;
+  if em !~ '^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$' then raise exception 'Adresse e-mail à vérifier.'; end if;
+  if (select count(*) from test_requests where ip_hash = ih and created_at >= now() - interval '1 day') >= 3 then
+    raise exception 'Limite du jour atteinte : réessaie demain.';
+  end if;
+  if (select count(*) from test_requests where created_at >= now() - interval '1 day') >= 30 then
+    raise exception 'Limite du jour atteinte : réessaie demain.';
+  end if;
+  delete from test_requests where created_at < now() - interval '1 year'; -- gardée 1 an (Vos données 1.20)
+  insert into test_requests(club_name, sport, role, email, ip_hash) values (cn, sp, ro, em, ih) returning id into rid;
+  -- bêta 1.9.6 · n° 317 : fiche « à contacter » dans le CRM (une seule fiche par adresse e-mail)
+  select c.id into cid from crm_contacts c where lower(c.contact_email) = em order by c.created_at limit 1;
+  if cid is null then
+    insert into crm_contacts(org, contact_role, contact_email, sport, stage, next_action, next_at)
+      values (cn, ro, em, sp, 'prospect', 'Rappeler : demande de test', current_date) returning id into cid;
+  else
+    update crm_contacts set next_action = 'Rappeler : demande de test', next_at = current_date, updated_at = now() where id = cid;
+  end if;
+  insert into crm_events(contact_id, kind, summary, source)
+    values (cid, 'note', left('Demande de test reçue par la page d''accueil · ' || cn || coalesce(nullif(' · ' || sp, ' · '), '') || coalesce(nullif(' · ' || ro, ' · '), ''), 1000), 'manuel');
+  for a in select user_id from app_admins loop
+    perform push_enqueue(a, 'Demande de test', cn || ' veut tester mypocketclub.', 'testreq', 'testreq:' || rid, './');
+  end loop;
+  return jsonb_build_object('id', rid, 'club', cn, 'sport', sp, 'role', ro, 'email', em, 'crm', cid,
+    'admins', coalesce((select jsonb_agg(u.email) from app_admins x join auth.users u on u.id = x.user_id where u.email is not null), '[]'::jsonb),
+    'mail_ok', mails_today() < 90);
+end $$;
+revoke execute on function test_request_take(text, text, text, text, text) from public, anon, authenticated;
+do $$ begin
+  if exists(select 1 from pg_roles where rolname = 'service_role') then
+    execute 'grant execute on function test_request_take(text, text, text, text, text) to service_role';
+  end if;
+end $$;
+
+-- ===== beta_1_9_8.sql =====
+-- mypocketclub · bêta 1.9.8 (Gaël, 1er décembre 2026, 12 h 55 et 13 h 00 : « Go pour déployer »)
+-- Agenda « Mon agenda / Le club » : tous les membres du club voient les matchs, plateaux et tournois de toutes les équipes,
+-- en lecture seule (pour venir supporter). Aucune règle de lecture des rendez-vous ne change (sees_event inchangée) :
+-- cette fonction ne rend que des colonnes déjà publiques sur la vitrine (date, lieu, adversaire, équipe, score),
+-- jamais les convoqués, les personnes invitées, les renforts, le créateur ni les réponses. Relançable sans risque.
+create or replace function club_matches(p_club uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not is_member(p_club) then raise exception 'Réservé aux membres du club'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'id', e.id, 'club_id', e.club_id, 'audience', 'team', 'type', e.type, 'title', e.title, 'starts_at', e.starts_at,
+      'duration_min', e.duration_min, 'all_day', e.all_day, 'place', e.place, 'opponents', e.opponents, 'at_home', e.at_home,
+      'cancelled', e.cancelled, 'team_ids', e.team_ids, 'scores', e.scores, 'theme', e.theme,
+      'team_names', (select coalesce(jsonb_agg(t.name order by t.name), '[]'::jsonb) from teams t where t.id = any(e.team_ids) and t.deleted_at is null))
+      order by e.starts_at)
+    from events e
+    where e.club_id = p_club and e.audience = 'team' and e.type in ('Match','Plateau','Tournoi')
+      and e.starts_at >= now() - interval '30 days' and e.starts_at < now() + interval '6 months'), '[]'::jsonb);
+end $$;
+revoke execute on function club_matches(uuid) from public, anon;
+grant execute on function club_matches(uuid) to authenticated;
+
+select close_visitor_functions();
+
 select close_visitor_functions();

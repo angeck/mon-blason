@@ -292,7 +292,48 @@ export function clubToggle(list) {
   const n = list.filter(hiddenByToggle).length;
   return `<label class="switch"><input type="checkbox" data-clubtog="1" ${S.me.show_all_club ? 'checked' : ''}><span><b>Tout le club</b><br><span class="det">${S.me.show_all_club ? 'Les rendez-vous de toutes les équipes sont affichés, passés compris.' : n ? plural(n, "rendez-vous d'autres équipes non affiché", "rendez-vous d'autres équipes non affichés") + ' (à venir et passés).' : 'Afficher aussi les équipes où tu n’as pas de rôle.'}</span></span></label>`;
 }
+// bêta 1.9.8 (Gaël, 1er décembre) : « Mon agenda » = tout ce qui te concerne (toutes tes équipes, tous tes rôles, AG, fêtes) ;
+// « Le club » = les matchs, plateaux et tournois de toutes les équipes, pour venir supporter, en lecture seule, + les rendez-vous du club que tu vois déjà.
+const AGSCOPE = [['moi', 'Mon agenda'], ['club', 'Le club']];
+function clubMatches() {
+  const cid = S.clubId; if (!cid) return [];
+  if (S.agClubOf === cid) return S.agClub || [];
+  if (!S.agClubBusy) {
+    S.agClubBusy = true;
+    (async () => {
+      let r; try { r = await sb.rpc('club_matches', { p_club: cid }); } catch (e) { r = { error: e }; }
+      if (S.clubId === cid) { S.agClub = r.error ? [] : (Array.isArray(r.data) ? r.data : []); S.agClubOf = cid; S.agClubErr = !!r.error; }
+    })().finally(() => { S.agClubBusy = false; render(true); });
+  }
+  return null;
+}
+hooks.agClubReset = () => { S.agClub = null; S.agClubOf = null; };
+const clubOnlyCard = (e) => {
+  const tn = (e.team_names || []).join(', '), sub = [timeRange(e), e.place, tn].filter(Boolean).join(' · '), sc = scoreSum(e);
+  const pill = e.cancelled ? '<span class="pill ko">Annulé</span>' : sc ? `<span class="pill res-${sc.k}">${sc.k === 'v' ? 'Victoire' : sc.k === 'd' ? 'Défaite' : 'Nul'}</span>` : '<span class="pill blue">Le club</span>';
+  return `<div class="ev ${e.cancelled ? 'cancel' : ''}" data-clubev="${esc(e.id)}"><div class="head">${dayBadge(e.starts_at, new Date(e.starts_at) < Date.now() ? 'past' : '')}<span class="info"><span class="t">${esc(e.title)}</span><span class="s">${esc(e.type)} · ${esc(sub)}${e.at_home === false ? ' · à l’extérieur' : ''}</span></span>${pill}</div></div>`;
+};
+function clubTab() {
+  const f = ['Tous', 'Matchs', 'Événements'].includes(S.agf) ? S.agf : 'Tous', cm = clubMatches();
+  let h = `<div class="chips">${['Tous', 'Matchs', 'Événements'].map((x) => `<button class="chip" data-act="agf" data-v="${x}" aria-pressed="${f === x}">${x}</button>`).join('')}</div>`;
+  if (cm === null) return h + '<p class="empty">Chargement des rendez-vous du club…</p>';
+  // les rendez-vous que tu vois déjà gardent leur carte normale (réponse, page) ; les autres matchs sont en lecture seule
+  const mine = new Set(S.events.map((e) => e.id));
+  let list = [...S.events.filter((e) => (SUB_TYPES.Matchs.includes(e.type) && e.audience === 'team') || e.audience === 'club'), ...cm.filter((e) => !mine.has(e.id))];
+  list = list.filter((e) => f === 'Tous' || SUB_TYPES[f].includes(e.type));
+  const fut = upcoming(list), old = past(list), card = (e) => (mine.has(e.id) ? evCard(e, { answer: true }) : clubOnlyCard(e));
+  h += `<p class="note">Les matchs, plateaux et tournois de toutes les équipes du club, pour venir supporter, et les rendez-vous de tout le club.${S.agClubErr ? ' Les matchs des autres équipes n’ont pas pu être chargés.' : ''}</p>`;
+  h += fut.length ? byDay(fut, card) : '<p class="empty">Aucun rendez-vous du club à venir.</p>';
+  if (old.length) h += `<details class="card" data-past="1"><summary>Passés (${old.length}, 30 derniers jours)</summary>${byDay(old, card)}</details>`;
+  return h;
+}
 export function agendaTab() {
+  const scope = S.agScope === 'club' ? 'club' : 'moi';
+  const sw = `<div class="chips" role="group" aria-label="Quel agenda">${AGSCOPE.map(([k, l]) => `<button class="chip" data-act="agscope" data-v="${k}" aria-pressed="${scope === k}">${l}</button>`).join('')}</div>`;
+  if (scope === 'club') return sw + clubTab();
+  return sw + agendaMine();
+}
+function agendaMine() {
   const f = S.agf || 'Tous', base = S.events; // n° 134 : le compteur de « Tout le club » compte aussi les passés (30 derniers jours)
   let list = visibleEvents();
   list = f === 'Masqués' ? list.filter(hiddenByMe) : list.filter((e) => !hiddenByMe(e)).filter((e) => f === 'Tous' || SUB_TYPES[f].includes(e.type));
@@ -559,6 +600,7 @@ function icsFor(e) {
 const today = () => { const t = new Date(Date.now() + 864e5); t.setMinutes(0, 0, 0); return toLocalInput(t); };
 Object.assign(ACTIONS, {
   agf: (el, d) => { S.agf = d.v; render(true); },
+  agscope: (el, d) => { S.agScope = d.v; if (d.v === 'club' && !['Tous', 'Matchs', 'Événements'].includes(S.agf)) S.agf = 'Tous'; if (d.v === 'club') hooks.agClubReset(); render(true); }, // bêta 1.9.8
   event: (el, d) => { S.view = { type: 'event', id: d.id }; render(); },
   evnew: (el, d) => {
     const coachT = coachTeams(), team = d.team || (!isBoard() && coachT.length === 1 ? coachT[0] : '');

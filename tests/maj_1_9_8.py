@@ -49,6 +49,30 @@ with sync_playwright() as p:
     pg.evaluate("""(async()=>{const {S,hooks,render}=await import('/js/core.js'); window.__FAKE.vitrine_requests.forEach((r) => r.to_user = null); hooks.vitrineReset && hooks.vitrineReset(); render(true);})()"""); pg.wait_for_timeout(500)
     check('sans destinataire : c’est le président qui les voit et les compte', tn() == n0 + 2)
     pg.close()
+    # ---------- agenda « Mon agenda / Le club » (Gaël, 1er décembre, 12 h 55 et 13 h 00) ----------
+    pa = page()
+    ta = lambda: pa.inner_text('#app').lower()
+    pa.evaluate("""(()=>{ const soon = new Date(Date.now() + 3*864e5).toISOString();
+      window.__CALLS_CM = 0;
+      window.__RPC.club_matches = ({ p_club }) => { window.__CALLS_CM++; return [
+        { id: 'cm-1', club_id: p_club, audience: 'team', type: 'Match', title: 'Match U17 contre Lardy', starts_at: soon, place: 'Gymnase Jean Moulin', opponents: 'Lardy', at_home: true, cancelled: false, team_ids: ['t-u17'], team_names: ['U17'], scores: null },
+        { id: 'cm-2', club_id: p_club, audience: 'team', type: 'Tournoi', title: 'Tournoi Seniors', starts_at: soon, place: 'Étampes', opponents: '', at_home: false, cancelled: false, team_ids: ['t-sen'], team_names: ['Seniors'], scores: null }]; };
+      window.__FAKE.events.push({ id: 'e-ag', club_id: 'c-1', audience: 'club', team_ids: [], people: [], type: 'AG', title: 'Assemblée générale', starts_at: soon, place: 'Club house', opponents: '', series_id: null, cancelled: false, created_by: 'u-pres', convoked: [], with_supporters: false });
+    })()""")
+    pa.click('[data-act=tab][data-i="0"]'); pa.wait_for_timeout(200); pa.click('[data-act=refresh]'); pa.wait_for_timeout(400)
+    pa.click('[data-act=tab][data-i="1"]'); pa.wait_for_timeout(400)
+    check('Agenda : deux boutons « Mon agenda » (choisi) et « Le club », au-dessus des filtres existants', pa.locator('[data-act=agscope][data-v=moi][aria-pressed=true]').count() == 1 and pa.locator('[data-act=agscope][data-v=club]').count() == 1 and pa.locator('[data-act=agf][data-v=Masqués]').count() == 1)
+    check('Mon agenda : l’AG du club y est (tout ce qui te concerne), pas les matchs des autres équipes', 'assemblée générale' in ta() and 'match u17 contre lardy' not in ta())
+    pa.click('[data-act=agscope][data-v=club]'); pa.wait_for_timeout(500)
+    check('Le club : matchs et tournois des autres équipes, avec le nom de l’équipe', 'match u17 contre lardy' in ta() and 'tournoi seniors' in ta() and 'u17' in ta() and 'à l’extérieur' in ta())
+    check('Le club : les matchs des autres équipes sont en lecture seule (pas de page, pas de réponse)', pa.locator('[data-clubev=cm-1] [data-act]').count() == 0)
+    check('Le club : filtres Tous, Matchs, Événements (pas Entraînements ni Masqués)', pa.locator('[data-act=agf]').count() == 3 and pa.locator('[data-act=agf][data-v=Entraînements]').count() == 0)
+    check('Le club : les entraînements n’y sont pas', 'entraînement' not in ' '.join(pa.locator('#app .ev .t').all_inner_texts()).lower())
+    pa.click('[data-act=agf][data-v=Événements]'); pa.wait_for_timeout(300)
+    check('Le club › Événements : l’AG, sans les matchs', 'assemblée générale' in ta() and 'match u17 contre lardy' not in ta())
+    pa.click('[data-act=agscope][data-v=moi]'); pa.wait_for_timeout(300)
+    check('retour à Mon agenda : les matchs des autres équipes disparaissent', 'match u17 contre lardy' not in ta() and pa.evaluate("window.__CALLS_CM") >= 1)
+    pa.close()
     pgv = ctx.new_page(); pgv.goto('http://127.0.0.1:8768/version.json'); check('version.json = bêta 1.9.8', 'bêta 1.9.8' in pgv.inner_text('body')); pgv.close()
     b.close()
 srv.shutdown()
