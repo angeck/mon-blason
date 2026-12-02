@@ -109,12 +109,27 @@ with sync_playwright() as p:
     check('n° 333 · le parent peut faire de U9 l’équipe principale', btn.count() == 1)
     btn.click(); pg.wait_for_timeout(500)
     check('n° 333 · « En faire la principale » envoie le choix à la base', calls(pg, 'set_main_team') == [{'p_player': 'p-lily', 'p_team': 't-u9'}])
-    pg.locator('[data-act=rqkid][data-id=p-lily]').click(); pg.wait_for_timeout(500)
-    check('n° 333 · « Ajouter une équipe » ouvre la demande, Lily déjà choisie', pg.locator('#rqbox[open]').count() == 1 and pg.locator('#rqbox [data-act=rqwho][data-v=p-lily][aria-pressed=true]').count() == 1)
+    pg.locator('[data-act=kidadd][data-id=p-lily]').click(); pg.wait_for_timeout(400)
+    check('1.14.1 · « Ajouter une équipe » : la demande s’ouvre sur place, dans la carte de Lily (pas Mon compte)', pg.locator('#kat').count() == 1 and J(pg, "return S.view.type;") == 'espace')
+    opts = pg.locator('#kat option').all_inner_texts()
+    check('1.14.1 · sur place : seules les équipes que Lily n’a pas', 'U15' in opts and 'U9' not in opts and 'U11' not in opts)
+    J(pg, "window.__CALLS.length = 0;"); pg.select_option('#kat', 't-u15'); pg.wait_for_timeout(100)
+    pg.locator('[data-act=kidsend][data-id=p-lily]').click(); pg.wait_for_timeout(500)
+    check('1.14.1 · « Envoyer la demande » sur place : demande pour Lily en U15', calls(pg, 'request_child_team') == [{'p_player': 'p-lily', 'p_team': 't-u15'}])
+    J(pg, "window.__FAKE.memberships.push({ id: 'mz', club_id: 'c-1', user_id: 'u-me', role: 'parent', team_id: 't-u15', player_id: 'p-lily', child_first: 'Lily', status: 'pending', created_at: new Date().toISOString() }); await c.refresh(); render();"); pg.wait_for_timeout(400)
+    check('1.14.1 · la demande en attente s’affiche dans la carte, avec « Annuler »', 'demande en attente' in T(pg) and pg.locator('[data-act=mcancel][data-id=mz]').count() == 1)
+
+    # ---------- 1.14.1 : « Demander un autre rôle » s'ouvre en haut de Mon compte, sans faire sauter la page ----------
+    J(pg, "ACTIONS.account();"); pg.wait_for_timeout(700)
+    J(pg, "window.__CALLS.length = 0;")
+    pg.locator('[data-act=rqgo]').first.click(); pg.wait_for_timeout(600)
+    top = pg.evaluate("document.getElementById('rqbox') && document.getElementById('rqbox').getBoundingClientRect().top")
+    check('1.14.1 · « Demander un autre rôle » ouvre la demande en haut de Mon compte, visible à l’écran', pg.locator('#rqbox[open]').count() == 1 and top is not None and 0 <= top < 600 and pg.locator('[data-act=rqgo]').count() == 0)
+    check('1.14.1 · ouvrir la demande ne relit pas le contact d’urgence (la page ne saute plus)', J(pg, "return window.__CALLS.filter(x=>x[0]==='user_emergency').length;") == 0)
 
     # ---------- textes légaux et version ----------
     v = J(pg, "const l=await import('/js/legal.js'); const cf=await import('/config.js'); return [l.LEGAL.version, cf.VERSION];")
-    check('version · bêta 1.14.0, « Vos données » 1.25', v == ['1.25', 'bêta 1.14.0'])
+    check('version · bêta 1.14.1, « Vos données » 1.25', v == ['1.25', 'bêta 1.14.1'])
     b.close()
 
 srv.shutdown()

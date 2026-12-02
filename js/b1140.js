@@ -4,7 +4,7 @@
 //            lu par tout le bureau et par le coach d'une équipe de la personne (Gaël, 20 h 25).
 //   N° 333 : « Demander un autre rôle » commence par « Pour qui ? » (Moi / chaque enfant relié / Nouvel enfant) ;
 //            l'équipe demandée pour un enfant déjà relié s'ajoute à sa fiche ; le parent choisit l'équipe principale.
-import { S, sb, esc, run, toast, render, refresh, hooks, ACTIONS, FORMS, norm, isBoard, coachTeams, myKids, isPresident, team, teamName, teamsOfPlayer, isParentOf, canManagePlayer, plural } from './core.js';
+import { S, sb, esc, run, toast, render, refresh, hooks, ACTIONS, FORMS, CHANGES, norm, myMem, isBoard, coachTeams, myKids, isPresident, team, teamName, teamsOfPlayer, isParentOf, canManagePlayer, plural } from './core.js';
 import { icon, field } from './ui.js';
 
 // ---------- n° 332 · recherche dans les listes de joueurs ----------
@@ -22,8 +22,10 @@ export const plNone = (k) => `<p class="empty">Aucun joueur ne correspond à « 
 // ---------- n° 329 · contact d'urgence de l'adulte ----------
 const readsAdultEm = () => isBoard() || coachTeams().length > 0; // la base ne répond que pour les membres de ses équipes
 export async function loadMyEm() {
+  if (S.myEmLoading) return; S.myEmLoading = true;
   try { const r = await sb.from('user_emergency').select('name, phone').maybeSingle(); S.myEm = r && !r.error && r.data && typeof r.data === 'object' ? r.data : {}; }
   catch { S.myEm = {}; }
+  S.myEmLoading = false;
 }
 hooks.accountEmergency = () => {
   const e = S.myEm; if (e === undefined) { loadMyEm().then(() => { if (S.view?.type === 'account') render(true); }); }
@@ -84,12 +86,30 @@ hooks.famTeams = (p) => {
   const kid = isParentOf(p.id) && p.user_id !== S.me.id;
   const row = (t) => `<div class="row static"><span class="g">${esc(teamName(t) || 'Équipe')}<small>${t === p.team_id ? 'Équipe principale' : 'Équipe en plus'}</small></span>${t === p.team_id ? '<span class="pill ok">Principale</span>' : `<button class="btn small ghost" data-act="mainteam" data-id="${p.id}" data-t="${t}">En faire la principale</button>`}</div>`;
   return `<div class="sec"><h2>${kid ? 'Équipes de ' + esc(p.first_name) : 'Mes équipes'}</h2><span class="det">${plural(ts.length, 'équipe')}</span></div><div class="card"><div class="list">${ts.map(row).join('') || '<p class="empty">Aucune équipe pour l’instant.</p>'}</div>
-  ${ts.length > 1 ? '<p class="note">L’équipe principale sert pour la cotisation et le numéro de maillot.</p>' : ''}${kid ? `<button class="btn small ghost" data-act="rqkid" data-id="${p.id}">${icon('plus', 18)}Ajouter une équipe</button>` : ''}</div>`;
+  ${ts.length > 1 ? '<p class="note">L’équipe principale sert pour la cotisation et le numéro de maillot.</p>' : ''}${kid ? kidAdd(p) : ''}</div>`;
 };
 ACTIONS.mainteam = async (el, d) => {
   if (await run(sb.rpc('set_main_team', { p_player: d.id, p_team: d.t }), `${teamName(d.t)} : équipe principale.`)) await refresh();
 };
-ACTIONS.rqkid = (el, d) => { S.rq = { ...S.rq, who: d.id, role: 'parent', team: '', open: true }; ACTIONS.rqgo(); };
+// bêta 1.14.1 (Gaël, 20 h 36) : la demande se fait sur place ; les demandes en attente s'y voient et s'annulent
+const pendKids = (p) => myMem().filter((m) => m.status === 'pending' && m.role === 'parent' && m.player_id === p.id);
+function kidAdd(p) {
+  const pend = pendKids(p), has = new Set([...teamsOfPlayer(p), ...pend.map((m) => m.team_id)]), ts = openTeams().filter((t) => !has.has(t.id));
+  let h = pend.map((m) => `<div class="row static"><span class="g">${esc(teamName(m.team_id))}<small>Demande en attente : validée par le coach, le bureau ou le président</small></span><button class="btn small ghost" data-act="mcancel" data-id="${m.id}">Annuler</button></div>`).join('');
+  if (S.kidAdd !== p.id) return h + (ts.length ? `<button class="btn small ghost" data-act="kidadd" data-id="${p.id}">${icon('plus', 18)}Ajouter une équipe</button>` : '');
+  const v = S.kidAddTeam || '';
+  return h + `<div class="stack">${field('kat', 'Équipe à ajouter', `<select id="kat" data-kat="1"><option value="">Choisis l’équipe</option>${ts.map((t) => `<option value="${t.id}" ${v === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`)}
+  <p class="note" style="margin:0">L’équipe s’ajoute à la fiche de ${esc(p.first_name)} après validation par le club. Une seule fiche, son historique continue.</p>
+  <div class="btns"><button class="btn small main" data-act="kidsend" data-id="${p.id}">Envoyer la demande</button><button class="btn small ghost" data-act="kidadd" data-id="">Annuler</button></div></div>`;
+}
+ACTIONS.kidadd = (el, d) => { S.kidAdd = d.id || null; S.kidAddTeam = ''; render(true); };
+ACTIONS.kidsend = async (el, d) => {
+  const p = myKids().find((x) => x.id === d.id); if (!p) return;
+  if (!S.kidAddTeam) return toast('Choisis l’équipe.');
+  if (await run(sb.rpc('request_child_team', { p_player: p.id, p_team: S.kidAddTeam }), isPresident() ? `Équipe ajoutée à la fiche de ${p.first_name}.` : `Demande envoyée pour ${p.first_name}.`)) { S.kidAdd = null; S.kidAddTeam = ''; await refresh(); }
+};
+CHANGES.push((t) => { if (t.dataset.kat) { S.kidAddTeam = t.value; return true; } return false; });
+ACTIONS.rqkid = (el, d) => ACTIONS.kidadd(el, d); // ancien bouton
 
 // Validation (coach, bureau, président) : la demande dit quel enfant, la fiche est déjà connue
 hooks.pendKid = (m) => {

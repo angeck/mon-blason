@@ -33,7 +33,7 @@ export function accountScreen() {
   const clubs = Object.values(S.clubs), c = club(), me = S.me;
   let h = header({ back: true /* bêta 1.0.1 · n° 258 : retour aussi sans club (vers l'écran d'ouverture) */, kicker: 'Mon compte', title: esc(me.full_name || 'Mon compte'), brand: true }) + '<main class="bd">';
   if (S.convRet) h += `<div class="card yellow" style="transform:none"><b>Tu complètes les coordonnées du contact de la convocation.</b><div class="btns" style="margin-top:8px"><button type="button" class="btn main small" data-act="convback">Revenir à la convocation</button></div></div>`; // 5.13.0 · n° 234
-  if (c) h += `<button class="btn main" data-act="rqgo">${icon('plus', 20)}Demander un autre rôle dans ${esc(c.name)}</button>`;
+  if (c) h += S.rq.open ? roleRequest() : `<button class="btn main" data-act="rqgo">${icon('plus', 20)}Demander un autre rôle dans ${esc(c.name)}</button>`; // bêta 1.14.1 : la demande s'ouvre en haut, à la place du bouton
   if (hooks.helpAccount) h += hooks.helpAccount(); // 5.5.0 : Aide (FAQ et « Pour bien démarrer »)
   // bêta 1.2.2 · n° 264 : la demande d’attestation est dans la fiche du joueur (cadre « Licence et cotisation »), plus ici
   h += `<div class="sec"><h2>Mon profil</h2></div><form id="proff" class="card"><div class="grid2">${field('pn', 'Prénom', `<input id="pn" name="first_name" value="${esc(me.first_name || '')}" required>`)}${field('pn2', 'Nom', `<input id="pn2" name="last_name" value="${esc(me.last_name || '')}" required>`)}</div>
@@ -44,7 +44,6 @@ export function accountScreen() {
   if (hooks.accountEmergency) h += hooks.accountEmergency(); // bêta 1.14.0 · n° 329 : contact d'urgence de l'adulte
   h += themeCard(); // 5.0.0 : n° 168
   h += consentsCard(me); // n° 180
-  h += roleRequest();
   h += benevolatCard();
   h += pushCard();
   // n° 42 : le président et les membres du bureau peuvent se déclarer contacts du club
@@ -103,8 +102,8 @@ export function deletedScreen() {
 
 Object.assign(ACTIONS, {
   account: () => { S.view = { type: 'account' }; S.myEm = undefined; S.attMine = undefined; render(); loadDevices().then(() => { if (S.view?.type === 'account') render(true); }); }, // 4.10.0 : la liste des appareils se charge à l'ouverture
-  rqgo: () => { S.rq.open = true; S.myEm = undefined; S.view = { type: 'account' }; render(); setTimeout(() => document.getElementById('rqbox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); },
-  rqopen: () => { S.rq.open = !S.rq.open; render(true); },
+  rqgo: () => { S.rq.open = true; if (S.view?.type !== 'account') { S.view = { type: 'account' }; S.myEm = undefined; } render(); setTimeout(() => window.scrollTo(0, 0), 50); }, // la demande est en haut de Mon compte, sous l'en-tête
+  rqopen: (el, d, ev) => { ev?.preventDefault?.(); S.rq.open = !S.rq.open; render(true); },
   rqrole: (el, d) => { S.rq.role = d.v; render(true); },
   rqhide: () => { store.set('pc_hiderq_' + S.clubId, '1'); toast('Rappel masqué. Le bouton reste dans « Mon compte ».'); render(true); },
   mcancel: async (el, d) => { if (await run(sb.from('memberships').delete().eq('id', d.id).eq('user_id', S.me.id).eq('status', 'pending'), 'Demande annulée. Tu peux en faire une nouvelle.')) await refresh(); },
