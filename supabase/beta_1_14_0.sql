@@ -58,14 +58,16 @@ from players p where p.user_id is not null and p.deleted_at is null and (p.emerg
 order by p.user_id, p.created_at desc
 on conflict (user_id) do nothing;
 
--- Lecture par le président et le secrétariat (Gaël, 2 décembre 15 h 11 : secrétaire et secrétaire adjoint), pour un membre actif de leur club
+-- Lecture par tout le bureau (président compris) et par le coach d'une équipe de la personne (Gaël, 2 décembre 20 h 25 : « faisons simple »)
 create or replace function member_emergency(p_club uuid, p_user uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('name', e.name, 'phone', e.phone)
   from user_emergency e
   where e.user_id = p_user and auth.uid() is not null
-    and (is_president(p_club) or exists(select 1 from memberships s where s.club_id = p_club and s.user_id = auth.uid() and s.status = 'active'
-         and s.role = 'bureau' and s.fonction in ('Secrétaire', 'Secrétaire adjoint')))
+    and (is_board(p_club)
+         or exists(select 1 from memberships s where s.club_id = p_club and s.user_id = p_user and s.status = 'active' and coaches_team(s.team_id))
+         or exists(select 1 from players x where x.club_id = p_club and x.user_id = p_user and x.deleted_at is null
+                   and (coaches_team(x.team_id) or exists(select 1 from player_teams pt where pt.player_id = x.id and coaches_team(pt.team_id)))))
     and exists(select 1 from memberships m where m.club_id = p_club and m.user_id = p_user and m.status = 'active')
     and (e.name is not null or e.phone is not null);
 $$;

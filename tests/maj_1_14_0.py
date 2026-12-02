@@ -58,7 +58,7 @@ with sync_playwright() as p:
     # ---------- n° 329 : contact d'urgence de l'adulte (Mon compte) ----------
     J(pg, "ACTIONS.account();"); pg.wait_for_timeout(600)
     check('n° 329 · Mon compte : carte « Mon contact d’urgence », marquée « À compléter »', pg.locator('#myemf').count() == 1 and 'mon contact d\'urgence' in T(pg) and 'à compléter' in T(pg))
-    check('n° 329 · le texte dit qui le voit et rappelle « jamais d’information médicale »', 'président et le secrétariat' in T(pg) and 'jamais d\'information médicale' in T(pg))
+    check('n° 329 · le texte dit qui le voit et rappelle « jamais d’information médicale »', 'bureau de tes clubs' in T(pg) and 'jamais d\'information médicale' in T(pg))
     pg.fill('#mye1', 'Ana'); pg.fill('#mye2', 'Inventée'); pg.wait_for_timeout(100)
     pg.locator('#myemf [type=submit]').click(); pg.wait_for_timeout(400)
     check('n° 329 · un nom sans téléphone : refusé avec un message', calls(pg, 'set_my_emergency') == [] and 'ajoute le téléphone' in pg.inner_text('body').lower())
@@ -67,12 +67,12 @@ with sync_playwright() as p:
     check('n° 329 · « Enregistrer » envoie le prénom, le nom et le téléphone', c and c[-1] == {'p_name': 'Ana Inventée', 'p_phone': '06 00 00 00 09'})
 
     # ---------- n° 329 : fiche d'un membre (président, secrétariat seulement) ----------
-    J(pg, "window.__RPC.member_emergency = () => ({ name: 'Zoé Inventée', phone: '06 00 00 00 08' }); window.__CALLS.length = 0; S.memEm = {}; S.view = { type: 'member', id: 'u-p1' }; render();"); pg.wait_for_timeout(400)
-    check('n° 329 · trésorier : pas de contact d’urgence de l’adulte, rien demandé à la base', calls(pg, 'member_emergency') == [] and 'zoé inventée' not in T(pg))
-    J(pg, "S.mems.forEach(m=>{ if(m.id==='m1') m.fonction='Secrétaire'; }); S.memEm = {}; render();"); pg.wait_for_timeout(500)
-    check('n° 329 · secrétaire : le contact d’urgence du membre, avec « Appeler »', 'zoé inventée' in T(pg) and pg.locator('a[href="tel:0600000008"]').count() == 1)
+    J(pg, "window.__RPC.member_emergency = () => ({ name: 'Zoé Inventée', phone: '06 00 00 00 08' }); window.__CALLS.length = 0; S.memEm = {}; S.view = { type: 'member', id: 'u-p1' }; render();"); pg.wait_for_timeout(500)
+    check('n° 329 · bureau (trésorier) : le contact d’urgence du membre, avec « Appeler »', 'zoé inventée' in T(pg) and pg.locator('a[href="tel:0600000008"]').count() == 1)
     J(pg, "window.__RPC.member_emergency = () => null; S.memEm = {}; render();"); pg.wait_for_timeout(500)
     check('n° 329 · pas encore renseigné : dit où le noter', 'pas encore renseigné' in T(pg))
+    J(pg, "window.__RPC.member_emergency = () => ({ name: 'Zoé Inventée', phone: '06 00 00 00 08' }); window.__CALLS.length = 0; S.mems = S.mems.filter(m=>!['bureau','coach','president'].includes(m.role)); S.memEm = {}; render();"); pg.wait_for_timeout(400)
+    check('n° 329 · simple parent : rien demandé à la base, rien affiché', calls(pg, 'member_emergency') == [] and 'zoé inventée' not in T(pg))
 
     # ---------- n° 333 : « Pour qui ? » ----------
     pg = page()

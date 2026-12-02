@@ -56,9 +56,12 @@ select pg_temp.ok('A · le président lit le contact d''un membre adulte', (memb
 select pg_temp.as_('00000000-0000-0000-0000-0000000014a2');
 select pg_temp.ok('A · le secrétariat le lit aussi', (member_emergency('00000000-0000-0000-0000-00000014c001','00000000-0000-0000-0000-0000000014a1')->>'name') = 'Ana Inventée');
 select pg_temp.as_('00000000-0000-0000-0000-0000000014a5');
-select pg_temp.ok('A · le vice-président ne le lit pas', member_emergency('00000000-0000-0000-0000-00000014c001','00000000-0000-0000-0000-0000000014a1') is null);
+select pg_temp.ok('A · le vice-président (bureau) le lit aussi', (member_emergency('00000000-0000-0000-0000-00000014c001','00000000-0000-0000-0000-0000000014a1')->>'name') = 'Ana Inventée');
 select pg_temp.as_('00000000-0000-0000-0000-0000000014a3');
-select pg_temp.ok('A · un coach ne le lit pas par le compte', member_emergency('00000000-0000-0000-0000-00000014c001','00000000-0000-0000-0000-0000000014a1') is null);
+select pg_temp.ok('A · un coach ne lit pas celui d''un adulte hors de ses équipes', member_emergency('00000000-0000-0000-0000-00000014c001','00000000-0000-0000-0000-0000000014a1') is null);
+reset role; update memberships set team_id = '00000000-0000-0000-0000-00000014e002' where user_id = '00000000-0000-0000-0000-0000000014a6'; set role authenticated;
+select pg_temp.as_('00000000-0000-0000-0000-0000000014a3');
+select pg_temp.ok('A · le coach U11 lit celui d''un adulte de son équipe', (member_emergency('00000000-0000-0000-0000-00000014c001','00000000-0000-0000-0000-0000000014a6')->>'phone') = '06 00 00 00 03');
 select pg_temp.as_('00000000-0000-0000-0000-0000000014a1');
 select pg_temp.ok('A · personne hors du club : rien', member_emergency('00000000-0000-0000-0000-00000014c001','00000000-0000-0000-0000-0000000014a7') is null);
 select set_my_emergency('', '');

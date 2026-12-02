@@ -15964,14 +15964,16 @@ from players p where p.user_id is not null and p.deleted_at is null and (p.emerg
 order by p.user_id, p.created_at desc
 on conflict (user_id) do nothing;
 
--- Lecture par le président et le secrétariat (Gaël, 2 décembre 15 h 11 : secrétaire et secrétaire adjoint), pour un membre actif de leur club
+-- Lecture par tout le bureau (président compris) et par le coach d'une équipe de la personne (Gaël, 2 décembre 20 h 25 : « faisons simple »)
 create or replace function member_emergency(p_club uuid, p_user uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('name', e.name, 'phone', e.phone)
   from user_emergency e
   where e.user_id = p_user and auth.uid() is not null
-    and (is_president(p_club) or exists(select 1 from memberships s where s.club_id = p_club and s.user_id = auth.uid() and s.status = 'active'
-         and s.role = 'bureau' and s.fonction in ('Secrétaire', 'Secrétaire adjoint')))
+    and (is_board(p_club)
+         or exists(select 1 from memberships s where s.club_id = p_club and s.user_id = p_user and s.status = 'active' and coaches_team(s.team_id))
+         or exists(select 1 from players x where x.club_id = p_club and x.user_id = p_user and x.deleted_at is null
+                   and (coaches_team(x.team_id) or exists(select 1 from player_teams pt where pt.player_id = x.id and coaches_team(pt.team_id)))))
     and exists(select 1 from memberships m where m.club_id = p_club and m.user_id = p_user and m.status = 'active')
     and (e.name is not null or e.phone is not null);
 $$;
@@ -16105,7 +16107,7 @@ begin
   if auth.uid() is null then raise exception 'Connexion requise'; end if;
   select * into p from players where id = p_player and deleted_at is null;
   if p.id is null then raise exception 'Fiche introuvable'; end if;
-  if not (is_parent_of(p.id) or p.user_id = auth.uid() or can_manage_player(p.id)) then raise exception 'Tu ne peux pas changer l''équipe principale de cette fiche'; end if;
+  if not (is_parent_of(p.id) or coalesce(p.user_id = auth.uid(), false) or can_manage_player(p.id)) then raise exception 'Tu ne peux pas changer l''équipe principale de cette fiche'; end if;
   if p.team_id = p_team then return; end if;
   if not exists(select 1 from player_teams where player_id = p.id and team_id = p_team) then
     raise exception 'Choisis une des équipes de % (une nouvelle équipe se demande au club)', p.first_name;

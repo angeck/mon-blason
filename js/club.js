@@ -233,7 +233,7 @@ export function memberPage(u) {
   let h = `<div class="card lift"><div class="chips">${ms.map((m) => `<span class="pill blue">${esc(roleLabel(m) + (m.team_id ? ' ' + teamName(m.team_id) : ''))}</span>`).join('')}</div>${ph ? `<a class="btn small ghost" href="tel:${esc(ph.replace(/\s/g, ''))}">${icon('phone', 18)}Appeler · ${esc(ph)}</a>` : '<span class="det">Téléphone non renseigné ou non visible.</span>'}</div>`;
   if (can) { const [f, ...l] = nm.split(' '); h += `<form id="memberf" data-id="${u}" class="card"><div class="kick">Modifier la fiche</div><div class="grid2">${field('mf1', 'Prénom', `<input id="mf1" name="first_name" value="${esc(f || '')}" required>`)}${field('mf2', 'Nom', `<input id="mf2" name="last_name" value="${esc(l.join(' '))}">`)}</div>${field('mf3', 'Téléphone', `<input id="mf3" name="phone" type="tel" value="${esc(ph || '')}">`)}<button class="btn main" type="submit">Enregistrer</button><p class="note">La modification est notée dans le journal du club (qui, quoi, quand).</p></form>`; }
   else if (isBoard()) h += '<p class="note">Cette personne est de ton niveau ou au-dessus dans le club : seul un rang supérieur peut modifier sa fiche.</p>';
-  if (hooks.memberExtra) h += hooks.memberExtra(u); // bêta 1.14.0 · n° 329 : contact d'urgence (président, secrétariat)
+  if (hooks.memberExtra) h += hooks.memberExtra(u); // bêta 1.14.0 · n° 329 : contact d'urgence (bureau, coach de ses équipes)
   return h;
 }
 

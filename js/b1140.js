@@ -1,10 +1,10 @@
 // mypocketclub · bêta 1.14.0 (Gaël, 2 décembre 2026, 20 h 04 : « Ok pour 333, 329 et 332 », sans maquette)
 //   N° 332 : un champ de recherche en haut de chaque liste de joueurs (prénom ou nom, sans accents ni majuscules).
 //   N° 329 : un contact d'urgence dans le compte de chaque adulte ; le même que sur sa fiche de joueur s'il en a une ;
-//            lu par le président et le secrétariat (fiche du membre).
+//            lu par tout le bureau et par le coach d'une équipe de la personne (Gaël, 20 h 25).
 //   N° 333 : « Demander un autre rôle » commence par « Pour qui ? » (Moi / chaque enfant relié / Nouvel enfant) ;
 //            l'équipe demandée pour un enfant déjà relié s'ajoute à sa fiche ; le parent choisit l'équipe principale.
-import { S, sb, esc, run, toast, render, refresh, hooks, ACTIONS, FORMS, norm, myMem, myKids, isPresident, team, teamName, teamsOfPlayer, isParentOf, canManagePlayer, plural } from './core.js';
+import { S, sb, esc, run, toast, render, refresh, hooks, ACTIONS, FORMS, norm, isBoard, coachTeams, myKids, isPresident, team, teamName, teamsOfPlayer, isParentOf, canManagePlayer, plural } from './core.js';
 import { icon, field } from './ui.js';
 
 // ---------- n° 332 · recherche dans les listes de joueurs ----------
@@ -20,8 +20,7 @@ export const plMatch = (k, nom) => {
 export const plNone = (k) => `<p class="empty">Aucun joueur ne correspond à « ${esc(S['plq_' + k] || '')} ».</p>`;
 
 // ---------- n° 329 · contact d'urgence de l'adulte ----------
-const SECR = ['Secrétaire', 'Secrétaire adjoint'];
-const readsAdultEm = () => isPresident() || myMem().some((m) => m.status === 'active' && m.role === 'bureau' && SECR.includes(m.fonction));
+const readsAdultEm = () => isBoard() || coachTeams().length > 0; // la base ne répond que pour les membres de ses équipes
 export async function loadMyEm() {
   try { const r = await sb.from('user_emergency').select('name, phone').maybeSingle(); S.myEm = r && !r.error && r.data && typeof r.data === 'object' ? r.data : {}; }
   catch { S.myEm = {}; }
@@ -30,7 +29,7 @@ hooks.accountEmergency = () => {
   const e = S.myEm; if (e === undefined) { loadMyEm().then(() => { if (S.view?.type === 'account') render(true); }); }
   const em = String(e?.name || '').split(' '), empty = !e?.phone;
   return `<div class="sec" id="myem"><h2>Mon contact d'urgence</h2>${empty ? '<span class="pill wait">À compléter</span>' : ''}</div><form id="myemf" class="card">
-  <p class="note" style="margin:0">Facultatif. La personne à prévenir si tu te blesses au club. Vue par le président et le secrétariat de tes clubs, et par ton coach si tu joues. Jamais d'information médicale.</p>
+  <p class="note" style="margin:0">Facultatif. La personne à prévenir si tu te blesses au club. Vue par le bureau de tes clubs et par le coach de tes équipes. Jamais d'information médicale.</p>
   <div class="grid2">${field('mye1', 'Prénom', `<input id="mye1" name="em_first" value="${esc(em[0] || '')}" maxlength="40" autocomplete="off">`)}${field('mye2', 'Nom', `<input id="mye2" name="em_last" value="${esc(em.slice(1).join(' '))}" maxlength="40" autocomplete="off">`)}</div>
   ${field('mye3', "Téléphone d'urgence", `<input id="mye3" name="em_phone" type="tel" value="${esc(e?.phone || '')}" maxlength="30">`)}
   <button class="btn main" type="submit">Enregistrer mon contact d'urgence</button></form>`;
