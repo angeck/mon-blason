@@ -338,6 +338,7 @@ export async function loadClub() {
   S.pparents = pp.data || []; S.padmin = pa.data || []; S.att = at.data || []; S.pteams = pt.data || [];
   { const pn = await inList(sb.from('player_numbers').select('*'), 'player_id', pids); S.pnums = pn.error ? [] : pn.data || []; } // bêta 1.10.0 : numéros de maillot
   if (hooks.playerCacheReset) hooks.playerCacheReset();
+  if (hooks.vitInReset) hooks.vitInReset(); // bêta 1.12.0 : la vitrine (classements, calendrier) est relue à chaque actualisation
   // 4.4.0 : une ligne de licence sans montant (nofee) pour chaque fiche dont la cotisation n'est pas lisible
   const seen = new Set(S.padmin.map((a) => a.player_id));
   S.licRows.forEach((r) => { if (!seen.has(r.player_id)) S.padmin.push({ player_id: r.player_id, licence_state: r.licence_state, licence_number: r.licence_number, health_doc: r.health_doc, fee_ok: r.fee_ok, nofee: true }); });

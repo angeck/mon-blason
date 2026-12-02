@@ -300,8 +300,12 @@ const RPC = {
       slots: [{ team: T9, day: 3, start: '17:30', min: 90, gym: 'Gymnase Inventé' }, { team: T11, day: 2, start: '18:00', min: 90, gym: 'Gymnase Inventé' }, { team: 't-u15', day: 4, start: '18:00', min: 90, gym: 'Salle Fictive' }],
       counts: { teams: ts.length, players: D.players.filter((p) => p.club_id === a.p_club && !p.deleted_at).length, gyms: 2 },
       gyms: [{ name: 'Gymnase Inventé', address: '1 rue Imaginaire, Exempleville' }, { name: 'Salle Fictive', address: '2 avenue Modèle, Exempleville' }],
-      matches: ms.filter((m) => m.home).slice(0, 6), team_matches: ms, results: [] };
+      matches: ms.filter((m) => m.home).slice(0, 6), team_matches: ms, results: [], standings: clone(window.__STAND || {}) }; // bêta 1.12.0
   },
+  // bêta 1.12.0 : espace admin › Classements (window.__ADST remplace la liste)
+  standings_admin_list: () => window.__ADST || D.teams.filter((t) => t.state === 'Visible' && !t.deleted_at).map((t) => { const c = D.clubs.find((x) => x.id === t.club_id) || {};
+    return { team_id: t.id, club_id: t.club_id, club: c.name, city: c.city, sport: c.sport, team: t.name, category: t.category, gender: t.gender, season: t.season, st: null }; }),
+  standings_save: (a) => { window.__SAVED = (window.__SAVED || []).concat([a]); return { ok: true }; },
   team_cards: (a) => (window.__TCARDS || {})[a.p_team] || [], player_season_stats: (a) => (window.__PSTATS || {})[a.p_player] || { season: '2026-2027', train: { n: 0, ok: 0, late: 0 }, match: { n: 0, ok: 0, late: 0 } },
   export_my_data: () => ({ profil: D.profiles[0] }), validate_membership: ({ mid }) => { D.memberships.find((m) => m.id === mid).status = 'active'; return null; },
 };
@@ -327,6 +331,8 @@ export function createClient() {
     channel: () => { const c = { on: () => c, subscribe: () => c }; return c; }, removeChannel: () => {},
     functions: { invoke: async (n, o) => { window.__CALLS.push(['functions', n, o?.body]);
       // 5.10.0 · n° 161 : fausse IA (window.__AIRESP remplace la réponse)
+      // bêta 1.12.0 : fausse lecture d'une capture (window.__LECTURES : une réponse par capture, dans l'ordre)
+      if (n === 'lire-classement') { const l = window.__LECTURES || []; return { data: clone(l.length ? l.shift() : { ok: false, message: 'Pas de classement ni de score lisible sur cette capture.' }), error: null }; }
       if (n === 'generer-exercice') return { data: clone(window.__AIRESP || { ok: true, left_today: 19, steps: { v: 1, sport: o?.body?.sport, items: [{ id: 'a1', k: 'a', n: '1' }, { id: 'a2', k: 'a', n: '2' }, { id: 'b', k: 'b', n: '' }], frames: [{ c: 'Le 1 a le ballon.', p: { a1: [180, 260], a2: [300, 190], b: [192, 252] } }, { c: 'Passe au 2.', p: { b: [292, 184] } }, { c: 'Le 1 coupe, double pas.', p: { a1: [170, 70], b: [176, 62] } }] } }), error: null };
       // n° 124 : window.__MAILFAIL = { status, erreur, code } imite un refus de la fonction (compte non validé, limite, Resend)
       const f = window.__MAILFAIL; if (f && o?.body?.convocation && (!f.to || f.to === o.body.convocation.to?.email)) return { data: null, error: { message: 'Edge Function returned a non-2xx status code', context: new Response(JSON.stringify({ erreur: f.erreur, code: f.code }), { status: f.status || 502 }) } };

@@ -30,7 +30,7 @@ with sync_playwright() as p:
     check('gestionnaire : la liste montre les membres (ex. Céline Présidente)', 'céline' in g)
     t = page('Trésorier')
     check('trésorier : pas de liste des membres (réservée au président, au gestionnaire et au secrétariat)', 'céline' not in t)
-    pgv = ctx.new_page(); pgv.goto('http://127.0.0.1:8772/version.json'); check('version.json = bêta 1.11.1', 'bêta 1.11.1' in pgv.inner_text('body')); pgv.close()
+    pgv = ctx.new_page(); pgv.goto('http://127.0.0.1:8772/version.json'); check('version.json = bêta 1.11.1 ou plus récente', 'bêta 1.1' in pgv.inner_text('body')); pgv.close()
     b.close()
 srv.shutdown()
 errs = [e for e in errors if 'favicon' not in e and 'Failed to load resource' not in e]

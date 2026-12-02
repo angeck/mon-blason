@@ -49,6 +49,7 @@ const vitData = () => {
   }
   return S.vitIn;
 };
+hooks.vitData = vitData; // bêta 1.12.0 : l'Accueil lit les classements dans les mêmes données
 hooks.vitInReset = () => { S.vitInAt = 1; }; // après un changement de la vitrine : relue au prochain affichage
 const waitCard = '<div class="card"><p class="empty">Chargement…</p></div>';
 const vitBase = () => (S.vitLink ? new URL('./' + S.vitLink, location.href.split('#')[0].replace(/[^/]*$/, '')).href : '');
@@ -75,7 +76,7 @@ hooks.teamView = (tid) => {
     h += `<div class="sec"><h2>Prochain rendez-vous</h2><button data-act="tab" data-i="1">Tout l’agenda</button></div>${nx && hooks.evCard ? hooks.evCard(nx, { answer: true }) : '<p class="empty">Aucun rendez-vous prévu.</p>'}`;
     if (hooks.teamSeasonStats) h += hooks.teamSeasonStats(tid);
   }
-  h += t && d ? `<div class="vitin">${R.teamBlocks({ ...d, standings: hooks.standings ? hooks.standings() : {} }, t)}</div>` : '<p class="empty">Cette équipe n’est pas sur la vitrine de la saison.</p>';
+  h += t && d ? `<div class="vitin">${R.teamBlocks(d, t)}</div>` : '<p class="empty">Cette équipe n’est pas sur la vitrine de la saison.</p>';
   const base = vitBase();
   return h + (base && t ? vitBtn(base + '#e=' + tid, 'Voir la page publique de l’équipe') : '');
 };
@@ -90,7 +91,7 @@ hooks.clubView = (priv) => {
   h += priv || '';
   if (d === undefined) return h + waitCard;
   if (!d) return h + '<p class="empty">La vitrine du club ne se charge pas pour l’instant.</p>';
-  h += `<div class="vitin">${R.blocks({ ...d, standings: hooks.standings ? hooks.standings() : {} })}</div>`;
+  h += `<div class="vitin">${R.blocks(d)}</div>`;
   const base = vitBase();
   return h + (d.enabled && base ? vitBtn(base, 'Voir la page publique du club') : '');
 };

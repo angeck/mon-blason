@@ -1142,3 +1142,6 @@ html.ouv:has(.ouvert.web),html.ouv:has(.ouvert.web) body{background:var(--pc-fon
 .hres{gap:12px}
 .hrk{flex:none;width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-family:var(--pc-titre);font-weight:800;font-size:16px}
 .res-k-v{background:var(--pc-oui-fond);color:var(--pc-oui-texte)}.res-k-d{background:var(--pc-non-fond,#FDE2E1);color:var(--pc-non-texte)}.res-k-n{background:var(--pc-trait);color:var(--pc-texte-doux)}
+/* bêta 1.12.0 : page admin « Classements » (captures lues par l'IA) */
+.capc.done{opacity:.7}
+.capc .stand td,.capc .stand th{padding-top:6px;padding-bottom:6px}

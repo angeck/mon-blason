@@ -94,7 +94,7 @@ function space(asView) {
 
 // ---------- Vestiaire (ex-Cockpit, bêta 1.3.0) ----------
 const todoRows = (ov) => { const n = (k) => +ov[k] || 0; return [['Présidents à valider', n('to_validate'), 'admgo', 'clubs:aval'], ['Signalements transmis', n('reports'), 'admtab', 'todo'], ['Doublons d’exercices publics', n('duplicates'), 'admtab', 'todo'],
-  ['Demandes de test', testCount(), 'admtests', ''], ['Demandes de clubs', n('club_requests'), 'creqs', ''], ['Demandes de schéma', n('schemas'), 'cschemas', '']]; };
+  ['Demandes de test', testCount(), 'admtests', ''], ['Demandes de clubs', n('club_requests'), 'creqs', ''], ['Demandes de schéma', n('schemas'), 'cschemas', ''], ['Classements (scores des équipes)', hooks.standTodo ? hooks.standTodo() : 0, 'admclass', '']]; }; // bêta 1.12.0 : chantier claude/70
 function todoCard(ov) {
   const rows = todoRows(ov), total = rows.reduce((s, r) => s + r[1], 0);
   return `<section class="card yellow" style="transform:none"><div style="display:flex;justify-content:space-between;align-items:center"><h3>À traiter</h3><span class="pill" style="background:var(--pc-encre);color:#fff">${total}</span></div>

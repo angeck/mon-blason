@@ -134,23 +134,31 @@ export function makeRender(V, opts = {}) {
   }
 
 
-  // ---------- maquette 1.12.0 (Gaël, 2 décembre, 0 h 24 ; chantier claude/70) : classement de la poule, venu de la fédération ----------
+  // ---------- bêta 1.12.0 (Gaël, 2 décembre ; chantier claude/70) : classement de la poule, venu de la fédération (pas de lien vers le site : on reste dans mypocketclub) ----------
   // d.standings[id équipe] = { comp, poule, source, url, at, sport, rows: [{ r, team, pts, j, g, p, bp, bc, sp, sc, me }], results: [{ at, home, away, sh, sa, sets, me }] }
   const ord = (n) => (n === 1 ? '1er' : n + 'e');
   const stOf = (d, t) => (d.standings || {})[t.id] || null;
   const rankTxt = (st) => { const me = arr(st?.rows).find((x) => x.me); return me ? `${ord(me.r)} sur ${arr(st.rows).length}` : ''; };
   const upd = (st) => { const x = new Date(st.at); return `Mis à jour le ${x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })} · source ${esc(st.source)}`; };
   function standBlock(d, t) {
-    const st = stOf(d, t); if (!st) return '';
-    const volley = st.sport === 'volley', rows = arr(st.rows);
-    const head = `<tr><th>#</th><th class="tn">Équipe</th><th>Pts</th><th>J</th><th>G</th><th>P</th>${volley ? '<th class="wide">Sets</th>' : '<th class="wide">Diff.</th>'}</tr>`;
-    const line = (x) => `<tr class="${x.me ? 'me' : ''}"><td>${x.r}</td><td class="tn">${esc(x.team)}</td><td><b>${x.pts}</b></td><td>${x.j}</td><td>${x.g}</td><td>${x.p}</td><td class="wide">${volley ? `${x.sp}-${x.sc}` : (x.bp - x.bc > 0 ? '+' : '') + (x.bp - x.bc)}</td></tr>`;
-    return `<h2 class="h2">Classement</h2><div class="carte stand"><div class="sthd"><b>${esc(st.comp)}</b><span>${esc(st.poule)}</span></div><table>${head}${rows.map(line).join('')}</table>
-      <div class="stft"><span>${upd(st)}</span>${st.url ? `<a href="${esc(st.url)}" target="_blank" rel="noopener">Classement officiel ${ic('right', 16)}</a>` : ''}</div></div>`;
+    const st = stOf(d, t); if (!st || !arr(st.rows).length) return '';
+    const volley = st.sport === 'volley', rows = arr(st.rows), full = rows.every((x) => x.j != null && x.g != null && x.p != null), diff = rows.every((x) => x.bp != null && x.bc != null);
+    // colonnes selon ce que donne la fédération (une capture résumée n'a que les points)
+    const head = `<tr><th>#</th><th class="tn">Équipe</th><th>Pts</th>${full ? '<th>J</th><th>G</th><th>P</th>' : ''}${volley && full ? '<th class="wide">Sets</th>' : !volley && diff ? '<th class="wide">Diff.</th>' : ''}</tr>`;
+    const line = (x) => `<tr class="${x.me ? 'me' : ''}"><td>${x.r}</td><td class="tn">${esc(x.team)}</td><td><b>${x.pts}</b></td>${full ? `<td>${x.j}</td><td>${x.g}</td><td>${x.p}</td>` : ''}${volley && full ? `<td class="wide">${x.sp ?? 0}-${x.sc ?? 0}</td>` : !volley && diff ? `<td class="wide">${(x.bp - x.bc > 0 ? '+' : '') + (x.bp - x.bc)}</td>` : ''}</tr>`;
+    const title = [st.comp, st.poule].filter(Boolean);
+    return `<h2 class="h2">Classement</h2><div class="carte stand">${title.length ? `<div class="sthd"><b>${esc(title[0])}</b>${title[1] ? `<span>${esc(title[1])}</span>` : ''}</div>` : ''}<table>${head}${rows.map(line).join('')}</table>
+      <div class="stft"><span>${st.at ? upd(st) : 'Source ' + esc(st.source)}</span></div></div>`;
+  }
+  function officialResults(d, t) {
+    const st = stOf(d, t); if (!st || !arr(st.results).length) return '';
+    const r = arr(st.results).filter((x) => x.me).slice(0, 5); if (!r.length) return '';
+    return `<h2 class="h2">Derniers résultats</h2><div class="carte rows">${r.map((x) => { const us = x.me === 'home' ? x.sh : x.sa, them = x.me === 'home' ? x.sa : x.sh, k = us > them ? 'v' : us < them ? 'd' : 'n';
+      return `<div class="r"><div class="a">${esc(when(x.at).split(' · ')[0])}</div><div class="b">${esc(x.home)} <b>${x.sh} – ${x.sa}</b> ${esc(x.away)}${x.sets ? `<br><small class="doux">${esc(x.sets)}</small>` : ''}</div><span class="pill ${k === 'v' ? 'ok' : 'ko'}">${k === 'v' ? 'Victoire' : k === 'd' ? 'Défaite' : 'Nul'}</span></div>`; }).join('')}</div>`;
   }
   function clubOfficial(d) {
     if (!d.standings) return '';
-    const all = arr(d.teams).flatMap((t) => arr(stOf(d, t)?.results).slice(0, 2).map((x) => ({ ...x, tn: t.name }))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
+    const all = arr(d.teams).flatMap((t) => arr(stOf(d, t)?.results).filter((x) => x.me).slice(0, 2).map((x) => ({ ...x, tn: t.name }))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
     if (!all.length) return '';
     return `<h2 class="h2">Derniers résultats</h2><div class="carte rows">${all.map((x) => { const us = x.me === 'home' ? x.sh : x.sa, them = x.me === 'home' ? x.sa : x.sh, k = us > them ? 'v' : us < them ? 'd' : 'n', opp = x.me === 'home' ? x.away : x.home;
       return `<div class="r"><div class="a">${esc(when(x.at).split(' · ')[0])}</div><div class="b"><b>${esc(x.tn)}</b> · ${us} – ${them} ${x.me === 'home' ? 'contre' : 'chez'} ${esc(opp)}</div><span class="pill ${k === 'v' ? 'ok' : 'ko'}">${k === 'v' ? 'Victoire' : k === 'd' ? 'Défaite' : 'Nul'}</span></div>`; }).join('')}</div>`;
