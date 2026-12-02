@@ -163,12 +163,6 @@ export function makeRender(V, opts = {}) {
     return `<h2 class="h2">Derniers résultats</h2><div class="carte rows">${all.map((x) => { const us = x.me === 'home' ? x.sh : x.sa, them = x.me === 'home' ? x.sa : x.sh, k = us > them ? 'v' : us < them ? 'd' : 'n', opp = x.me === 'home' ? x.away : x.home;
       return `<div class="r"><div class="a">${esc(when(x.at).split(' · ')[0])}</div><div class="b"><b>${esc(x.tn)}</b> · ${us} – ${them} ${x.me === 'home' ? 'contre' : 'chez'} ${esc(opp)}</div><span class="pill ${k === 'v' ? 'ok' : 'ko'}">${k === 'v' ? 'Victoire' : k === 'd' ? 'Défaite' : 'Nul'}</span></div>`; }).join('')}</div>`;
   }
-  function officialResults(d, t) {
-    const st = stOf(d, t); if (!st || !arr(st.results).length) return '';
-    const r = arr(st.results).slice(0, 5);
-    return `<h2 class="h2">Derniers résultats</h2><div class="carte rows">${r.map((x) => { const us = x.me === 'home' ? x.sh : x.sa, them = x.me === 'home' ? x.sa : x.sh, k = us > them ? 'v' : us < them ? 'd' : 'n';
-      return `<div class="r"><div class="a">${esc(when(x.at).split(' · ')[0])}</div><div class="b">${esc(x.home)} <b>${x.sh} – ${x.sa}</b> ${esc(x.away)}${x.sets ? `<br><small class="doux">${esc(x.sets)}</small>` : ''}</div><span class="pill ${k === 'v' ? 'ok' : 'ko'}">${k === 'v' ? 'Victoire' : k === 'd' ? 'Défaite' : 'Nul'}</span></div>`; }).join('')}</div>`;
-  }
 
   const teamMatches = (d, t) => arr(d.team_matches || d.matches).filter((m) => arr(m.team_ids).includes(t.id) || String(m.teams || '').split(' · ').includes(t.name));
   function teamBlocks(d, t) {

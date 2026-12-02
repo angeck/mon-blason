@@ -18,7 +18,7 @@ const ago=(h)=>new Date(Date.now()-h*3600e3).toISOString();
 window.__STAND={
  't-u11':{comp:'Départementale Mixte U11 · Division 2',poule:'Poule B',source:'FFBB',sport:'basket',at:ago(10),
   rows:[{r:1,team:'ÉTOILE DU PLATEAU',pts:10,j:5,g:5,p:0,bp:210,bc:120},{r:2,team:'BC TESTVILLE - 1',pts:9,j:5,g:4,p:1,bp:198,bc:150,me:true},{r:3,team:'RIVES DE L’ORGE BC',pts:7,j:5,g:2,p:3,bp:160,bc:171},{r:4,team:'US LES TILLEULS',pts:5,j:5,g:0,p:5,bp:120,bc:247}],
-  results:[{at:ago(30),home:'BC TESTVILLE - 1',away:'RIVES DE L’ORGE BC',sh:42,sa:31,me:'home',added_at:ago(10)},{at:ago(200),home:'ÉTOILE DU PLATEAU',away:'BC TESTVILLE - 1',sh:38,sa:35,me:'away',added_at:ago(190)}]},
+  results:[{at:ago(30),home:'BC TESTVILLE - 1',away:'RIVES DE L’ORGE BC',sh:42,sa:31,me:'home',added_at:ago(10)},{at:ago(200),home:'ÉTOILE DU PLATEAU',away:'BC TESTVILLE - 1',sh:38,sa:35,me:'away',added_at:ago(190)},{at:ago(40),home:'US LES TILLEULS',away:'ÉTOILE DU PLATEAU',sh:20,sa:61,added_at:ago(10)}]},
  't-u15':{comp:'Départementale Masculine U15 · Division 3',poule:'',source:'FFBB',sport:'basket',at:ago(5),
   rows:[{r:1,team:'AS BOIS-JOLI',pts:9},{r:2,team:'VAL VERT BASKET',pts:8},{r:3,team:'BC TESTVILLE',pts:7,me:true},{r:4,team:'ÉTOILE DU PLATEAU',pts:6}],
   results:[{at:ago(20),home:'VAL VERT BASKET',away:'BC TESTVILLE',sh:55,sa:48,me:'away',added_at:ago(5)}]}};"""
@@ -62,6 +62,7 @@ with sync_playwright() as p:
     check('B · la source et la date sont écrites', 'source ffbb' in t and 'mis à jour le' in t)
     check('B · « 2e sur 4 de sa poule » sous le nom de l’équipe', '2e sur 4 de sa poule' in t)
     check('B · derniers résultats de l’équipe (victoire, défaite)', 'victoire' in t and 'défaite' in t)
+    check('B · pas de match entre deux autres équipes de la poule (retour de Gaël, 2 décembre)', 'us les tilleuls' not in t.split('derniers résultats')[-1] and '20 – 61' not in t)
     # ---------- C. onglet Club ----------
     tab(pg, 4); t = T(pg)
     check('C · onglet Club : place de chaque équipe sur sa carte', '2e sur 4' in t and '3e sur 4' in t)
