@@ -201,7 +201,7 @@ export function rightsNote() {
 // bêta 1.1.0 · n° 244 : le bandeau (presBand), le dépliant « Bureau » et le dépliant « Équipes » de la Vue d'ensemble sont remplacés
 // par la Vue d'ensemble « pro » et les onglets Bureau et Équipes (js/b110.js). Les filtres d'équipes (n° 261) y sont repris.
 // bêta 1.1.0 · n° 244 : six onglets ; « Fonctions du bureau » (ancien onglet « qui ») est dans Bureau
-const PTABS = [['ensemble', 'Vue d’ensemble'], ['demandes', 'Demandes'], ['bureau', 'Bureau'], ['equipes', 'Équipes'], ['reglages', 'Réglages'], ['vitrine', 'Vitrine'], ['journal', 'Journal']]; // bêta 1.9.0 · n° 311 : onglet Vitrine
+const PTABS = [['ensemble', 'Vue d’ensemble'], ['demandes', 'Demandes'], ['bureau', 'Bureau'], ['equipes', 'Équipes'], ['effectif', 'Effectif'], ['reglages', 'Réglages'], ['vitrine', 'Vitrine'], ['journal', 'Journal']]; // bêta 1.9.0 · n° 311 : onglet Vitrine ; bêta 1.15.1 · n° 337 : onglet Effectif (plus un sous-onglet d'Équipes)
 const ptabNow = () => (S.ptab === 'qui' ? 'bureau' : S.ptab || 'ensemble');
 // N° 116 : les onglets du président au bas du bloc bleu de l'en-tête, juste sous les casquettes
 export function presidentTabs() {
@@ -217,6 +217,7 @@ export function presidentSpace310() {
   if (t === 'ensemble') h += hooks.presVue(presidentOverview());
   else if (t === 'bureau') h += hooks.presBureau(quiView()) + (hooks.membersBlock ? hooks.membersBlock() : ''); // bêta 1.11.0 : la liste des membres du club, ici et plus dans l'onglet Club
   else if (t === 'equipes') h += hooks.presEquipes(teamToolsBlock(true));
+  else if (t === 'effectif') h += hooks.presEffectif(); // bêta 1.15.1 · n° 337
   else if (t === 'demandes') { h += hooks.attestReqBlock ? hooks.attestReqBlock() : ''; const vb = hooks.vitReqBlock ? hooks.vitReqBlock() : ''; h += vb; /* bêta 1.9.7 · n° 318 */ const vp = toValidate(); h += vp.length ? `<div class="card lift">${pendRows(vp)}</div><p class="note">Toi seul valides les demandes des membres du bureau. Le secrétariat et les coachs valident aussi les autres.</p>` : vb ? '' : '<p class="empty">Aucune demande à valider.</p>'; }
   else if (t === 'reglages') h += reglagesView();
   else if (t === 'vitrine') h += hooks.vitrineSpace ? hooks.vitrineSpace('president') : ''; // bêta 1.9.0 · n° 311

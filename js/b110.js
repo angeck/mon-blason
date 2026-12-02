@@ -266,8 +266,8 @@ hooks.presEquipes = (tools = '', add = '') => {
   const all = live(), flt = TFLT[S.tflt], l = S.tflt === 'arch' ? arch : flt ? all.filter(flt[1]) : all, pres = Object.fromEntries(presenceByTeam().map((x) => [x.t.id, x]));
   const chip = (v, lab, n) => `<button class="chip" data-act="tflt" data-v="${v}" aria-pressed="${(S.tflt || '') === v}">${esc(lab)} · ${n}</button>`;
   const head = `<div class="chips">${chip('', 'Toutes', all.length)}${chip('nocoach', 'Sans coach', all.filter(TFLT.nocoach[1]).length)}${chip('ghost', 'Mode fantôme', all.filter(TFLT.ghost[1]).length)}${arch.length ? chip('arch', 'Archivées', arch.length) : ''}</div>`;
-  const joueurs = S.eqview === 'joueurs', top = `<div class="eqtop"><div class="chips" style="margin:0"><button class="chip" data-act="eqview" data-v="" aria-pressed="${!joueurs}">Équipes</button><button class="chip" data-act="eqview" data-v="joueurs" aria-pressed="${joueurs}">Joueurs · effectif du club</button></div>${tools ? `<button class="btn small main" data-act="tcreateopen">${icon('plus', 18)}Créer une équipe</button>` : ''}</div>`;
-  if (joueurs) return `<div class="dash" data-pro="1">${top}${(hooks.clubPlayers ? hooks.clubPlayers() : '') || '<p class="empty">Pas de liste des joueurs pour ta fonction.</p>'}</div>`;
+  // bêta 1.15.1 · n° 337 : l'effectif du club est un onglet à part (Président › Effectif) ; plus de bouton « Équipes / Joueurs »
+  const top = tools ? `<div class="eqtop"><button class="btn small main" data-act="tcreateopen">${icon('plus', 18)}Créer une équipe</button></div>` : '';
   const stat = (t) => (t.state === 'Fantôme' ? tag('Mode fantôme', '') : !coachIdsOf(t.id).length ? tag('Sans coach', 'wait') : tag('Active', 'ok'));
   const fee = (t) => { const r = ownPlayers().filter((p) => p.team_id === t.id).map((p) => S.padmin.find((a) => a.player_id === p.id)).filter((a) => a && !a.nofee && a.fee_amount != null); return r.length ? pct(r.filter((a) => (+a.fee_paid || 0) >= +a.fee_amount).length, r.length) + ' %' : '—'; };
   const lic = (t) => { const r = ownPlayers().filter((p) => p.team_id === t.id); return r.filter((p) => S.padmin.find((a) => a.player_id === p.id)?.licence_state === 'Licencié').length + ' / ' + r.length; };
@@ -280,6 +280,9 @@ hooks.presEquipes = (tools = '', add = '') => {
   const stats = canAllStats() ? `<button class="btn small" data-act="cstats" style="align-self:flex-start">${icon('team', 18)}Statistiques des équipes</button>` : ''; // n° 286
   return `<div class="dash" data-pro="1">${top}<div class="eqhead"><div class="det">${plural(all.length, 'équipe')} · ${plural(ownPlayers().length, 'joueur')} · ${plural(new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active').map((m) => m.user_id)).size, 'coach', 'coachs')}</div>${head}${stats}</div>${body}<div class="dsec" id="eqtools"><div class="kick">Créer, importer, doublons</div>${tools}${add}</div></div>`;
 };
+
+// bêta 1.15.1 · n° 337 : Président › Effectif (l'effectif du club, même liste que le secrétariat)
+hooks.presEffectif = () => `<div class="dash" data-pro="1">${(hooks.clubPlayers ? hooks.clubPlayers() : '') || '<p class="empty">Pas de liste des joueurs pour ta fonction.</p>'}</div>`;
 
 // Réglages › Club : fiche du club (fédération, numéro d'affiliation) ; président et vice-président (vérifié par la base)
 hooks.clubIdForm = () => {

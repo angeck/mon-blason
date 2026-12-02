@@ -86,9 +86,9 @@ with sync_playwright() as p:
     check('n° 331 · filtre « Archivées » quand une équipe est archivée', pg2.locator('[data-act=tflt][data-v=arch]').count() == 1)
     pg2.locator('[data-act=tflt][data-v=arch]').first.click(); pg2.wait_for_timeout(400)
     check('n° 331 · « Archivées » montre les équipes archivées', 'u15 2025' in T(pg2))
-    pg2.locator('[data-act=eqview][data-v=joueurs]').first.click(); pg2.wait_for_timeout(400)
+    J(pg2, "ACTIONS.ptab(null, { v: 'effectif' });"); pg2.wait_for_timeout(400)  # bêta 1.15.1 · n° 337 : onglet Effectif
     t = T(pg2)
-    check('n° 330 · « Joueurs · effectif du club » : la liste des joueurs du club', 'lily' in t and 'tom' in t)
+    check('n° 330 · onglet « Effectif » : la liste des joueurs du club', 'lily' in t and 'tom' in t)
     J(pg2, "ACTIONS.tsopen(null, { id: 't-u11' });"); pg2.wait_for_timeout(500)
     tabs = [x.strip() for x in pg2.locator('.ttabs button').all_inner_texts()]
     check('n° 331 · le président ouvre la page de l’équipe : Planifier, Effectif, Stats, Réglages', tabs == ['Planifier', 'Effectif', 'Stats', 'Réglages'])
