@@ -66,6 +66,7 @@ function espaceView() {
   else if (isCoachCasq(c.k)) { title = 'Mes équipes'; tabs = teamTabs('', ''); body += coachHub(c.teams); } // bêta 1.4.0 · n° 273 : les onglets du rôle (dont le carnet) sans choisir d'équipe
   else if ((c.k === 'moi' || c.k === 'enfants') && hooks.famSpace) { const o = hooks.famSpace(c.k); title = o.title; body += o.body; } // bêta 1.11.0 : Mon profil, Mes enfants
   else if (c.k === 'president') { title = 'Président'; tabs = presidentTabs(); body += presidentSpace310(); } // n° 114 : cinq onglets
+  else if (c.k === 'f:Vice-président' && !isPresident()) { title = esc(c.label); tabs = presidentTabs(); body += presidentSpace310(); } // bêta 1.16.0 : les onglets du président (sans Vitrine)
   else { const f = c.k.slice(2), o = hooks.fnSpace ? hooks.fnSpace(f, true) : null; if (o) { tabs = o.tabs; body += o.body; } else body += fonctionSpace(f); } // 4.4.0 (n° 114) : bandeau + onglets (js/v44.js)
   body += defaultAsk(); // n° 116 : une ligne discrète en bas de page
   return { head: header({ back: true, space: true, title, under, casq: casqTabs(), tabs }), body };

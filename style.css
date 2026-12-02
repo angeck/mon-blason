@@ -1150,3 +1150,4 @@ html.ouv:has(.ouvert.web),html.ouv:has(.ouvert.web) body{background:var(--pc-fon
 .capc .stand td,.capc .stand th{padding-top:6px;padding-bottom:6px}
 /* bêta 1.12.1 · n° 330 et 331 : haut de Président › Équipes */
 .eqtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ev[data-act=clubmatch]{cursor:pointer} /* bêta 1.16.0 : un match du club ouvre la page de son équipe */

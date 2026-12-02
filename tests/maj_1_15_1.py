@@ -56,7 +56,7 @@ with sync_playwright() as p:
     check('Technique › Équipes : plus de bloc « Effectif du club » ni « Ajouter des joueurs »', not r['eq'] and not r['eqAdd'])
     check('Technique › Effectif : l’effectif du club et « Ajouter des joueurs »', r['ef'] and r['efAdd'])
 
-    pg.goto('http://127.0.0.1:8778/version.json'); check('version.json = bêta 1.15.1', 'bêta 1.15.1' in pg.inner_text('body'))
+    pg.goto('http://127.0.0.1:8778/version.json'); check('version.json = bêta 1.15.1 ou plus récente', re.search(r'bêta 1\.(15\.[1-9]|1[6-9]|[2-9]\d)', pg.inner_text('body')))
     b.close()
 
 errs = [e for e in errors if 'favicon' not in e]

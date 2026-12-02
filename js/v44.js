@@ -61,15 +61,20 @@ function setsFor(f, mine) {
 }
 
 // ---------- en-tête : onglets ; corps : bandeau sur le premier onglet de chaque présentation ----------
+const GEST = 'Gestionnaire de l\'appli';
+const GEST_TABS = [['ap_technique', 'Aperçu', 'technique'], ['equipes', 'Équipes', 'technique'], ['effectif', 'Effectif', 'technique'], ['exos', 'Exercices', 'technique'], ['ententes', 'Ententes', 'technique'],
+  ['events', 'Événements', 'evenements'], ['annonces', 'Annonces', 'communication'], ['vitrinep', 'Vitrine', 'vitrine'], ['membres', 'Membres', '']];
 function fnSpace(f, mine) {
-  if (f === 'Vice-président') return null; // comme le président : toutes les rubriques, présentation d'avant
-  const sets = setsFor(f, mine);
+  if (f === 'Vice-président') return null; // bêta 1.16.0 : les onglets du président (js/v310.js, js/vie.js)
+  const sets = f === GEST ? ['technique', 'evenements', 'communication', 'vitrine'] : setsFor(f, mine);
   if (!sets.length) return null; // Membre du bureau, Sponsoring : rubrique Commun, comme avant
   // rubriques ouvertes en plus par le président : un seul onglet « Rubriques » (pas une rangée d'onglets de plus par rubrique)
   const have = sets.flatMap((k) => SET_AREAS[k]);
   S.v44x = mine && !isPresident() ? (S.areas || []).filter((a) => !have.includes(a) && a !== 'licences') : [];
   const last = S.v44x.length ? { id: 'rubs', l: 'Accès en plus', set: '' } : { id: 'commun', l: 'Commun', set: '' };
-  const tabs = sets.flatMap((k) => SETS[k].map(([id, l]) => ({ id, l, set: k }))).concat(isBoard() ? [last] : []);
+  let tabs = sets.flatMap((k) => SETS[k].map(([id, l]) => ({ id, l, set: k }))).concat(isBoard() ? [last] : []);
+  // bêta 1.16.0 (Gaël, 2 décembre, 21 h 52) : le gestionnaire de l'appli a un seul Aperçu (celui de la Technique), puis un onglet par sujet
+  if (f === GEST) tabs = GEST_TABS.map(([id, l, set]) => ({ id, l, set })).concat(isBoard() ? [last] : []);
   const key = (mine ? 'f:' : 'v:') + f;
   S.ftabs = S.ftabs || {};
   const cur = tabs.find((t) => t.id === S.ftabs[key]) || tabs[0];
@@ -244,6 +249,7 @@ const BODY = {
       blk('outils', 'Créer, importer, doublons', teamToolsBlock()), blk('equipes', 'Équipes', teamsBlock())]; // bêta 1.15.1 · n° 337 : l'effectif du club et « Ajouter des joueurs » passent dans l'onglet Effectif
   },
   effectif: () => [blk('joueurs', 'Effectif du club', hooks.clubPlayers()), blk('ajout', 'Ajouter des joueurs', addPlayersBlock(liveIds()))], // bêta 1.15.1 · n° 337
+  membres: () => membersBlock(), // bêta 1.16.0 : onglet Membres du gestionnaire de l'appli (la liste des membres, bêta 1.11.1)
   // n° 141 : la banque d'exercices du club, directement dans l'onglet (les plus récents, recherche dans la banque complète)
   exos: () => {
     const cc = S.coachCounts || {}, ex = exosForCounts(), clubEx = ex ? ex.filter((e) => e.club_id === S.clubId && e.sharing !== 'me' && !e.deleted_at) : null;

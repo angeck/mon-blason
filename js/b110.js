@@ -252,9 +252,10 @@ hooks.presVue = (more = '') => `<div class="dash" data-pro="1">${identityCard()}
 ${more ? `<div class="dsec"><div class="kick">Suivi du club</div>${more}</div>` : ''}</div>`;
 
 // Bureau : une carte par fonction (ouvre sa page, la même que celle de la personne), puis les responsabilités et « Fonctions du bureau »
-hooks.presBureau = (qui = '') => {
+hooks.presBureau = (qui = '', ro = false) => { // bêta 1.16.0 : ro = en lecture (vice-président)
   const rows = FONCTIONS.filter((f) => f !== 'Membre du bureau').map((f) => ({ f, hs: holderOf(f) })).filter((x) => x.hs.length || !/adjoint$/.test(x.f));
   const key3 = ['Vice-président', 'Secrétaire', 'Trésorier']; // comptées dans « Fonctions sans titulaire »
+  if (ro) return `<div class="dash" data-pro="1"><p class="note">Qui tient chaque fonction du bureau. Nommer et retirer restent au président.</p><div class="fgrid">${rows.map(({ f, hs }) => `<div class="fcard ${hs.length ? '' : 'none soft'}"><span class="kick">${esc(fl(f))}</span><b>${hs.length ? esc(hs.map(name).join(', ')) : 'Personne'}</b></div>`).join('')}</div></div>`;
   const card = ({ f, hs }) => `<button class="fcard ${hs.length ? '' : key3.includes(f) ? 'none' : 'none soft'}" data-act="fview" data-v="${esc(f)}"><span class="kick">${esc(fl(f))}</span><b>${hs.length ? esc(hs.map(name).join(', ')) : 'Personne'}</b><span class="det">${hs.length ? 'Ouvrir sa page' : 'C’est toi en attendant · Désigner'}</span></button>`;
   return `<div class="dash" data-pro="1"><div class="bhead"><p class="note">Chaque fonction a sa page : tu vois exactement ce que voit la personne qui la tient, sauf ce que tu lui masques dans Réglages › Droits. Ce que tu y fais est inscrit au journal à ton nom.</p><button class="btn main small" data-act="fonctions">${icon('user', 18)}Nommer, retirer, accès en plus</button></div><div class="fgrid">${rows.map(card).join('')}</div><details class="card" data-qui="1"><summary>Qui s’occupe de quoi sans titulaire</summary>${qui}</details></div>`;
 };
@@ -326,7 +327,7 @@ Object.assign(ACTIONS, {
       t.classList.add('todo-hl'); t.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }, 60);
   },
-  pclubedit: () => { S.ptab = 'reglages'; S.casq = 'president'; S.view = { type: 'espace' }; render(); setTimeout(() => { const f = document.querySelector('[data-clubid]'); f?.scrollIntoView({ block: 'start', behavior: 'smooth' }); f?.querySelector('input')?.focus({ preventScroll: true }); }, 60); },
-  eqtools: () => { S.ptab = 'equipes'; S.eqsub = 'outils'; S.casq = 'president'; if (S.view?.type !== 'espace') S.view = { type: 'espace' }; render(true); setTimeout(() => document.getElementById('eqtools')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); },
+  pclubedit: () => { S.ptab = 'reglages'; S.casq = hooks.presK ? hooks.presK() : 'president'; S.view = { type: 'espace' }; render(); setTimeout(() => { const f = document.querySelector('[data-clubid]'); f?.scrollIntoView({ block: 'start', behavior: 'smooth' }); f?.querySelector('input')?.focus({ preventScroll: true }); }, 60); },
+  eqtools: () => { S.ptab = 'equipes'; S.eqsub = 'outils'; S.casq = hooks.presK ? hooks.presK() : 'president'; if (S.view?.type !== 'espace') S.view = { type: 'espace' }; render(true); setTimeout(() => document.getElementById('eqtools')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); },
 });
 void toast; void refresh; void hasArea; void teamName;

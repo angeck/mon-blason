@@ -221,8 +221,11 @@ function scoreBlock(e) {
       <button type="button" class="btn ghost small" data-act="scadd">+ 1 rencontre</button><div class="btns"><button class="btn main" type="submit">Valider</button><button type="button" class="btn ghost" data-act="sccancel">Annuler</button></div></form>`;
   }
   let h = '';
-  if (sum) h += `<div class="card"><div class="kick">Résultat${e.score_edited ? ' · modifié' : ''}</div><span class="pill res-${sum.k}" style="font-size:16px;align-self:flex-start">${esc(sum.text)}</span>${(e.scores || []).length === 1 && setsText(e.scores[0]) ? `<span class="det">Sets : ${esc(setsText(e.scores[0]))}</span>` : ''}${(e.scores || []).length > 1 ? `<div class="list">${e.scores.map((l) => `<div class="row static"><span class="g">${esc(team)} ${l.us} – ${l.them} ${esc(l.opponent || 'adversaire')}${l.forfeit ? ' · forfait' : ''}${setsText(l) ? `<small>${esc(setsText(l))}</small>` : ''}</span><span class="pill res-${l.us > l.them ? 'v' : l.us < l.them ? 'd' : 'n'}">${l.us > l.them ? 'V' : l.us < l.them ? 'D' : 'N'}</span></div>`).join('')}</div>` : ''}${canScore(e) ? `<button class="btn ghost small" data-act="scedit" data-id="${e.id}">Corriger le score</button>` : ''}</div>`;
+  if (sum) h += `<div class="card"><div class="kick">Résultat${e.score_edited ? ' · modifié' : ''}${!e.score_edited && e.scores?.[0]?.src ? ' · repris de la ' + esc(e.scores[0].src) : ''}</div><span class="pill res-${sum.k}" style="font-size:16px;align-self:flex-start">${esc(sum.text)}</span>${(e.scores || []).length === 1 && setsText(e.scores[0]) ? `<span class="det">Sets : ${esc(setsText(e.scores[0]))}</span>` : ''}${(e.scores || []).length > 1 ? `<div class="list">${e.scores.map((l) => `<div class="row static"><span class="g">${esc(team)} ${l.us} – ${l.them} ${esc(l.opponent || 'adversaire')}${l.forfeit ? ' · forfait' : ''}${setsText(l) ? `<small>${esc(setsText(l))}</small>` : ''}</span><span class="pill res-${l.us > l.them ? 'v' : l.us < l.them ? 'd' : 'n'}">${l.us > l.them ? 'V' : l.us < l.them ? 'D' : 'N'}</span></div>`).join('')}</div>` : ''}${canScore(e) ? `<button class="btn ghost small" data-act="scedit" data-id="${e.id}">Corriger le score</button>` : ''}</div>`;
   else if (canScore(e)) h += `<button class="btn main" data-act="scedit" data-id="${e.id}">Mettre le score</button>`;
+  // bêta 1.16.0 : le classement de l'équipe, à un toucher (s'il est connu)
+  const st = hooks.standings ? hooks.standings() : {}, tid = (e.team_ids || []).find((t) => (st[t]?.rows || []).length);
+  if (tid) h += `<button class="btn ghost" data-act="clubmatch" data-id="${tid}">${icon('team', 20)}Classement de ${esc(teamName(tid))}${hooks.rankOf && hooks.rankOf(tid) ? ' · ' + esc(hooks.rankOf(tid)) : ''}</button>`;
   return h;
 }
 function keepScore() {
@@ -312,7 +315,9 @@ hooks.agClubReset = () => { S.agClub = null; S.agClubOf = null; };
 const clubOnlyCard = (e) => {
   const tn = (e.team_names || []).join(', '), sub = [timeRange(e), e.place, tn].filter(Boolean).join(' · '), sc = scoreSum(e);
   const pill = e.cancelled ? '<span class="pill ko">Annulé</span>' : sc ? `<span class="pill res-${sc.k}">${sc.k === 'v' ? 'Victoire' : sc.k === 'd' ? 'Défaite' : 'Nul'}</span>` : '<span class="pill blue">Le club</span>';
-  return `<div class="ev ${e.cancelled ? 'cancel' : ''}" data-clubev="${esc(e.id)}"><div class="head">${dayBadge(e.starts_at, new Date(e.starts_at) < Date.now() ? 'past' : '')}<span class="info"><span class="t">${esc(e.title)}</span><span class="s">${esc(e.type)} · ${esc(sub)}${e.at_home === false ? ' · à l’extérieur' : ''}</span></span>${pill}</div></div>`;
+  // bêta 1.16.0 (Gaël, 2 décembre) : toucher un match d'une autre équipe ouvre la page de son équipe, au classement
+  const tid = (e.team_ids || [])[0];
+  return `<div class="ev ${e.cancelled ? 'cancel' : ''}" data-clubev="${esc(e.id)}"${tid ? ` data-act="clubmatch" data-id="${esc(tid)}" role="button" tabindex="0" aria-label="${esc((e.team_names || []).join(', ') || e.title)} : page de l’équipe et classement"` : ''}><div class="head">${dayBadge(e.starts_at, new Date(e.starts_at) < Date.now() ? 'past' : '')}<span class="info"><span class="t">${esc(e.title)}</span><span class="s">${esc(e.type)} · ${esc(sub)}${e.at_home === false ? ' · à l’extérieur' : ''}</span></span>${pill}</div></div>`;
 };
 function clubTab() {
   const f = ['Tous', 'Matchs', 'Événements'].includes(S.agf) ? S.agf : 'Tous', cm = clubMatches();
@@ -786,3 +791,17 @@ INPUTS.push((t) => {
 export { fmtDate };
 // 5.8.0 · n° 209 : « Voir plus » reste ouvert d'un affichage à l'autre
 document.addEventListener('toggle', (e) => { if (e.target?.dataset?.more) S.agMore = e.target.open; }, true);
+
+// bêta 1.16.0 (Gaël, 2 décembre ; claude/20) : un match ouvre la page de son équipe (onglet Équipe), descendue au classement s'il existe
+ACTIONS.clubmatch = (el, d) => {
+  if (!d.id) return;
+  ACTIONS.clubteam(el, { id: d.id });
+  let n = 0;
+  const go = () => {
+    const h = [...document.querySelectorAll('.vitin h2')].find((x) => /^Classement/.test(x.textContent.trim()));
+    if (h) { h.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (++n < 20 && !document.querySelector('.vitin h2')) setTimeout(go, 100);
+  };
+  setTimeout(go, 60);
+};
+document.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target?.matches?.('.ev[data-act=clubmatch]')) { ev.preventDefault(); ev.target.click(); } });

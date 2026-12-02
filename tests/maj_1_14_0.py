@@ -129,7 +129,7 @@ with sync_playwright() as p:
 
     # ---------- textes légaux et version ----------
     v = J(pg, "const l=await import('/js/legal.js'); const cf=await import('/config.js'); return [l.LEGAL.version, cf.VERSION];")
-    check('version · bêta 1.14.1, « Vos données » 1.25', v == ['1.25', 'bêta 1.14.1'])
+    check('version · bêta 1.14.1 ou plus récente, « Vos données » 1.25 ou plus récente', float(v[0]) >= 1.25 and v[1] >= 'bêta 1.14.1')
     b.close()
 
 srv.shutdown()
