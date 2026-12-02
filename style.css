@@ -557,6 +557,8 @@ button.pill.armed{background:var(--pc-non-texte);color:var(--pc-papier)}
 .stseg button{min-height:40px;padding:4px 12px;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
 .stseg button+button{border-left:2px solid var(--pc-trait)}
 .stseg button[aria-pressed=true]{background:var(--pc-action);color:var(--pc-action-texte)}
+/* bêta 1.15.0 · n° 336 : six gestes du ballon au volley : trois par ligne sur téléphone */
+@media (max-width:599px){.stseg.stball{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.stseg.stball button{border-left:0;border-top:2px solid var(--pc-trait)}.stseg.stball button:nth-child(-n+3){border-top:0}.stseg.stball button:not(:nth-child(3n+1)){border-left:2px solid var(--pc-trait)}}
 @media (min-width:600px){.sttool{bottom:12px}}
 /* bêta 1.7.0 · n° 290 : le cercle apparaît à l'impact puis disparaît ; le ballon rapetisse et regrossit (vue de dessus) */
 .stbnc.anim{animation:stbnc .8s ease both}

@@ -1383,7 +1383,7 @@ with sync_playwright() as p:
     check('n° 271 · avec « Mouvement » : le plot bouge à partir de cette étape, et une flèche le montre', ST("st.frames[1].m.c1 === 'm' && st.frames[0].p.c1[0] > 200 && st.frames[1].p.c1[0] < 160 && st.frames[2].p.c1[0] === st.frames[1].p.c1[0]") and pg.locator('svg[data-sted] .starr line:not([stroke-dasharray])').count() == 1)
     shot('z271-mouvement')
     go("S.stEd.sel = 'b'")
-    check('n° 272 · ballon choisi : Rebond, Dribble, Shoot', pg.locator('.sttool [data-act=stbt]').count() == 3)
+    check('n° 272 et 336 · ballon choisi (basket) : Passe, Rebond, Dribble, Shoot', pg.locator('.sttool [data-act=stbt]').count() == 4)
     act('.sttool [data-act=stbt][data-v=r]')
     check('bêta 1.7.0 · n° 290 : « Rebond » : rien ne reste dessiné dans l’éditeur (le cercle n’existe que pendant l’animation)', ST("st.frames[1].m.b === 'r'") and pg.locator('svg[data-sted] .starr .stt-r').count() == 1 and pg.locator('svg[data-sted] .starr circle.stbnc').count() == 0)
     act('.sttool [data-act=stbt][data-v=d]')

@@ -5,12 +5,12 @@
 // les règles de l'import d'une équipe (n° 267 : même n° de licence → fiche reliée d'office ; mêmes prénom, nom et date de naissance → reliée ;
 // simple ressemblance → la personne choisit). Une fiche reliée n'est jamais recréée : elle garde son historique, ses cases vides sont complétées.
 import {
-  S, sb, esc, toast, render, refresh, ACTIONS, CHANGES, SEASON, norm, plural, isPresident, hasArea, hooks,
+  S, sb, esc, toast, render, refresh, ACTIONS, CHANGES, SEASON, norm, plural, isPresident, hasArea, hooks, club,
 } from './core.js';
 import { icon, field, header } from './ui.js';
 import { VIE_VIEWS, currentCasq, casqTabs, roleKicker } from './vie.js';
 import { loadXlsx } from './equipe.js';
-import { parseTeams, teamCategory, teamGender, autoName } from './equipes_import.js';
+import { parseTeams, teamCategory, teamGender, autoName, catFix } from './equipes_import.js';
 import { analyse, fromMapping, decodeText, sheetsOf, pickSheet, sheetLooks } from './importer.js';
 
 const live = () => S.teams.filter((t) => !t.deleted_at && t.state !== 'Archivée' && !t.foreign);
@@ -132,6 +132,7 @@ export function clubImportPage() {
     const a = l.filter(([x]) => x.action === 'create').length, b = l.filter(([x]) => x.action === 'link').length, o = l.filter(([x]) => x.action === '').length;
     h += `<details class="card"${o ? ' open' : ''}><summary><b>${esc(t.name)}</b> · ${t.existing ? 'déjà là' : 'nouvelle équipe'} · ${plural(a, 'nouveau', 'nouveaux')}, ${b} déjà sur le site${o ? ` · <b>${o} à vérifier</b>` : ''}</summary>
       ${!t.existing ? `<p class="note">${esc([t.category, t.gender, t.slots].filter(Boolean).join(' · ') || 'Sans créneau : à compléter dans les réglages de l’équipe.')} · créée en mode fantôme</p>` : ''}
+      ${!t.existing && catFix(t.category, club()?.sport) ? `<p class="note warn">« ${esc(t.category)} » n’est pas une catégorie du ${/volley/i.test(club()?.sport || '') ? 'volley' : 'basket'}. <button type="button" class="btn link" data-act="cimpfix" data-k="${esc(t.key)}">Mettre ${esc(catFix(t.category, club()?.sport))}</button></p>` : ''}
       <div class="list">${l.map(([x, i]) => rowHtml(x, i)).join('') || '<p class="empty">Aucun joueur dans le fichier pour cette équipe.</p>'}</div></details>`;
   });
   if (noTeam.length) h += `<details class="card" open><summary><b>Sans équipe dans le fichier</b> · ${noTeam.length}</summary><p class="note">Ajoute l’équipe dans le fichier, ou mets ces lignes de côté.</p><div class="list">${noTeam.map(([x, i]) => rowHtml(x, i)).join('')}</div></details>`;
@@ -144,6 +145,7 @@ VIE_VIEWS.cimport = () => { currentCasq(); return { head: header({ back: true, k
 
 Object.assign(ACTIONS, {
   cimport: () => { S.cimp = { step: 'file' }; S.view = { type: 'cimport' }; render(); },
+  cimpfix: (el, d) => { const t = S.cimp?.teams?.find((x) => x.key === d.k); const c = t && catFix(t.category, club()?.sport); if (!c) return; t.category = c; render(true); }, // n° 336
   cimpreset: () => { S.cimp = { step: 'file' }; render(); },
   cimppsheet: async (el, d) => { const C = S.cimp; if (!C.sheets[+d.i]) return; C.pSheet = +d.i; if (C.tSheet === C.pSheet) C.tSheet = -1; await check(); },
   cimptsheet: async (el, d) => { const C = S.cimp; C.tSheet = +d.i >= 0 && +d.i !== C.pSheet ? +d.i : -1; await check(); },
@@ -151,6 +153,7 @@ Object.assign(ACTIONS, {
     const C = S.cimp, P = C.players;
     const open = P.filter((x) => x.action === '').length;
     if (open) return toast(open > 1 ? open + ' joueurs sont à vérifier : choisis « Que faire ? » pour chacun.' : 'Un joueur est à vérifier : choisis « Que faire ? ».');
+    if (C.teams.some((t) => !t.existing && catFix(t.category, club()?.sport))) return toast('Une équipe a la catégorie d’un autre sport : touche « Mettre … » dans son bloc.'); // n° 336
     if (el) el.disabled = true;
     try {
       // 1. les équipes qui manquent (mode fantôme, comme « Importer des équipes »)

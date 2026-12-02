@@ -18,23 +18,28 @@ const SHARE = { me: 'Moi seul', club: 'Mon club', public: 'Tous les clubs' };
 const ORIGINS = { perso: 'Ma création', adapte: "Adapté d'une source", ia: 'Préparé avec une IA' };
 // N° 86 · tags par thème (liste fermée, pour que la recherche reste propre) et niveaux
 export const TAGS = {
-  'Technique': ['Dribble', 'Passe', 'Tir', 'Appuis', 'Réception', 'Rebond', 'Service', 'Manchette', 'Smash'],
-  'Tactique': ['Attaque placée', 'Contre-attaque', 'Défense individuelle', 'Défense de zone', 'Surnombre', 'Transition'],
+  'Technique': ['Dribble', 'Passe', 'Tir', 'Appuis', 'Réception', 'Rebond', 'Service', 'Manchette', 'Passe haute', 'Attaque', 'Smash', 'Contre'],
+  'Tactique': ['Attaque placée', 'Contre-attaque', 'Défense individuelle', 'Défense de zone', 'Surnombre', 'Transition', 'Rotation'],
   'Physique': ['Vitesse', 'Endurance', 'Coordination', 'Équilibre', 'Réaction', 'Gainage'],
   'Jeu': ['Opposition', 'Jeu réduit', 'Coopération', 'Ludique', 'Relais', 'Concours'],
-  'Âge': ['U7', 'U9', 'U11', 'U13', 'U15', 'U18', 'Adultes'], // 5.9.0 · n° 226 : U17 devient U18
+  'Âge': ['U7', 'U9', 'U11', 'U13', 'U15', 'U18', 'M7', 'M9', 'M11', 'M13', 'M15', 'M18', 'M21', 'Adultes'], // 5.9.0 · n° 226 : U17 devient U18 ; bêta 1.15.0 · n° 336 : M en volley
   'Effectif': ['Seul', 'Par 2', 'Petits groupes', 'Toute l’équipe'],
   'Matériel': ['Sans matériel', 'Plots', 'Cerceaux', 'Chasubles', 'Un ballon chacun', 'Panier', 'Filet'],
 };
 // N° 144 : les tags propres à un sport ne s'affichent que dans un club de ce sport (le club lié au rôle)
-const SPORT_ONLY = { 'Basket-ball': ['Dribble', 'Rebond', 'Panier'], 'Volley-ball': ['Réception', 'Service', 'Manchette', 'Smash', 'Filet'] };
+// bêta 1.15.0 · n° 336 : âges en U pour le basket, en M pour le volley ; tir et défense de zone pour le basket ; contre, attaque, passe haute, rotation pour le volley
+const SPORT_ONLY = { 'Basket-ball': ['Dribble', 'Rebond', 'Panier', 'Tir', 'Défense de zone', 'U7', 'U9', 'U11', 'U13', 'U15', 'U18'],
+  'Volley-ball': ['Réception', 'Service', 'Manchette', 'Passe haute', 'Attaque', 'Smash', 'Contre', 'Rotation', 'Filet', 'M7', 'M9', 'M11', 'M13', 'M15', 'M18', 'M21'] };
 export function tagsFor(sport) {
   const other = new Set(Object.entries(SPORT_ONLY).filter(([k]) => k !== sport).flatMap(([, l]) => l));
   return Object.fromEntries(Object.entries(TAGS).map(([th, l]) => [th, l.filter((t) => !other.has(t))]));
 }
 // n° 144 : un exercice compte pour le club s'il est du sport du club ou « Tous les sports »
 const forClubSport = (e) => { const sp = club()?.sport; return !sp || !e.sport || e.sport === sp || e.sport === 'Tous les sports'; };
-const AGES = TAGS['Âge'];
+const agesFor = (sport) => tagsFor(sport || 'Basket-ball')['Âge'];
+// n° 336 : « U13 » et « M13 » désignent le même âge : un ancien exercice tagué U13 sort aussi avec le filtre M13
+const ageN = (a) => { const m = /^[UM](\d{1,2})$/.exec(a || ''); return m ? +m[1] : null; };
+const ageOk = (tags, a) => !a || (tags || []).some((t) => t === a || (ageN(t) && ageN(t) === ageN(a)));
 const LEVELS = ['Débutant', 'Intermédiaire', 'Confirmé', 'Tous niveaux'];
 const KINDS_H = ['Entraînement', 'Match', 'Plateau', 'Tournoi', 'Réunion', 'Formation', 'Autre'];
 export const fmtMin = (m) => { m = Math.round(+m || 0); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ' ' + String(r).padStart(2, '0') : ''}` : `${r} min`; };
@@ -255,10 +260,10 @@ function filters(list) {
   // n° 144 : seulement les exercices du sport du club (et « Tous les sports ») ; plus de choix d'un autre sport
   // filtre par âge (9 novembre 2026) : d'après les tags « Âge » de l'exercice
   const mats = tagsFor(club()?.sport)['Matériel'] || [];
-  const out = list.filter((e) => forClubSport(e) && (!f.cat || e.category === f.cat) && (!f.age || (e.tags || []).includes(f.age)) && durOk(e.duration_min, f.dur) && (!f.mat || (e.tags || []).includes(f.mat)) && (!f.q || norm(e.title + ' ' + e.description).includes(norm(f.q))));
+  const out = list.filter((e) => forClubSport(e) && (!f.cat || e.category === f.cat) && ageOk(e.tags, f.age) && durOk(e.duration_min, f.dur) && (!f.mat || (e.tags || []).includes(f.mat)) && (!f.q || norm(e.title + ' ' + e.description).includes(norm(f.q))));
   const h = `<div class="field"><label for="cfq">Rechercher</label><input id="cfq" type="search" data-cfq="1" value="${esc(f.q)}" placeholder="Nom ou mot de la description"></div>
   <div class="chips">${['', ...CATS].map((c) => `<button class="chip" data-act="cfcat" data-v="${c}" aria-pressed="${f.cat === c}">${c || 'Toutes'}</button>`).join('')}</div>
-  <div class="chips" aria-label="Âge">${['', ...AGES].map((a) => `<button class="chip" data-act="cfage" data-v="${a}" aria-pressed="${(f.age || '') === a}">${a || 'Tous les âges'}</button>`).join('')}</div>
+  <div class="chips" aria-label="Âge">${['', ...agesFor(club()?.sport)].map((a) => `<button class="chip" data-act="cfage" data-v="${a}" aria-pressed="${(f.age || '') === a}">${a || 'Tous les âges'}</button>`).join('')}</div>
   <div class="grid2"><div class="field"><label for="cfdur">Durée</label><select id="cfdur" data-cfsel="dur">${DURS.map(([v, l]) => `<option value="${v}" ${(f.dur || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
   <div class="field"><label for="cfmat">Matériel</label><select id="cfmat" data-cfsel="mat"><option value="">Tout le matériel</option>${mats.map((m) => `<option ${f.mat === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div></div>`;
   return [h, out];

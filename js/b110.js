@@ -15,6 +15,19 @@ import {
 } from './core.js';
 import { icon, crest } from './ui.js';
 import { missing } from './vie.js';
+import { catFix } from './equipes_import.js';
+// bêta 1.15.0 · n° 336 : fédération choisie dans une liste ; l'application signale ce qui ne colle pas avec le sport du club
+export const FEDS = ['FFBB', 'FFVolley', 'UFOLEP', 'Autre'];
+export const fedOf = (v) => { const s = String(v || '').trim(); if (!s) return ''; if (/ffbb|basket/i.test(s)) return 'FFBB'; if (/ffv|volley/i.test(s)) return 'FFVolley'; if (/ufolep/i.test(s)) return 'UFOLEP'; return s; };
+export function fedIssues(c, teams) {
+  const out = [], volley = /volley/i.test(c?.sport || ''), fed = fedOf(c?.federation), sp = volley ? 'volley' : 'basket';
+  if (fed === 'FFBB' && volley) out.push('La FFBB est la fédération du basket, et ton club est un club de volley.');
+  if (fed === 'FFVolley' && !volley) out.push('La FFVolley est la fédération du volley, et ton club est un club de basket.');
+  const bad = (teams || []).filter((t) => !t.foreign && catFix(t.category, c?.sport));
+  if (bad.length) out.push(`${bad.length > 1 ? bad.length + ' équipes ont' : 'L’équipe ' + bad[0].name + ' a'} une catégorie qui n’est pas du ${sp} (${[...new Set(bad.map((t) => t.category))].join(', ')}) : corrige-la dans les réglages de l’équipe.`);
+  if (fed === 'UFOLEP' && volley) out.push('Club UFOLEP : les classements lus automatiquement viennent de la FFVolley, ils ne concernent pas tes équipes UFOLEP.');
+  return out;
+}
 
 const DAY = 864e5;
 export const eur = (n) => (Math.round((+n || 0) * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';
@@ -173,7 +186,7 @@ function identityCard() {
   const lic = holderOf('Correspondant licences')[0], sec = holderOf('Secrétaire')[0];
   const facts = [
     ['Président', pid ? name(pid) : '—'],
-    ['Fédération', c.federation ? esc(c.federation) + (c.affiliation ? ' · n° ' + esc(c.affiliation) : ` · n° d’affiliation ${todo('à renseigner')}`) : todo('à renseigner')],
+    ['Fédération', c.federation ? esc(fedOf(c.federation)) + (c.affiliation ? ' · n° ' + esc(c.affiliation) : ` · n° d’affiliation ${todo('à renseigner')}`) : todo('à renseigner')],
     ['Gymnases', g.length ? esc(g.map((x) => x.name).join(' · ')) : todo('à ajouter')],
     ['Contact licences', esc(lic ? name(lic) : sec ? name(sec) + ' (secrétaire)' : pid ? name(pid) + ' (président)' : '—'), 'notph'],
     ['Sur mypocketclub', c.created_at ? 'depuis le ' + new Date(c.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—', 'notph'],
@@ -188,7 +201,7 @@ function identityCard() {
   const chips = [c.public_listed !== false ? chip('public_listed', 'Visible dans la recherche') : wrap('public_listed', 'idchip off', 'Absent de la recherche'), c.custom_header ? chip('custom_header', 'En-tête aux couleurs du club') : '',
     `<span class="idchip">Couleurs <span class="idsw" style="background:${esc(c.color1 || '#2F5BFF')}"></span><span class="idsw" style="background:${esc(c.color2 || '#FFC93C')}"></span></span>`].join('');
   return `<section class="card idcard" data-idcard="1"><div class="idtop"><span class="idcrest">${crest(c, 72)}</span><div class="idname"><div class="kick">Carte d’identité du club</div><h2>${esc(c.name || '')}</h2><div class="det">${esc([c.sport === 'Volley-ball' ? 'Volley' : 'Basket', (c.city || '') + dep, 'saison ' + SEASON].filter((x) => x.trim()).join(' · '))}</div><div class="idchips">${chips}</div></div>
-  <dl class="idfacts">${facts.map(([a, b, cl]) => `<div${cl ? ` class="${cl}"` : ''}><dt>${esc(a)}</dt><dd>${b}</dd></div>`).join('')}</dl>${canEdit ? `<button class="idedit" data-act="pclubedit" aria-label="Modifier la fiche du club">${icon('edit', 18)}</button>` : ''}</div>
+  <dl class="idfacts">${facts.map(([a, b, cl]) => `<div${cl ? ` class="${cl}"` : ''}><dt>${esc(a)}</dt><dd>${b}</dd></div>`).join('')}</dl>${canEdit ? (() => { const l = fedIssues(c, live()); return l.length ? `<div class="note warn" data-fedissues="1" style="margin-top:8px"><b>À vérifier</b>${l.map((x) => `<div>${esc(x)}</div>`).join('')}</div>` : ''; })() : ''}${canEdit ? `<button class="idedit" data-act="pclubedit" aria-label="Modifier la fiche du club">${icon('edit', 18)}</button>` : ''}</div>
   <div class="idnums">${nums.map(([n, l]) => `<div><b>${n}</b><span>${esc(l)}</span></div>`).join('')}</div></section>`;
 }
 function presTodo() {
@@ -272,7 +285,7 @@ hooks.presEquipes = (tools = '', add = '') => {
 hooks.clubIdForm = () => {
   if (!(isPresident() || isVP())) return '';
   const c = club() || {};
-  return `<form id="clubidf" class="card" data-clubid="1"><b>Fiche du club</b><p class="note" style="margin:0">Affichées sur la carte d’identité du club (Vue d’ensemble), pour les membres.</p><div class="grid2"><div class="field"><label for="cfed">Fédération</label><input id="cfed" name="federation" maxlength="40" placeholder="FFBB, FFVolley, UFOLEP…" value="${esc(c.federation || '')}"></div><div class="field"><label for="caff">N° d’affiliation</label><input id="caff" name="affiliation" maxlength="30" value="${esc(c.affiliation || '')}"></div></div><button class="btn main small" type="submit">Enregistrer la fiche</button></form>`;
+  return `<form id="clubidf" class="card" data-clubid="1"><b>Fiche du club</b><p class="note" style="margin:0">Affichées sur la carte d’identité du club (Vue d’ensemble), pour les membres.</p><div class="grid2"><div class="field"><label for="cfed">Fédération</label><select id="cfed" name="federation"><option value="">—</option>${FEDS.concat(fedOf(c.federation) && !FEDS.includes(fedOf(c.federation)) ? [fedOf(c.federation)] : []).map((f) => `<option ${fedOf(c.federation) === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></div><div class="field"><label for="caff">N° d’affiliation</label><input id="caff" name="affiliation" maxlength="30" value="${esc(c.affiliation || '')}"></div></div>${(() => { const l = fedIssues(c, S.teams.filter((t) => !t.deleted_at && t.state !== 'Archivée')); return l.length ? `<div class="note warn" data-fedissues="1"><b>À vérifier</b>${l.map((x) => `<div>${esc(x)}</div>`).join('')}</div>` : ''; })()}<button class="btn main small" type="submit">Enregistrer la fiche</button></form>`;
 };
 Object.assign(FORMS, {
   clubidf: async (v) => {

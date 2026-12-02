@@ -59,6 +59,14 @@ const mv = F.cleanSteps(mvRaw, 'Basket-ball');
 check('n° 271 · schéma v2 : mouvements de l’IA gardés, pas à la mise en place, ni sans déplacement (plot immobile)', mv.v === 2 && !Object.keys(mv.frames[0].m).length && mv.frames[1].m.a1 === 'm' && mv.frames[1].m.b === 'd' && !mv.frames[1].m.c1);
 check('n° 272 · ballon « s » gardé ; un joueur ne peut pas « rebondir » (et ne bouge pas ici)', mv.frames[2].m.b === 's' && !mv.frames[2].m.a1);
 check('n° 271 · sans aucun mouvement de l’IA : schéma v1 (l’application devine les flèches comme avant)', F.cleanSteps(good, 'Basket-ball').v === 1);
-check('n° 272 · l’outil « schema » demande « m » avec les types', JSON.stringify(sent.tools[0].input_schema).includes('"enum":["m","p","r","d","s"]') && sent.system.includes('"d" dribble'));
+check('n° 272 · l’outil « schema » demande « m » avec les types (basket : écran, passe, rebond, dribble, shoot)', JSON.stringify(sent.tools[0].input_schema).includes('"enum":["m","k","p","r","d","s"]') && sent.system.includes('"d" dribble'));
+// bêta 1.15.0 · n° 336 : gestes du volley
+{ const v = F.buildRequest('claude-sonnet-5-5', { sport: 'Volley-ball', title: 'Réception à 5' });
+  check('n° 336 · volley : l’outil propose service, réception, passe, attaque, contre, défense (pas de dribble)', JSON.stringify(v.tools[0].input_schema).includes('"enum":["m","p","v","x","a","o","f"]') && v.system.includes('"v" service') && v.system.includes('adversaire') && !v.system.includes('"d" dribble'));
+  const raw = { items: [{ id: 'j1', k: 'a', n: '1' }, { id: 'j2', k: 'a', n: '2' }, { id: 'b', k: 'b', n: '' }], frames: [{ c: 'Départ', p: { j1: [72, 330], j2: [180, 138], b: [80, 320] } }, { c: 'Service', p: { j1: [72, 330], j2: [190, 140], b: [180, 140] }, m: { b: 'v', j2: 'k' } }, { c: 'Dribble interdit', p: { j1: [72, 330], j2: [190, 140], b: [90, 300] }, m: { b: 'd' } }] };
+  const c = F.cleanSteps(raw, 'Volley-ball');
+  check('n° 336 · volley : « service » gardé, pas d’écran au volley (déplacement), un dribble devient une passe', c.frames[1].m.b === 'v' && c.frames[1].m.j2 === 'm' && c.frames[2].m.b === 'p');
+  const k = F.cleanSteps({ ...raw, frames: [raw.frames[0], { ...raw.frames[1], m: { j2: 'k', b: 's' } }] }, 'Basket-ball');
+  check('n° 336 · basket : l’écran d’un joueur est gardé, un « service » n’existe pas au basket', k.frames[1].m.j2 === 'k' && k.frames[1].m.b === 's'); }
 console.log(`\n  ${ok} réussis sur ${ok + ko} tests (fonction generer-exercice)`);
 if (ko) process.exit(1);

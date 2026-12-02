@@ -4,8 +4,20 @@
 // Aucune donnée n'est envoyée ici, aucun nom de personne n'est attendu. Fichier sans dépendance (testé par tests/import.test.mjs).
 // 5.9.0 · n° 226 : mêmes listes que BCATS et VCATS de core.js (recopiées : ce fichier reste sans dépendance)
 const BCATS = ['U7 (baby)', 'U9', 'U11', 'U13', 'U15', 'U18', 'U21', 'Seniors', 'Loisirs', 'Vétérans'];
-const VCATS = ['M7', 'M9', 'M11', 'M13', 'M15', 'M18', 'M21', 'Seniors', 'Masters'];
+const VCATS = ['M7', 'M9', 'M11', 'M13', 'M15', 'M18', 'M21', 'Seniors', 'Loisirs', 'Masters'];
 export const CATS = [...BCATS, ...VCATS.filter((c) => !BCATS.includes(c))];
+// bêta 1.15.0 · n° 336 : catégories du sport du club ; une catégorie de l'autre sport (U13 dans un club de volley, M13 au basket) est refusée,
+// avec la catégorie qui lui correspond proposée (U13 → M13, Vétérans → Masters, et l'inverse)
+export const catsOf = (sport) => (/volley/i.test(sport || '') ? VCATS : BCATS);
+export function catFix(cat, sport) {
+  const L = catsOf(sport), volley = /volley/i.test(sport || '');
+  if (!cat || !sport || L.includes(cat)) return '';
+  const m = /^([UM])(\d{1,2})\b/.exec(cat);
+  if (m && m[1] === (volley ? 'U' : 'M')) { const n = +m[2] === 17 ? 18 : +m[2] === 20 ? 21 : +m[2]; const c = volley ? 'M' + n : n === 7 ? 'U7 (baby)' : 'U' + n; return L.includes(c) ? c : ''; }
+  if (volley && cat === 'Vétérans') return 'Masters';
+  if (!volley && cat === 'Masters') return 'Vétérans';
+  return '';
+}
 // Nom proposé d'après la catégorie et le genre (même règle que autoName de equipe.js, n° 28)
 export const autoName = (cat, gen) => ((cat || '').replace(' (baby)', '') + (gen === 'Féminine' ? ' F' : gen === 'Masculine' ? ' M' : '')).trim();
 const strip = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -95,9 +107,9 @@ export function parseTeams(input) {
   return out.map(({ key, ...x }) => x);
 }
 // Cases douteuses (en orange) : catégorie inconnue, genre absent, créneau absent
-export function teamDoubts(t) {
+export function teamDoubts(t, sport) {
   const d = new Set();
-  if (!t.category || !CATS.includes(t.category)) d.add('category');
+  if (!t.category || !(sport ? catsOf(sport) : CATS).includes(t.category)) d.add('category');
   if (!t.gender) d.add('gender');
   if (!t.slots) d.add('slots');
   return d;

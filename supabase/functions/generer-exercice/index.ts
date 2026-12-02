@@ -19,7 +19,9 @@ export const cost = (model: string, tin: number, tout: number) => { const p = PR
 
 export const W = 360, H = 500, MAXI = 14, MAXF = 8;
 const KINDS = ['a', 'd', 'l', 'e', 'c', 'b'];
-export const MOVES = ['m', 'p', 'r', 'd', 's'];
+export const MOVES = ['m', 'k', 'p', 'r', 'd', 's', 'v', 'x', 'a', 'o', 'f'];
+// bêta 1.15.0 · n° 336 : gestes du ballon selon le sport ; « k » = écran (joueur de basket)
+const BALL_BY_SPORT: Record<string, string[]> = { 'Basket-ball': ['p', 'r', 'd', 's'], 'Volley-ball': ['p', 'v', 'x', 'a', 'o', 'f'] };
 const clampN = (v: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
 const txt = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -46,7 +48,8 @@ export function cleanSteps(raw: any, sport: string) {
     const ml = Array.isArray(f?.m) ? f.m : Object.entries(f?.m || {}).map(([id, t]: [string, any]) => ({ id, t }));
     if (frames.length) for (const q of ml) {
       const id = String(q?.id || ''), k = kindOf[id]; let t = String(q?.t || ''); if (!k || !MOVES.includes(t)) continue;
-      t = k === 'b' ? (t === 'm' ? 'p' : t) : 'm';
+      const sp = sport === 'Volley-ball' ? 'Volley-ball' : 'Basket-ball';
+      t = k === 'b' ? (BALL_BY_SPORT[sp].includes(t) ? t : 'p') : (t === 'k' && sp === 'Basket-ball' && (k === 'a' || k === 'd') ? 'k' : 'm');
       m[id] = t; anyMove = true;
     }
     frames.push({ c: txt(f?.c, 200), p, m }); last = p;
@@ -73,6 +76,10 @@ Le filet est horizontal en y = 110. Au-dessus (y de 20 à 110) : une bande du ca
 Ligne des 3 mètres (attaque) en y = 230 ; ligne de fond en y = 470 ; lignes de côté x = 18 et x = 342.
 Postes de notre camp (vu depuis notre ligne de fond, filet en haut) : 4 avant gauche (72, 138), 3 avant centre (180, 138), 2 avant droit (288, 138), 5 arrière gauche (72, 330), 6 arrière centre (180, 420), 1 arrière droit (288, 330).`,
 };
+const MOVES_TXT: Record<string, string> = {
+  'Basket-ball': `Type « t » : pour un joueur, un défenseur, le coach ou un plot : "m" (il se déplace) ; pour un joueur qui pose un écran : "k". Pour le ballon : "p" passe directe, "r" passe à terre avec rebond, "d" dribble (le ballon accompagne le joueur qui dribble), "s" shoot (tir au panier, en cloche).`,
+  'Volley-ball': `Type « t » : pour un joueur, un adversaire (k "d", de l'autre côté du filet), le libéro, le coach ou un plot : "m" (il se déplace). Pour le ballon : "v" service, "x" réception (manchette), "p" passe, "a" attaque (frappe), "o" contre, "f" défense. Jamais de dribble, de rebond ni de shoot au volley.`,
+};
 const EXAMPLE: Record<string, string> = {
   'Basket-ball': `Exemple (passe et va, 3 étapes) : items [{id:"a1",k:"a",n:"1"},{id:"a2",k:"a",n:"2"},{id:"b",k:"b",n:""},{id:"c1",k:"c",n:""}] ;
 étape 1 « Le 1 a le ballon en haut, le 2 attend à l'aile. » p [a1 (180,260), a2 (300,190), b (192,252), c1 (240,200)] ;
@@ -81,7 +88,7 @@ const EXAMPLE: Record<string, string> = {
 Autres types : un joueur qui part en dribble → son ballon « d » ; une passe à terre (qui rebondit) → « r » ; un tir au panier → ballon « s » jusqu'au cercle (180, 36).`,
   'Volley-ball': `Exemple (défense sur le passeur, attaque adverse en 4) : items 4, C (centrale), 2 (passeur), L (libéro, k "l"), 6, 1, E (coach, k "e"), ballon ;
 étape 1 « Mise en place : ligne avant au filet, 5 et 1 bas. » ; étape 2 « Contre à deux en 2, le 4 en petite diagonale, L et 6 sur la grande diagonale, le 1 sur la ligne. » (2 en (326,126), C en (296,126), 4 en (108,250), L en (90,390), 6 en (137,430), 1 en (324,390)) ;
-étape 3 « Le coach attaque sur le passeur. Le 2 reste au contre. » (ballon vers (150,330)) ; étape 4 « Le défenseur qui fait la réception (ici le 6) va faire la passe. » (6 vers (210,200), ballon en (210,190)) ; étape 5 « Il passe au 4 pour l'attaque. » (ballon vers (72,130)).`,
+étape 3 « Le coach attaque sur le passeur. Le 2 reste au contre. » (ballon vers (150,330), m [ballon "a"]) ; étape 4 « Le défenseur qui fait la réception (ici le 6) va faire la passe. » (6 vers (210,200), ballon en (210,190), m [6 "m", ballon "f"]) ; étape 5 « Il passe au 4 pour l'attaque. » (ballon vers (72,130), m [ballon "p"]).`,
 };
 
 export function buildRequest(model: string, b: any) {
@@ -89,11 +96,11 @@ export function buildRequest(model: string, b: any) {
   const system = `Tu prépares le schéma d'un exercice d'entraînement de ${sport === 'Volley-ball' ? 'volley' : 'basket'} pour un coach de club amateur, en français.
 Le schéma est une suite d'étapes (de 2 à ${MAXF}). Chaque étape est un moment de l'exercice : la position de chaque élément, et une phrase courte qui dit ce qui se passe (tutoiement, 20 mots au plus).
 ${COURT[sport]}
-Éléments (« k ») : a = joueur (attaque ou joueur de l'exercice), d = défenseur, l = libéro (volley seulement), e = entraîneur, c = plot, b = ballon. Au plus ${MAXI} éléments.
+Éléments (« k ») : a = joueur (attaque ou joueur de l'exercice), d = ${sport === 'Volley-ball' ? 'adversaire' : 'défenseur'}, l = libéro (volley seulement), e = entraîneur, c = plot, b = ballon. Au plus ${MAXI} éléments.
 « n » est l'étiquette affichée dans le rond : un numéro ou une lettre, 3 caractères au plus (1, 2, P, C, L, E). Jamais de prénom ni de nom. Rien pour les plots et le ballon.
 Garde le même « id » d'une étape à l'autre : l'application anime les déplacements entre deux étapes. Le ballon suit les passes et reste collé (à 8 près) au joueur qui l'a.
 Pour chaque étape (sauf la première, qui est la mise en place), « m » liste ce qui bouge depuis l'étape d'avant et comment ; seuls ces mouvements reçoivent une flèche.
-Type « t » : pour un joueur, un défenseur, le coach ou un plot : "m" (il se déplace). Pour le ballon : "p" passe directe, "r" passe à terre avec rebond, "d" dribble (le ballon accompagne le joueur qui dribble), "s" shoot (tir au panier, en cloche).
+${MOVES_TXT[sport]}
 Un élément qui ne bouge pas n'est pas dans « m ». Ne mets pas de mouvement pour un simple placement.
 Positions réalistes, dans le terrain, sans deux joueurs au même endroit. Si la description est floue, fais la version la plus simple et la plus courante de l'exercice.
 ${EXAMPLE[sport]}
@@ -102,7 +109,7 @@ Réponds uniquement en appelant l’outil « schema », sans aucun texte.`;
     b.title && `Titre : ${txt(b.title, 80)}`, Array.isArray(b.tags) && b.tags.length && `Tags : ${b.tags.slice(0, 25).map((t: unknown) => txt(t, 40)).join(', ')}`,
     `Description du coach :\n${String(b.description || '').slice(0, 2000)}`].filter(Boolean);
   const pt = { type: 'object', properties: { id: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' } }, required: ['id', 'x', 'y'] };
-  const mv = { type: 'object', properties: { id: { type: 'string' }, t: { type: 'string', enum: MOVES } }, required: ['id', 't'] };
+  const mv = { type: 'object', properties: { id: { type: 'string' }, t: { type: 'string', enum: ['m'].concat(sport === 'Volley-ball' ? [] : ['k'], BALL_BY_SPORT[sport]) } }, required: ['id', 't'] };
   return {
     model, max_tokens: 4096, system,
     tools: [{ name: 'schema', description: 'Le schéma animé de l’exercice, étape par étape.', input_schema: { type: 'object', properties: {
