@@ -39,7 +39,7 @@ import './js/b170.js';
 import { loadB190 } from './js/b190.js'; // bêta 1.9.0 : n° 311 à 314 (vitrine du club)
 import './js/b191.js'; // bêta 1.9.1 : demande de logo à mpc, demandes de logo dans l'espace admin
 import './js/b1100.js';
-import './js/b1110.js'; import './js/b1120.js'; import './js/b1130.js'; // bêta 1.13.0 : import du club (n° 334) // maquette 1.12.0 : scores et classements (claude/70) // bêta 1.11.0 : rôles Mon profil / Mes enfants, onglets Équipe et Club simplifiés (claude/75 E) // bêta 1.10.0 : fiche joueur complète, cartes de l'équipe, photo (chantier claude/75)
+import './js/b1110.js'; import './js/b1120.js'; import './js/b1130.js'; import './js/b1140.js'; // bêta 1.14.0 : n° 329 (contact d'urgence des adultes), 332 (recherche dans les listes de joueurs), 333 (un enfant dans deux équipes) // bêta 1.13.0 : import du club (n° 334) // maquette 1.12.0 : scores et classements (claude/70) // bêta 1.11.0 : rôles Mon profil / Mes enfants, onglets Équipe et Club simplifiés (claude/75 E) // bêta 1.10.0 : fiche joueur complète, cartes de l'équipe, photo (chantier claude/75)
 import './js/b193.js'; // bêta 1.9.3 : quotas (n° 308) et audience (n° 309) dans l'espace admin
 import { captureJoin } from './js/b192.js'; // bêta 1.9.2 : demandes de test dans l'espace admin, « S'inscrire » depuis la vitrine
 import { loadB180 } from './js/b180.js'; // bêta 1.8.0 : n° 298 (e-mail de prêt), 300 (contact du coach), 296 (thèmes de fêtes) // bêta 1.7.0 : n° 292 (signaler un problème), 295 (contact du coach), 293 (prêt), 78 suites // bêta 1.1.0 : n° 244 (espace Président « pro », aperçu de chaque fonction au même modèle)

@@ -119,6 +119,7 @@ export function playerPage(pid, fam = false) {
     <p class="note">Ne saisis aucune information médicale (maladie, allergie, traitement).</p><button class="btn main" type="submit">Enregistrer</button></form>`;
   } else if (!hid) h += `<div class="card"><div>Contact d'urgence : ${esc(p.emergency_name || '—')} ${esc(p.emergency_phone || '')}</div></div>`;
   if (p.emergency_phone && !ed) h += `<a class="btn" href="tel:${esc(tel(p.emergency_phone))}">${icon('phone', 20)}Appeler le contact d'urgence</a>`;
+  if (fam && hooks.famTeams && !p.foreign) h += hooks.famTeams(p); // bêta 1.14.0 · n° 333 : ses équipes, la principale choisie par la famille
   if (hooks.playerExtra && !p.foreign) h += hooks.playerExtra(p, ed, fam); // bêta 1.10.0 : sur le terrain, photo, présence, historique
   // contact importé et invitation
   if ((p.parent_email || p.parent_phone) && (canManagePlayer(p) || isParentOf(p.id))) {

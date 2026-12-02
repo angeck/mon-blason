@@ -12,6 +12,7 @@ import { brandPreview, logoFields, updatePreview } from './auth.js';
 import { teamForm, loadXlsx } from './equipe.js';
 import { decodeText, bestSheet } from './importer.js';
 import { statusPills, feeState, licLabel } from './joueur.js';
+import { plSearch, plMatch, plNone } from './b1140.js'; // bêta 1.14.0 · n° 332 : recherche dans les listes de joueurs
 
 // ---------- validations ----------
 function teamPick(m) {
@@ -21,6 +22,8 @@ function teamPick(m) {
     h += field('vt' + m.id, 'Équipe à attribuer en validant', `<select id="vt${m.id}" data-vt="${m.id}"><option value="">Aucune pour l'instant</option>${S.teams.map((t) => `<option value="${t.id}" ${v === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}${isBoard() ? `<option value="new" ${v === 'new' ? 'selected' : ''}>+ Créer une nouvelle équipe</option>` : ''}</select>`);
     if (v === 'new') h += field('vn' + m.id, 'Nom de la nouvelle équipe', `<input id="vn${m.id}" data-vn="${m.id}" value="${esc((S.vn || {})[m.id] || '')}" placeholder="Ex. Reines">`);
   }
+  const kid = hooks.pendKid ? hooks.pendKid(m) : null; // bêta 1.14.0 · n° 333 : l'enfant est choisi dans la demande, la fiche est connue
+  if (kid) return h + kid;
   if (['parent', 'joueur'].includes(m.role)) {
     S.vpl = S.vpl || {};
     const want = norm(m.role === 'parent' ? (m.child_first || '') + (m.child_last || '') : name(m.user_id)), opts = S.players.filter((x) => !m.team_id || x.team_id === m.team_id);
@@ -85,7 +88,7 @@ export function licencesBlock() {
   const lic = all.filter((p) => adminOf(p.id)?.licence_state === 'Licencié').length, paid = nf ? all.filter((p) => adminOf(p.id)?.fee_ok).length : all.filter((p) => feeState(adminOf(p.id)) === 'Payée').length;
   const rest = (p) => { const a = adminOf(p.id); if (nf) return a?.fee_ok === false ? 1 : 0; return a?.fee_amount == null ? null : Math.max(0, a.fee_amount - (+a.fee_paid || 0)); };
   const keep = (p) => { const a = adminOf(p.id); return f === 'Tous' || (f === 'Licence à finir' && a?.licence_state !== 'Licencié') || (['Reste à payer', 'Cotisation pas à jour'].includes(f) && rest(p) > 0) || (f === 'Certificat manquant' && !a?.health_doc) || (f === 'Date de naissance manquante' && !p.birth_date); };
-  const list = all.filter(keep).sort((x, y) => teamName(x.team_id).localeCompare(teamName(y.team_id)) || pname(x).localeCompare(pname(y), 'fr'));
+  const list = all.filter(keep).filter((p) => plMatch('lic', pname(p))).sort((x, y) => teamName(x.team_id).localeCompare(teamName(y.team_id)) || pname(x).localeCompare(pname(y), 'fr'));
   const eur = (x) => (x == null ? '—' : (+x).toFixed(2).replace('.00', '').replace('.', ',') + ' €');
   const tot = (k) => all.reduce((s0, p) => s0 + (+(adminOf(p.id) || {})[k] || 0), 0);
   const feeTile = !nf ? `<div class="card"><span class="big">${paid}/${all.length}</span><span class="det">cotisations payées · ${eur(tot('fee_paid'))} sur ${eur(tot('fee_amount'))}</span></div>` : seeOk ? `<div class="card"><span class="big">${paid}/${all.length}</span><span class="det">cotisations à jour</span></div>` : `<div class="card"><span class="big">${all.filter((p) => adminOf(p.id)?.health_doc).length}/${all.length}</span><span class="det">certificats fournis</span></div>`;
@@ -93,7 +96,7 @@ export function licencesBlock() {
   if (noBirth) h += `<button class="card warn" data-act="lf" data-v="Date de naissance manquante" style="border:0;text-align:left;font:inherit;color:inherit"><b>${plural(noBirth, 'joueur sans date de naissance', 'joueurs sans date de naissance')}</b><span class="note" style="color:var(--pc-texte-ecran)">À compléter : sans elle, le joueur est traité comme mineur. Touche pour voir la liste.</span></button>`;
   const F = ['Tous', 'Licence à finir', ...(!nf ? ['Reste à payer'] : seeOk ? ['Cotisation pas à jour'] : []), 'Certificat manquant', ...(noBirth ? ['Date de naissance manquante'] : [])];
   const sub = (p, a) => (nf ? '' : ` · Dû ${eur(a.fee_amount)} · Réglé ${eur(a.fee_paid || 0)} · Reste ${eur(rest(p))}`);
-  h += `<div class="chips">${F.map((x) => `<button class="chip" data-act="lf" data-v="${x}" aria-pressed="${f === x}">${x}</button>`).join('')}</div>`;
+  h += `<div class="chips">${F.map((x) => `<button class="chip" data-act="lf" data-v="${x}" aria-pressed="${f === x}">${x}</button>`).join('')}</div>` + plSearch('lic', all.length);
   // bêta 1.1.0 · n° 244 : sur ordinateur, un tableau (joueur, équipe, licence, certificat, cotisation, dernier versement) ; la liste reste sur téléphone et tablette
   const lastPay = (pid) => { const x = (S.payments || []).filter((y) => y.player_id === pid).sort((a, b) => new Date(b.paid_at) - new Date(a.paid_at))[0]; return x ? new Date(x.paid_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '—'; };
   const fp = (a) => { const st = feeState(a); return `<span class="pill ${st === 'Payée' ? 'ok' : st === 'À payer' ? 'ko' : 'wait'}">${esc(st)}</span>`; };
@@ -104,7 +107,7 @@ export function licencesBlock() {
     const more = nf ? (seeOk ? [a.fee_ok == null ? '—' : a.fee_ok ? '<span class="pill ok">À jour</span>' : '<span class="pill ko">En retard</span>'] : []) : [eur(a.fee_amount), eur(a.fee_paid || 0), rest(p) ? `<b>${eur(rest(p))}</b>` : '—', fp(a), lastPay(p.id)];
     return `<tr>${base.concat(more).map((c, i) => `<td class="${R.has(tcols[i]) ? 'r' : ''}">${c}</td>`).join('')}</tr>`; };
   if (list.length) h += `<div class="gtab card"><table class="ptable"><thead><tr>${tcols.map((c) => `<th scope="col" class="${R.has(c) ? 'r' : ''}">${c}</th>`).join('')}</tr></thead><tbody>${list.map(trow).join('')}</tbody></table></div>`;
-  return h + `<details class="card ${list.length ? 'notpc' : ''}" ${f !== 'Tous' ? 'open' : ''}><summary>${plural(list.length, 'joueur')}</summary><div class="list">${list.length ? list.map((p) => { const a = adminOf(p.id) || {}; return `<button class="row" data-act="player" data-id="${p.id}"><span class="g">${esc(pname(p))}<small>${esc(teamName(p.team_id) || 'Sans équipe')}${sub(p, a)}${p.birth_date ? '' : ' · date de naissance à compléter'}</small><span class="chips" style="gap:4px;margin-top:4px">${statusPills(p)}</span></span><span class="chev"></span></button>`; }).join('') : '<p class="empty">Aucun joueur dans ce filtre.</p>'}</div></details>`;
+  return h + `<details class="card ${list.length ? 'notpc' : ''}" ${f !== 'Tous' ? 'open' : ''}><summary>${plural(list.length, 'joueur')}</summary><div class="list">${list.length ? list.map((p) => { const a = adminOf(p.id) || {}; return `<button class="row" data-act="player" data-id="${p.id}"><span class="g">${esc(pname(p))}<small>${esc(teamName(p.team_id) || 'Sans équipe')}${sub(p, a)}${p.birth_date ? '' : ' · date de naissance à compléter'}</small><span class="chips" style="gap:4px;margin-top:4px">${statusPills(p)}</span></span><span class="chev"></span></button>`; }).join('') : ((S.plq_lic || '').trim() ? plNone('lic') : '<p class="empty">Aucun joueur dans ce filtre.</p>')}</div></details>`;
 }
 export function namesToCheck() {
   if (!hasArea('secretariat')) return '';
@@ -230,6 +233,7 @@ export function memberPage(u) {
   let h = `<div class="card lift"><div class="chips">${ms.map((m) => `<span class="pill blue">${esc(roleLabel(m) + (m.team_id ? ' ' + teamName(m.team_id) : ''))}</span>`).join('')}</div>${ph ? `<a class="btn small ghost" href="tel:${esc(ph.replace(/\s/g, ''))}">${icon('phone', 18)}Appeler · ${esc(ph)}</a>` : '<span class="det">Téléphone non renseigné ou non visible.</span>'}</div>`;
   if (can) { const [f, ...l] = nm.split(' '); h += `<form id="memberf" data-id="${u}" class="card"><div class="kick">Modifier la fiche</div><div class="grid2">${field('mf1', 'Prénom', `<input id="mf1" name="first_name" value="${esc(f || '')}" required>`)}${field('mf2', 'Nom', `<input id="mf2" name="last_name" value="${esc(l.join(' '))}">`)}</div>${field('mf3', 'Téléphone', `<input id="mf3" name="phone" type="tel" value="${esc(ph || '')}">`)}<button class="btn main" type="submit">Enregistrer</button><p class="note">La modification est notée dans le journal du club (qui, quoi, quand).</p></form>`; }
   else if (isBoard()) h += '<p class="note">Cette personne est de ton niveau ou au-dessus dans le club : seul un rang supérieur peut modifier sa fiche.</p>';
+  if (hooks.memberExtra) h += hooks.memberExtra(u); // bêta 1.14.0 · n° 329 : contact d'urgence (président, secrétariat)
   return h;
 }
 

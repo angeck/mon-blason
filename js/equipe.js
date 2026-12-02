@@ -13,6 +13,7 @@ import { evCard, upcoming } from './agenda.js';
 import { partnerBlock } from './v35.js';
 import { pendRows } from './club.js';
 import { statusPills, presence } from './joueur.js';
+import { plSearch, plMatch, plNone } from './b1140.js'; // bêta 1.14.0 · n° 332
 import { coachEntry } from './coach.js';
 import { seasonBlock } from './v410.js';
 import { topFollowed } from './v37.js';
@@ -49,8 +50,9 @@ export function teamRoster(tid) {
   const face = (p) => (staff && p.player && hooks.teamCardFace ? hooks.teamCardFace(tid, p.player, p.name.split(' ').map((w) => w[0]).slice(0, 2).join('')) : '');
   const pline = (p) => (p.player && pl(p.player) ? `<button class="row" data-act="player" data-id="${p.player}">${face(p) || av(p)}<span class="g">${esc(p.name)}<small>${sub(p)}</small></span><span class="chev"></span></button>` : line(p, sub(p)));
   const rfExtra = rf.extra(new Set(players.map((p) => p.player).filter(Boolean)));
+  const shown = players.filter((p) => plMatch('team', p.name)), qOn = (S.plq_team || '').trim(); // bêta 1.14.0 · n° 332 : recherche dans l'effectif
   return `<div class="sec"><h2>Coachs</h2><span class="det">${coaches.length}</span></div><div class="card"><div class="list">${coaches.length ? coaches.map((p) => line(p, p.tags.some((x) => x.assistant) ? 'Coach assistant' : 'Coach')).join('') : '<p class="empty">Pas encore de coach.</p>'}</div></div>
-  <div class="sec"><h2>Effectif</h2><span class="det">${plural(players.length, 'joueur')}</span></div><div class="card"><div class="list">${players.length || rfExtra ? players.map(pline).join('') + rfExtra : '<p class="empty">Aucun joueur pour l’instant.</p>'}</div></div><p class="note">Les parents figurent sur la fiche de leur enfant.${rf.ids.size || rfExtra ? ' Les renforts ne comptent ni dans les licenciés ni dans les cotisations.' : ''}</p>`;
+  <div class="sec"><h2>Effectif</h2><span class="det">${plural(players.length, 'joueur')}</span></div>${plSearch('team', players.length)}<div class="card"><div class="list">${qOn ? shown.map(pline).join('') || plNone('team') : players.length || rfExtra ? players.map(pline).join('') + rfExtra : '<p class="empty">Aucun joueur pour l’instant.</p>'}</div></div><p class="note">Les parents figurent sur la fiche de leur enfant.${rf.ids.size || rfExtra ? ' Les renforts ne comptent ni dans les licenciés ni dans les cotisations.' : ''}</p>`;
 }
 const cteam = (tid) => S.cteams.find((x) => x.id === tid);
 // Vue d'une équipe suivie ou d'une autre équipe du club (sans les joueurs ni leur nombre, n° 41)
