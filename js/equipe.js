@@ -7,7 +7,7 @@ import {
 import { entTag } from './core.js';
 import { backAfterDelete } from './core.js';
 export { importFile };
-import { smartParse, analyse, fromMapping, doubts, COLS, decodeText, bestSheet } from './importer.js';
+import { smartParse, analyse, fromMapping, doubts, COLS, decodeText, sheetsOf, pickSheet } from './importer.js';
 import { icon, delBtn, field, crest } from './ui.js';
 import { evCard, upcoming } from './agenda.js';
 import { partnerBlock } from './v35.js';
@@ -188,7 +188,9 @@ async function importFile(file) {
     if (/\.(csv|txt)$/i.test(file.name) || /^text\//.test(file.type)) table = decodeText(buf);
     else {
       let X; try { X = await loadXlsx(); } catch { return toast("Lecture d'Excel impossible pour l'instant (connexion ?). Réessaie, ou enregistre le fichier en .csv."); }
-      table = bestSheet(X, X.read(buf, { type: 'array', cellDates: true }));
+      // bêta 1.13.0 · n° 335 : tous les onglets gardés ; celui de l'équipe (ou des joueurs) proposé d'abord, les autres au choix
+      const sh = sheetsOf(X, X.read(buf, { type: 'array', cellDates: true })), k = pickSheet(sh, 'players', teamName(S.imp.tid));
+      S.imp.sheets = sh.length > 1 ? sh : null; S.imp.sheet = k; table = sh[k]?.rows || [];
     }
   } catch (e) { console.error(e); return toast("Fichier illisible : choisis un fichier Excel (.xlsx, .xls), OpenDocument (.ods) ou CSV."); }
   S.imp.photo = false; S.imp.fileName = file.name;
@@ -204,7 +206,12 @@ function mappingScreen(I) {
   const a = I.map;
   return `<div class="card lift"><h3>Quelle colonne est quoi ?</h3><p class="note">Je ne suis pas sûr de toutes les colonnes. Vérifie la proposition, colonne par colonne. Les colonnes « Ignorer » (ville…) ne sont jamais enregistrées.</p>${a.columns.map((c, i) => `<div class="card flat"><div class="det">${c.head ? `En-tête : <b>${esc(c.head)}</b> · ` : ''}Exemples : ${c.sample.map(esc).join(' · ')}</div>${field('mc' + i, 'Cette colonne contient', `<select id="mc${i}" data-impcol="${i}" class="${c.sure ? '' : 'doubt'}">${COLS.map(([k, l]) => `<option value="${k}" ${c.k === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}</div>`).join('')}<button class="btn main" data-act="impmap">Continuer</button></div><button class="btn ghost" data-act="impback">Revenir à la liste</button>`;
 }
+// bêta 1.13.0 · n° 335 : « Onglet lu » quand le fichier en a plusieurs (aussi pour l'import des équipes)
+export const sheetBar = (I, act) => (I && I.sheets && I.sheets.length > 1 ? `<div class="card flat sheetbar"><p class="note" style="margin:0">Le fichier a ${I.sheets.length} onglets. Onglet lu :</p><div class="chips">${I.sheets.map((x, i) => `<button class="chip" data-act="${act}" data-i="${i}" aria-pressed="${i === I.sheet}">${esc(x.name)}</button>`).join('')}</div></div>` : '');
 export function importPage(tid) {
+  const I0 = S.imp; return (I0 && (I0.map || I0.rows) ? sheetBar(I0, 'impsheet') : '') + importPage0(tid);
+}
+function importPage0(tid) {
   const I = S.imp || (S.imp = { tid, text: '', rows: null, matches: {} });
   let h = '';
   if (I.map && !I.rows) return mappingScreen(I);
@@ -244,7 +251,8 @@ Object.assign(ACTIONS, {
   trenew: async (el, d) => { if (!armed('rn' + d.id)) return; const to = seasonAfter(S.teams.find((x) => x.id === d.id)?.season); const n = await run(sb.rpc('renew_team', { p_team: d.id, p_season: to }), `Équipe reconduite pour ${to} (mode fantôme).`); if (n) { S.view = { type: 'team', id: n }; await refresh(); } },
   tdel: async (el, d) => { if (!armed('t' + d.id)) return; if (await run(sb.rpc('trash_item', { p_kind: 'team', p_id: d.id }), 'Équipe mise à la corbeille. Le bureau peut la restaurer pendant 30 jours.')) { backAfterDelete('team', d.id); await refresh(); } },
   import: (el, d) => { S.imp = { tid: d.id, text: '', rows: null, matches: {}, map: null }; S.view = { type: 'import', id: d.id }; render(); },
-  impcheck: async () => { S.imp.photo = S.imp.photo && !!S.imp.text; await readInput(S.imp.text); },
+  impcheck: async () => { S.imp.photo = S.imp.photo && !!S.imp.text; S.imp.sheets = null; await readInput(S.imp.text); },
+  impsheet: async (el, d) => { const I = S.imp; if (!I?.sheets?.[+d.i]) return; I.sheet = +d.i; I.photo = false; I.rows = null; I.map = null; await readInput(I.sheets[+d.i].rows); },
   impmap: async () => { const I = S.imp; if (!I.map.columns.some((c) => ['name', 'first', 'last'].includes(c.k))) return toast('Indique au moins la colonne du nom.'); I.rows = fromMapping(I.map.body, I.map.columns, I.swap); I.map = null; await checkImport(); },
   impdel: (el, d) => { const I = S.imp, M = {}; I.rows.splice(+d.i, 1); Object.keys(I.matches).forEach((k) => { if (+k !== +d.i) M[+k > +d.i ? +k - 1 : +k] = I.matches[k]; }); I.matches = M; render(true); },
   impback: () => { S.imp.rows = null; S.imp.map = null; render(); },

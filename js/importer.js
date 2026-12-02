@@ -190,3 +190,27 @@ export function bestSheet(X, wb) {
   }
   return best || [];
 }
+
+// bêta 1.13.0 · n° 335 (Gaël, 2 décembre : « 23 h 59 » partout après un import) : un fichier à plusieurs onglets n'est plus lu au hasard du plus gros.
+// On garde tous les onglets, on propose celui qui ressemble le plus à ce qu'on importe (équipes : jour, heure, gymnase ; joueurs : prénom,
+// naissance, ou l'onglet au nom de l'équipe), et la personne peut en choisir un autre.
+export function sheetsOf(X, wb) {
+  return wb.SheetNames.map((name) => ({ name, rows: X.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '' }) }))
+    .filter((s) => s.rows.some((r) => r.some((c) => String(c ?? '').trim())));
+}
+export function sheetLooks(s) {
+  const heads = s.rows.slice(0, 10).flat().map((c) => (c instanceof Date ? '' : strip(c)));
+  return { teams: heads.some((h) => /^(jour|jours|heure|heures|horaire|horaires|gymnase|salle|lieu|creneau|creneaux)$/.test(h)),
+    people: heads.some((h) => h.includes('prenom') || h.includes('naiss')), team: heads.some((h) => /^(equipe|equipes|team|nomdelequipe)$/.test(h)) };
+}
+export function pickSheet(sheets, kind, hint = '') {
+  if (!sheets.length) return -1;
+  const sc = sheets.map((s) => {
+    const L = sheetLooks(s), nm = strip(s.name), text = s.rows.filter((r) => r.some((c) => /\p{L}{2,}/u.test(String(c ?? '')))).length;
+    let v = Math.min(text, 50) / 100 - (/lisezmoi|readme|notice|aide/.test(nm) ? 5 : 0);
+    if (kind === 'teams') v += (L.teams ? 10 : 0) + (/equipe/.test(nm) ? 5 : 0) - (L.people ? 8 : 0);
+    if (kind === 'players') v += (L.people ? 10 : 0) + (hint && nm === strip(hint) ? 20 : 0) - (L.teams && !L.people ? 8 : 0);
+    return v;
+  });
+  return sc.indexOf(Math.max(...sc));
+}

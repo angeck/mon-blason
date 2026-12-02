@@ -148,7 +148,7 @@ export const clubSeason = (season) => [club()?.name, season ? 'saison ' + season
 // ---------- Icônes des casquettes (n° 85, n° 98) ----------
 export const casqIcon = (k, size = 20) => icon(k === 'enfants' ? 'kids' : k === 'moi' ? 'user' : k === 'coach' || String(k).startsWith('coach:') ? 'flag' : k === 'president' ? 'crown' : (k === 'f:Directeur technique' || k === 'f:Directeur sportif') ? 'target' : 'user', size);
 // Écrans qui font partie d'un espace (le rôle ouvert est allumé dans « Mes rôles » sur ordinateur)
-export const SPACE_VIEWS = ['espace', 'rub', 'fonctions', 'journal', 'timport', 'fview']; // n° 133 : l'espace d'une fonction ouvert par le président garde « Président » allumé (Mes rôles, sur ordinateur)
+export const SPACE_VIEWS = ['espace', 'rub', 'fonctions', 'journal', 'timport', 'fview', 'cimport']; // n° 133 : l'espace d'une fonction ouvert par le président garde « Président » allumé (Mes rôles, sur ordinateur)
 
 // ---------- Onglets ----------
 const TABS = [['Accueil', 'home'], ['Agenda', 'cal'], ['Messages', 'msg'], ['Équipe', 'team'], ['Club', 'shield']];

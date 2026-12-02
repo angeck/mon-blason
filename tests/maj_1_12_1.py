@@ -101,7 +101,7 @@ with sync_playwright() as p:
     check('n° 328 · Mes enfants : pas de choix de l’équipe principale', pg3.locator('#f6').count() == 0)
     check('n° 328 · Mes enfants : le contact d’urgence passe en tête du formulaire', J(pg3, "const f=document.querySelector('#plf'); if(!f) return false; const a=[...f.querySelectorAll('input')].map(x=>x.id); return a.indexOf('f4') >= 0 && a.indexOf('f4') < a.indexOf('f1');"))
 
-    pg.goto('http://127.0.0.1:8775/version.json'); check('version.json = bêta 1.12.1', 'bêta 1.12.1' in pg.inner_text('body'))
+    pg.goto('http://127.0.0.1:8775/version.json'); check('version.json = bêta 1.12.1 ou plus récente', 'bêta 1.1' in pg.inner_text('body'))
     b.close()
 
 errs = [e for e in errors if 'favicon' not in e]

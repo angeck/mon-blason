@@ -6,11 +6,11 @@
 // Rappel : chaque droit est vérifié par la base (supabase/alpha_3_8_0.sql) ; l'écran n'est qu'un confort.
 import { BRAND } from '../config.js';
 import {
-  S, sb, esc, run, toast, render, refresh, armed, isArmed, ACTIONS, INPUTS, CHANGES, catsFor, club, GENRES, SEASON, hasArea, isPresident, team, norm, loadJs, plural,
+  S, sb, esc, run, toast, render, refresh, armed, isArmed, ACTIONS, INPUTS, CHANGES, catsFor, club, GENRES, SEASON, hasArea, isPresident, team, norm, loadJs, plural, hooks,
 } from './core.js';
 import { icon, field } from './ui.js';
-import { teamForm, autoName, loadXlsx } from './equipe.js';
-import { decodeText, bestSheet } from './importer.js';
+import { teamForm, autoName, loadXlsx, sheetBar } from './equipe.js';
+import { decodeText, sheetsOf, pickSheet } from './importer.js';
 
 import { parseTeams, teamDoubts } from './equipes_import.js';
 export { parseTeams, teamDoubts };
@@ -43,12 +43,15 @@ function dupBlock() {
 export function teamToolsBlock(inFold = false) {
   if (!(isPresident() || hasArea('technique'))) return '';
   // n° 116 : dans le dépliant « Équipes » du président, sans titre à part
-  return `${inFold ? '' : '<div class="sec"><h2>Créer des équipes</h2></div>'}${dupBlock()}<details class="card" data-tcreate="1" ${S.tcreate ? 'open' : ''}><summary>${icon('plus', 18)} Créer une équipe</summary>${teamForm({}, 'teamnew')}<p class="note">Une nouvelle équipe reste en mode fantôme (invisible des familles) jusqu'à ce que son coach, le bureau ou le président la rende visible.</p></details><button class="btn" data-act="timport">${icon('down', 20)}Importer des équipes (Excel, liste ou photo)</button>`;
+  return `${inFold ? '' : '<div class="sec"><h2>Créer des équipes</h2></div>'}${dupBlock()}<details class="card" data-tcreate="1" ${S.tcreate ? 'open' : ''}><summary>${icon('plus', 18)} Créer une équipe</summary>${teamForm({}, 'teamnew')}<p class="note">Une nouvelle équipe reste en mode fantôme (invisible des familles) jusqu'à ce que son coach, le bureau ou le président la rende visible.</p></details><button class="btn" data-act="timport">${icon('down', 20)}Importer des équipes (Excel, liste ou photo)</button>${hooks.clubImportBtn ? hooks.clubImportBtn() : ''}`; // bêta 1.13.0 · n° 334
 }
 
 // ---------- n° 102 · page « Importer des équipes » ----------
 const BLANK = () => ({ text: '', rows: null, photo: false });
 export function teamImportPage() {
+  const I0 = S.timp; return (I0 && I0.rows ? sheetBar(I0, 'timpsheet') : '') + teamImportPage0();
+}
+function teamImportPage0() {
   if (!(isPresident() || hasArea('technique'))) return '<p class="empty">Réservé au président et au bureau (accès Technique).</p>';
   const I = S.timp || (S.timp = BLANK());
   if (!I.rows) {
@@ -90,7 +93,8 @@ async function timpRead(input) {
 
 Object.assign(ACTIONS, {
   timport: () => { S.timp = BLANK(); S.view = { type: 'timport' }; render(); },
-  timpcheck: async () => { await timpRead(S.timp.text); },
+  timpcheck: async () => { S.timp.sheets = null; await timpRead(S.timp.text); },
+  timpsheet: async (el, d) => { const I = S.timp; if (!I?.sheets?.[+d.i]) return; I.sheet = +d.i; await timpRead(I.sheets[+d.i].rows); }, // bêta 1.13.0 · n° 335
   timpdel: (el, d) => { S.timp.rows.splice(+d.i, 1); if (!S.timp.rows.length) S.timp.rows = null; render(true); },
   timpback: () => { S.timp.rows = null; render(); },
   timpok: async () => {
@@ -138,7 +142,12 @@ CHANGES.push(async (t) => {
     try {
       const buf = await file.arrayBuffer();
       if (/\.(csv|txt)$/i.test(file.name) || /^text\//.test(file.type)) table = decodeText(buf);
-      else { let X; try { X = await loadXlsx(); } catch { toast("Lecture d'Excel impossible pour l'instant (connexion ?). Réessaie, ou enregistre le fichier en .csv."); return true; } table = bestSheet(X, X.read(buf, { type: 'array', cellDates: true })); }
+      else {
+        let X; try { X = await loadXlsx(); } catch { toast("Lecture d'Excel impossible pour l'instant (connexion ?). Réessaie, ou enregistre le fichier en .csv."); return true; }
+        // bêta 1.13.0 · n° 335 : l'onglet des équipes (jour, heure, gymnase) est proposé d'abord, les autres au choix
+        const sh = sheetsOf(X, X.read(buf, { type: 'array', cellDates: true })), k = pickSheet(sh, 'teams');
+        S.timp.sheets = sh.length > 1 ? sh : null; S.timp.sheet = k; table = sh[k]?.rows || [];
+      }
     } catch { toast('Fichier illisible : choisis un fichier Excel (.xlsx, .xls), OpenDocument (.ods) ou CSV.'); return true; }
     await timpRead(table); return true;
   }

@@ -52,8 +52,15 @@ export function teamSlot(t) {
   return [days.join(' et '), time].filter(Boolean).join(' ');
 }
 const teamGym = (t) => (String(t ?? '').match(RX_GYM)?.[0] || '').replace(/\s+/g, ' ').trim();
+// bêta 1.13.0 · n° 335 : une cellule date d'Excel devient « 2020-11-11 » (jamais lue comme une heure : c'était le « 23 h 59 ») ; une heure seule reste « 17:30 »
+const cellText = (c) => {
+  if (!(c instanceof Date)) return String(c ?? '').trim();
+  const d = new Date(c.getTime() + 30e3); // Excel arrondit à la seconde près (« 23:59:59 » pour minuit)
+  if (d.getFullYear() <= 1900) return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return new Date(c.getTime() + 12 * 3600e3).toISOString().slice(0, 10);
+};
 function toRows(input) {
-  if (Array.isArray(input)) return input.map((r) => (Array.isArray(r) ? r : [r]).map((c) => String(c ?? '').trim()));
+  if (Array.isArray(input)) return input.map((r) => (Array.isArray(r) ? r : [r]).map(cellText));
   return String(input || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : /\s\|\s/.test(l) ? l.split('|') : [l]).map((c) => c.trim()));
 }
 // Une ligne par équipe (ou par créneau : les lignes d'une même équipe sont regroupées, créneaux mis bout à bout)
