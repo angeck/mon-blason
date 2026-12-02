@@ -540,9 +540,11 @@ export function teamBand(tid, cur, fallback = '') {
 }
 // N° 116 : les cinq onglets de l'équipe, placés au bas du bloc bleu de l'en-tête dans l'espace de l'équipe
 // 5.16.0 · n° 252 : Planifier · Carnet du coach · Effectif · Stats ; « Pointer » n'est plus un onglet (bandeau « Aujourd'hui » le jour J)
-const TEAM_TABS = [['Planifier', 'planifier'], ['Carnet du coach', 'preparer'], ['Effectif', 'effectif'], ['Stats', 'stats']];
+// bêta 1.12.1 (Gaël, 2 décembre : une seule page par équipe, chacun y voit ce que ses rôles permettent) : + Réglages ; onglets filtrés par hooks.teamTabOk
+const TEAM_TABS = [['Planifier', 'planifier'], ['Carnet du coach', 'preparer'], ['Effectif', 'effectif'], ['Stats', 'stats'], ['Réglages', 'reglages']];
 export function teamTabs(tid, cur) {
-  return `<nav class="ttabs" aria-label="Équipe">${TEAM_TABS.map(([l, k]) => `<button data-act="tsgo" data-id="${esc(tid || '')}" data-tab="${k}" ${l === cur ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
+  const ok = hooks.teamTabOk || ((t, k) => k !== 'reglages');
+  return `<nav class="ttabs" aria-label="Équipe">${TEAM_TABS.filter(([, k]) => ok(tid, k)).map(([l, k]) => `<button data-act="tsgo" data-id="${esc(tid || '')}" data-tab="${k}" ${l === cur ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
 }
 // strip : bandeau de l'équipe dans la page ; jamais dans l'espace de l'équipe, où les onglets sont dans l'en-tête (n° 116)
 export function appelPage(eid, strip) {

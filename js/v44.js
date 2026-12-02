@@ -221,8 +221,10 @@ const BODY = {
   liccontact: () => contactCard('de licence'),
   // Correspondant rencontres
   renc: () => {
+    // bêta 1.12.1 : la page de chaque équipe (Planifier, Effectif en lecture), pour voir les rendez-vous existants avant d'en créer
+    const tp = `<div class="sec"><h2>Pages des équipes</h2></div><div class="chips">${live().map((t) => `<button class="chip" data-act="tsopen" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>`;
     const l = upcoming(S.events.filter((e) => !e.cancelled && ['Match', 'Plateau', 'Tournoi'].includes(e.type) && new Date(e.starts_at) < Date.now() + 60 * DAY));
-    return `<button class="btn main" data-act="evnew" data-type="Match">${icon('calplus', 20)}Nouveau match</button><div class="sec"><h2>Rencontres des 60 prochains jours</h2><span class="det">${l.length || ''}</span></div>`
+    return `<button class="btn main" data-act="evnew" data-type="Match">${icon('calplus', 20)}Nouveau match</button>${tp}<div class="sec"><h2>Rencontres des 60 prochains jours</h2><span class="det">${l.length || ''}</span></div>`
       + (l.length ? `<div class="card"><div class="list">${l.map((e) => evRow(e)).join('')}</div></div><p class="note">Ouvre une rencontre pour ajouter le gymnase ou préparer la convocation.</p>` : '<p class="empty">Aucun match, plateau ni tournoi dans les 60 prochains jours.</p>');
   },
   convoc: () => {
@@ -239,7 +241,7 @@ const BODY = {
     const rows = live().map((t) => { const cs = [...new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active' && m.team_id === t.id).map((m) => m.user_id))]; return `<button class="row" data-act="tsopen" data-id="${t.id}"><span class="g">${esc(t.name)}${t.state === 'Fantôme' ? ' · fantôme' : ''}${entTag(t.id)}<small>${cs.length ? esc(cs.map(name).join(', ')) : 'Sans coach'}</small></span><span class="pill ${cs.length ? 'blue' : 'wait'}" style="flex:none">${cs.length ? 'Coachs' : 'Nommer'}</span></button>`; }).join('');
     return [blk('demandes', 'Demandes de coachs', req.length ? `<div class="sec"><h2>Demandes de coachs</h2><span class="pill wait">${req.length}</span></div><div class="card lift">${pendRows(req)}</div>` : ''),
       blk('coachs', 'Coachs par équipe', `<div class="sec"><h2>Coachs par équipe</h2></div><div class="card"><div class="list">${rows || '<p class="empty">Aucune équipe.</p>'}</div></div><p class="note">Touche une équipe pour nommer son coach ou un coach assistant.</p><button class="btn" data-act="choursb">${icon('check', 20)}Heures des coachs</button>`),
-      blk('outils', 'Créer, importer, doublons', teamToolsBlock()), blk('equipes', 'Équipes', teamsBlock()), blk('ajout', 'Ajouter des joueurs', addPlayersBlock(liveIds()))];
+      blk('outils', 'Créer, importer, doublons', teamToolsBlock()), blk('equipes', 'Équipes', teamsBlock()), blk('joueurs', 'Effectif du club', hooks.clubPlayers()), blk('ajout', 'Ajouter des joueurs', addPlayersBlock(liveIds()))]; // bêta 1.12.1 · n° 330 : l'effectif du club
   },
   // n° 141 : la banque d'exercices du club, directement dans l'onglet (les plus récents, recherche dans la banque complète)
   exos: () => {
@@ -453,3 +455,8 @@ Object.assign(ACTIONS, {
   },
 });
 void team;
+
+// bêta 1.12.1 · n° 330 : l'effectif du club (tous les joueurs), le même écran partout : la liste des licences pour qui les voit
+// (président, secrétariat, licences, trésorerie), sinon les effectifs par équipe (DT, gestionnaire, vice-président)
+hooks.clubPlayers = () => licencesBlock() || effectifsBlock();
+ACTIONS.eqview = (el, d) => { S.eqview = d.v || null; render(true); };

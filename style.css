@@ -62,6 +62,7 @@ a{color:var(--pc-action)}
 .bigsplash{min-height:100vh;min-height:100dvh;background:#11162E}
 html.ouv,html.ouv body{background:#11162E;color:#FFFFFF}
 .bigsplash .wordmark{font-size:min(12.5vw,92px)}
+.clubsplash b{font-family:var(--pc-titre);font-weight:800;font-size:28px;color:#FFFFFF}.clubsplash .det{color:#A9AFC9} /* bêta 1.12.1 · n° 325 */
 /* bêta 1.7.3 · n° 288 : écran d'ouverture (chargement) et page avant la connexion : pas de colonne d'onglets, donc pas de marge à gauche ; logo au centre */
 @media (min-width:600px){html.ouv #app,#app:has(>.bigsplash){padding-left:0;max-width:800px}}
 .splash p{margin:0;color:var(--pc-texte-doux);font-size:17px}
@@ -1145,3 +1146,5 @@ html.ouv:has(.ouvert.web),html.ouv:has(.ouvert.web) body{background:var(--pc-fon
 /* bêta 1.12.0 : page admin « Classements » (captures lues par l'IA) */
 .capc.done{opacity:.7}
 .capc .stand td,.capc .stand th{padding-top:6px;padding-bottom:6px}
+/* bêta 1.12.1 · n° 330 et 331 : haut de Président › Équipes */
+.eqtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}

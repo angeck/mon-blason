@@ -1,7 +1,7 @@
 // mypocketclub · onglet Équipe, fiche d'équipe, ajout et import de joueurs (n° 7, 8, 26).
 import {
   hooks, S, sb, esc, run, toast, render, refresh, armed, isArmed, ACTIONS, FORMS, INPUTS, CHANGES, catsFor, club, GENRES, SEASON, NEXT_SEASON, XLSX_URL, seasonAfter,
-  active, isBoard, isPresident, coachOf, team, teamName, myTeamIds, myPlayers, playersOfTeam, pname, adminOf, toValidate, niceFirst, niceLast, norm,
+  active, isBoard, isPresident, isVP, hasArea, coachOf, team, teamName, myTeamIds, myPlayers, playersOfTeam, pname, adminOf, toValidate, niceFirst, niceLast, norm,
   loadJs, plural, fmtShort, evTeams, follows, mySelf, myKids, pl,
 } from './core.js';
 import { entTag } from './core.js';
@@ -113,9 +113,13 @@ export function teamPage(tid) {
   // bêta 1.6.0 · n° 78 : équipe d'un autre club en entente : les réglages restent au club porteur, ses coachs gardent leurs droits
   const board = isBoard() && !t.foreign, coach = coachOf(tid), ct = cteam(tid);
   if (!board && !coach && !myTeamIds().includes(tid)) return followView(tid);
-  let h = `<div class="card lift">${ct && ct.coaches != null ? `<div class="chips"><span class="pill blue">Coachs : ${ct.coaches}</span><span class="pill blue">Effectif : ${plural(ct.players, 'joueur')}</span></div>` : ''}<div class="kick">Créneaux et gymnase</div><div>${esc(t.slots || 'Non renseignés')}</div>${t.state === 'Fantôme' ? `<span class="pill wait">Fantôme · en attente de validation</span><p class="note">Visible du bureau et de ses coachs seulement, aucune notification. Les familles la verront une fois validée.</p>${!S.tsp ? '' : `<button class="btn main ${isArmed('tv' + tid) ? 'ink' : ''}" data-act="tvisible" data-id="${tid}">${isArmed('tv' + tid) ? "Confirmer : l'équipe devient visible des familles" : "Rendre l'équipe visible"}</button>`}` : t.state === 'Archivée' ? '<span class="pill">Archivée</span>' : ''}${!myTeamIds().includes(tid) ? followBtn(tid) : ''}</div>`;
+  // bêta 1.12.1 (claude/40b) : la fiche a deux onglets de la page de l'équipe, Effectif et Réglages ; ouverte d'ailleurs, elle montre tout
+  const part = S.view?.type === 'team' && S.view.id === tid ? S.view.part : null, E = part !== 'reglages', R = part !== 'effectif';
+  // gérer l'équipe : son coach, et le bureau qui gère les équipes ou les licences ; les autres fonctions du bureau la voient en lecture
+  const gest = coach || (board && (isPresident() || isVP() || hasArea('technique') || hasArea('secretariat')));
+  let h = !E ? '' : `<div class="card lift">${ct && ct.coaches != null ? `<div class="chips"><span class="pill blue">Coachs : ${ct.coaches}</span><span class="pill blue">Effectif : ${plural(ct.players, 'joueur')}</span></div>` : ''}<div class="kick">Créneaux et gymnase</div><div>${esc(t.slots || 'Non renseignés')}</div>${t.state === 'Fantôme' ? `<span class="pill wait">Fantôme · en attente de validation</span><p class="note">Visible du bureau et de ses coachs seulement, aucune notification. Les familles la verront une fois validée.</p>${!S.tsp ? '' : `<button class="btn main ${isArmed('tv' + tid) ? 'ink' : ''}" data-act="tvisible" data-id="${tid}">${isArmed('tv' + tid) ? "Confirmer : l'équipe devient visible des familles" : "Rendre l'équipe visible"}</button>`}` : t.state === 'Archivée' ? '<span class="pill">Archivée</span>' : ''}${!myTeamIds().includes(tid) ? followBtn(tid) : ''}</div>`;
   // n° 113 (n° 101 point 2) : la fiche reste consultable ; les boutons de gestion sont dans l'espace de l'équipe (onglet Effectif)
-  const manage = (board || coach) && !!S.tsp;
+  const manage = gest && !!S.tsp;
   // 5.2.1 : tant que l'équipe n'a pas de coach, « Nommer un coach » passe en haut de la page, déplié ; ensuite il reprend sa place plus bas
   const hasCoach = ct && ct.coaches != null ? ct.coaches > 0 : S.members.some((m) => m.team_id === tid && m.role === 'coach' && m.status === 'active');
   let nom = '';
@@ -125,20 +129,21 @@ export function teamPage(tid) {
     if (cands === undefined) loadCands(tid);
     nom = `<details class="card"${hasCoach ? '' : ' open'}><summary>${board ? 'Nommer un coach ou un assistant' : 'Ajouter un coach assistant'}</summary><form id="coachf" data-id="${tid}" class="stack">${field('cfu', 'Adulte du club', `<select id="cfu" name="user" ${cands && cands.length ? '' : 'disabled'}>${cands ? cands.map((x) => `<option value="${x.uid}">${esc(x.label)}</option>`).join('') || '<option value="">Aucun autre adulte dans le club</option>' : '<option value="">Chargement…</option>'}</select>`)}${board ? '<label class="check"><input type="checkbox" name="assistant"><span>Coach assistant</span></label>' : '<input type="hidden" name="assistant" value="on">'}<button class="btn main" type="submit" ${cands && cands.length ? '' : 'disabled'}>Nommer</button><p class="note">Tous les adultes membres du club (ils ont rejoint avec le code). Coach et coach assistant sont réservés aux adultes.</p></form></details>`;
   }
-  if (manage && !hasCoach) h += nom;
+  if (R && manage && !hasCoach) h += nom;
   if ((board || coach) && !S.tsp) h += `<button class="btn" data-act="tsgo" data-id="${tid}" data-tab="effectif">${icon('shield', 20)}Gérer dans l'espace de l'équipe</button>`;
   const vp = toValidate().filter((m) => m.team_id === tid);
-  if (manage && vp.length) h += `<div class="sec"><h2>Demandes à valider</h2><span class="pill wait">${vp.length}</span></div><div class="card">${pendRows(vp)}</div>`;
-  if (manage) h += (t.foreign ? `<div class="card pale"><b>Équipe en entente</b><p class="note" style="margin:0">Équipe de ${esc((S.entNames || {})[tid] || 'l’autre club')}, en entente avec ton club. Ses réglages et l’entente se gèrent dans ce club ; tu gardes tous tes droits de coach.</p></div>` : partnerBlock(t)) + (hooks.teamExtra ? hooks.teamExtra(tid) : '');
-  if (manage) {
-    h += `<button class="btn main" data-act="import" data-id="${tid}">${icon('plus', 20)}Ajouter des joueurs (un par un, liste, Excel, photo)</button>`;
-    h += `<details class="card"><summary>${board ? "Réglages de l'équipe" : "Créneaux de l'équipe"}</summary>${board ? teamForm(t, 'teamedit') : `<form id="teamslots" data-id="${tid}" class="stack">${field('tsl', 'Créneaux et gymnase', `<input id="tsl" name="slots" value="${esc(t.slots || '')}">`)}<button class="btn main" type="submit">Enregistrer</button></form>`}${t.partner_hidden && (t.partner_state || 'aucune') === 'aucune' ? `<button class="btn ghost small" data-act="pfshow" data-id="${tid}">Réafficher « Équipe en entente ? »</button>` : ''}</details>`;
+  if (E && manage && vp.length) h += `<div class="sec"><h2>Demandes à valider</h2><span class="pill wait">${vp.length}</span></div><div class="card">${pendRows(vp)}</div>`;
+  if (R && manage) h += (t.foreign ? `<div class="card pale"><b>Équipe en entente</b><p class="note" style="margin:0">Équipe de ${esc((S.entNames || {})[tid] || 'l’autre club')}, en entente avec ton club. Ses réglages et l’entente se gèrent dans ce club ; tu gardes tous tes droits de coach.</p></div>` : partnerBlock(t)) + (hooks.teamExtra ? hooks.teamExtra(tid) : '');
+  if (E && manage) h += `<button class="btn main" data-act="import" data-id="${tid}">${icon('plus', 20)}Ajouter des joueurs (un par un, liste, Excel, photo)</button>`;
+  if (R && manage) {
+    h += `<details class="card"${part === 'reglages' ? ' open' : ''}><summary>${board ? "Réglages de l'équipe" : "Créneaux de l'équipe"}</summary>${board ? teamForm(t, 'teamedit') : `<form id="teamslots" data-id="${tid}" class="stack">${field('tsl', 'Créneaux et gymnase', `<input id="tsl" name="slots" value="${esc(t.slots || '')}">`)}<button class="btn main" type="submit">Enregistrer</button></form>`}${t.partner_hidden && (t.partner_state || 'aucune') === 'aucune' ? `<button class="btn ghost small" data-act="pfshow" data-id="${tid}">Réafficher « Équipe en entente ? »</button>` : ''}</details>`;
     if (hasCoach) h += nom;
   }
-  if (board && manage) h += `<div class="btns">${t.state === 'Visible' ? `<button class="btn ghost small" data-act="tstate" data-id="${tid}" data-v="Fantôme">Repasser en mode fantôme</button>` : ''}${t.state !== 'Archivée' ? `<button class="btn ghost small ${isArmed('rn' + tid) ? 'danger armed' : ''}" data-act="trenew" data-id="${tid}">${isArmed('rn' + tid) ? `Confirmer : archiver et recréer pour ${seasonAfter(t.season)}` : `Archiver et reconduire pour ${seasonAfter(t.season)}`}</button>` : ''}</div>`;
+  if (R && board && manage) h += `<div class="btns">${t.state === 'Visible' ? `<button class="btn ghost small" data-act="tstate" data-id="${tid}" data-v="Fantôme">Repasser en mode fantôme</button>` : ''}${t.state !== 'Archivée' ? `<button class="btn ghost small ${isArmed('rn' + tid) ? 'danger armed' : ''}" data-act="trenew" data-id="${tid}">${isArmed('rn' + tid) ? `Confirmer : archiver et recréer pour ${seasonAfter(t.season)}` : `Archiver et reconduire pour ${seasonAfter(t.season)}`}</button>` : ''}</div>`;
   // n° 103 : « Supprimer (doublon) », séparé d'« Archiver », pour le président et le bureau Technique (corbeille 30 jours, restaurable)
-  if (canTrashTeam() && manage) h += `<div class="sec"><h2>Équipe en double ?</h2></div><div class="card"><p class="note" style="margin:0">Pour une équipe créée deux fois. Elle part à la corbeille pendant 30 jours : le bureau peut la restaurer. Pour la fin de saison, utilise plutôt « Archiver et reconduire ».</p>${dupBtn(tid)}</div>`;
-  return h + (board || coach ? teamRoster(tid) : ''); // n° 93 : la liste des familles est dans l'onglet Équipe, pas en double ici
+  if (R && canTrashTeam() && manage) h += `<div class="sec"><h2>Équipe en double ?</h2></div><div class="card"><p class="note" style="margin:0">Pour une équipe créée deux fois. Elle part à la corbeille pendant 30 jours : le bureau peut la restaurer. Pour la fin de saison, utilise plutôt « Archiver et reconduire ».</p>${dupBtn(tid)}</div>`;
+  if (part === 'reglages' && !manage) h += '<p class="empty">Les réglages de l’équipe sont gérés par son coach et le bureau.</p>';
+  return h + (E && (board || coach) ? teamRoster(tid) : ''); // n° 93 : la liste des familles est dans l'onglet Équipe, pas en double ici
 }
 
 // ---------- ajout et import de joueurs ----------

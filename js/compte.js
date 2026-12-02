@@ -110,7 +110,8 @@ Object.assign(ACTIONS, {
     if (r.role === 'bureau') { if (await run(sb.rpc('request_bureau', { p_club: S.clubId, p_code: null, p_fonction: r.fonction || 'Membre du bureau' }), isPresident() ? 'Fonction ajoutée.' : 'Demande envoyée au président.')) { S.rq = { role: 'joueur', team: '', open: false }; await refresh(); } return; }
     if (await run(sb.rpc('join_club', { p_code: club().join_code, p_role: r.role, p_team: r.team || null, p_child_first: r.childf || null, p_child_last: r.childl || null }), auto ? 'Rôle ajouté.' : 'Demande envoyée.')) { S.rq = { role: 'joueur', team: '', open: false }; await refresh(); }
   },
-  club: async (el, d) => { S.clubId = d.id; store.set('pc_club', d.id); S.tab = 0; S.view = null; S.names = {}; await refresh(); },
+  // bêta 1.12.1 · n° 325 : l'écran d'ouverture du nouveau club s'affiche tout de suite, le temps du chargement
+  club: async (el, d) => { S.clubId = d.id; store.set('pc_club', d.id); S.tab = 0; S.view = null; S.names = {}; S.switching = S.clubs[d.id] || { id: d.id }; render(); try { await refresh(); } finally { S.switching = null; render(true); } },
   leave: async () => { if (!armed('leave')) return; if (await run(sb.from('memberships').delete().eq('club_id', S.clubId).eq('user_id', S.me.id), 'Tu as quitté le club.')) { S.clubId = null; S.tab = 0; S.view = null; await refresh(); } },
   export: async () => {
     const d = await run(sb.rpc('export_my_data')); if (!d) return;

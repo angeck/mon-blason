@@ -86,8 +86,10 @@ export async function acceptParentInvite() {
 }
 // 5.3.0 : le président retire l'accès d'un joueur qui a un compte (ce club seulement) ; la fiche part à la corbeille 30 jours
 const accBtn = (p) => isPresident() && p.user_id && p.user_id !== S.me.id ? `<p class="note">Cette personne a un compte. « Supprimer le compte » retire son accès à ce club seulement (son compte reste valable ailleurs).</p>${delBtn('pacc', p.id, 'Supprimer le compte de ce joueur', 'Confirmer : accès retiré, fiche à la corbeille (30 jours)', isArmed('pacc' + p.id))}` : '';
-hooks.playerPage = (pid) => playerPage(pid); // bêta 1.11.0 : la fiche s'ouvre dans les rôles Mon profil et Mes enfants
-export function playerPage(pid) {
+hooks.playerPage = (pid, fam) => playerPage(pid, fam); // bêta 1.11.0 : la fiche s'ouvre dans les rôles Mon profil et Mes enfants
+// bêta 1.12.1 · n° 328 : fam = ouverte dans Mon profil ou Mes enfants : toujours la vue de la famille, quels que soient mes autres rôles
+// (pas de changement d'équipe, pas de rappel « Demande-le à la famille » ; le contact d'urgence passe en tête, bien visible)
+export function playerPage(pid, fam = false) {
   const p = pl(pid); if (!p) return '<p class="empty">Fiche introuvable (à la corbeille ?).</p>';
   // n° 113 : le staff modifie une fiche depuis l'espace de l'équipe (onglet Effectif) ; ouverte depuis l'onglet Équipe, elle est en lecture seule
   const staff = canEdit(p) && !isParentOf(p.id) && p.user_id !== S.me.id, ed = canEdit(p) && (!staff || !!S.tsp), cons = canConsent(p), board = isBoard(), a = adminOf(pid), c = p.consents || {}, pr = presence(pid), par = parentsOf(pid);
@@ -107,16 +109,17 @@ export function playerPage(pid) {
   if (hid) h += '<div class="card pale"><p class="note" style="margin:0">Coordonnées de la famille et contact d’urgence masqués par le président (Réglages › Droits).</p></div>';
   if (ed) {
     const em = (p.emergency_name || '').split(' ');
-    h += `<form id="plf" data-id="${pid}" class="card"><div class="grid2">${field('f1', 'Prénom', `<input id="f1" name="first_name" value="${esc(p.first_name)}" required>`)}${field('f2', 'Nom', `<input id="f2" name="last_name" value="${esc(p.last_name || '')}" required>`)}</div>
+    const emb = hid ? '' : `<div class="kick">Contact d'urgence</div>${fam && !p.emergency_phone ? '<p class="note" style="margin:0">À compléter : il sert le jour d’un accident.</p>' : ''}<div class="grid2">${field('f4', 'Prénom', `<input id="f4" name="em_first" value="${esc(em[0] || '')}">`)}${field('f4b', 'Nom', `<input id="f4b" name="em_last" value="${esc(em.slice(1).join(' '))}">`)}</div>
+    ${field('f5', "Téléphone d'urgence", `<input id="f5" name="emergency_phone" type="tel" value="${esc(p.emergency_phone || '')}">`)}`;
+    h += `<form id="plf" data-id="${pid}" class="card">${fam ? emb + '<div class="kick">Informations</div>' : ''}<div class="grid2">${field('f1', 'Prénom', `<input id="f1" name="first_name" value="${esc(p.first_name)}" required>`)}${field('f2', 'Nom', `<input id="f2" name="last_name" value="${esc(p.last_name || '')}" required>`)}</div>
     ${field('f3', 'Date de naissance', `<input id="f3" name="birth_date" type="date" value="${esc(p.birth_date || '')}">`)}
-    ${canManagePlayer(p) ? field('f6', 'Équipe principale', `<select id="f6" name="team_id">${S.teams.map((t) => `<option value="${t.id}" ${t.id === p.team_id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`) : ''}
-    ${hid ? '' : `<div class="kick">Contact d'urgence</div><div class="grid2">${field('f4', 'Prénom', `<input id="f4" name="em_first" value="${esc(em[0] || '')}">`)}${field('f4b', 'Nom', `<input id="f4b" name="em_last" value="${esc(em.slice(1).join(' '))}">`)}</div>
-    ${field('f5', "Téléphone d'urgence", `<input id="f5" name="emergency_phone" type="tel" value="${esc(p.emergency_phone || '')}">`)}`}
+    ${canManagePlayer(p) && !fam ? field('f6', 'Équipe principale', `<select id="f6" name="team_id">${S.teams.map((t) => `<option value="${t.id}" ${t.id === p.team_id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`) : ''}
+    ${fam ? '' : emb}
     ${hooks.playerFields ? hooks.playerFields(p) : ''}
     <p class="note">Ne saisis aucune information médicale (maladie, allergie, traitement).</p><button class="btn main" type="submit">Enregistrer</button></form>`;
   } else if (!hid) h += `<div class="card"><div>Contact d'urgence : ${esc(p.emergency_name || '—')} ${esc(p.emergency_phone || '')}</div></div>`;
   if (p.emergency_phone && !ed) h += `<a class="btn" href="tel:${esc(tel(p.emergency_phone))}">${icon('phone', 20)}Appeler le contact d'urgence</a>`;
-  if (hooks.playerExtra && !p.foreign) h += hooks.playerExtra(p, ed); // bêta 1.10.0 : sur le terrain, photo, présence, historique
+  if (hooks.playerExtra && !p.foreign) h += hooks.playerExtra(p, ed, fam); // bêta 1.10.0 : sur le terrain, photo, présence, historique
   // contact importé et invitation
   if ((p.parent_email || p.parent_phone) && (canManagePlayer(p) || isParentOf(p.id))) {
     const c0 = club(), inv = `Bonjour, ${c0.name} utilise ${BRAND.name} pour les convocations et les messages. Ouvre ${location.href.split('#')[0]}, crée ton compte puis « Rejoindre un club » avec le code ${c0.join_code} et le rôle « Parent de joueur » pour ${p.first_name}.`;

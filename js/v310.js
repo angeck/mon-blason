@@ -9,7 +9,7 @@ import {
   S, sb, esc, hooks, run, toast, render, refresh, armed, isArmed, ACTIONS, club, active, isBoard, isPresident, coachTeams, coachOf,
   SEASON, team, teamName, name, plural, fmtShort, hm, evTeams, store, toValidate, playersOfTeam, isMajor, myKids, mySelf, FONCTIONS, hasArea, fl,
 } from './core.js';
-import { entTag, canAllStats } from './core.js';
+import { entTag, canAllStats, isVP } from './core.js';
 import { icon, header, dayBadge, field, clubSeason, casqIcon } from './ui.js';
 import { upcoming, evCard, canCallRoll, appelPage, teamTabs, cancelBtn } from './agenda.js';
 import { plansForEvent, fmtMin, exosForCounts } from './coach.js';
@@ -35,7 +35,19 @@ export async function loadV310() {
 // ---------- n° 113 · contexte « espace de l'équipe » ----------
 // Pages qui gardent le bandeau de l'équipe quand on y arrive depuis l'espace de l'équipe (S.tsp = identifiant de l'équipe)
 const TEAM_CTX = { tspace: '', appel: 'Planifier', event: 'Planifier', evform: 'Planifier', team: 'Effectif', player: 'Effectif', import: 'Effectif', stats: 'Stats', plans: 'Carnet du coach', exos: 'Carnet du coach', exo: 'Carnet du coach', exoform: 'Carnet du coach', expick: 'Carnet du coach', tactics: 'Carnet du coach', tac: 'Carnet du coach' };
-const TAB_LABEL = { pointer: 'Planifier', planifier: 'Planifier', preparer: 'Carnet du coach', stats: 'Stats', effectif: 'Effectif' };
+const TAB_LABEL = { pointer: 'Planifier', planifier: 'Planifier', preparer: 'Carnet du coach', stats: 'Stats', effectif: 'Effectif', reglages: 'Réglages' };
+// bêta 1.12.1 : la page d'une équipe montre les onglets que mes rôles permettent (claude/40b) : coach de l'équipe : tout ;
+// président, vice-président, Technique (DT, gestionnaire) : tout sauf le Carnet (il est au coach) ; Rencontres et Événements : Planifier et Effectif (lecture)
+hooks.teamTabOk = (tid, k) => {
+  if (!tid) return k !== 'reglages';
+  const coach = coachOf(tid), full = isPresident() || isVP() || hasArea('technique');
+  if (k === 'preparer') return coach;
+  if (k === 'planifier') return coach || full || isBoard();
+  if (k === 'effectif') return coach || isBoard();
+  if (k === 'stats') return coach || canAllStats();
+  if (k === 'reglages') return coach || full;
+  return true;
+};
 function inCtx(v) {
   if (!S.tsp || !v || !(v.type in TEAM_CTX)) return false;
   if (v.type === 'tspace') return v.id === S.tsp;
@@ -48,7 +60,7 @@ export function syncTeamCtx() { if (!inCtx(S.view)) S.tsp = null; }
 // N° 116 : les onglets de l'équipe sont au bas du bloc bleu de l'en-tête (plus de bandeau de l'équipe dans la page)
 export function teamWrap(v, head, body) {
   if (!inCtx(v) || v.type === 'tspace' || String(head).includes('class="ttabs"')) return [head, body];
-  return [String(head).replace(/<header class="hd([^"]*)">/, '<header class="hd$1 tabbed">').replace(/<\/header>\s*$/, teamTabs(S.tsp, TEAM_CTX[v.type]) + '</header>'), body];
+  return [String(head).replace(/<header class="hd([^"]*)">/, '<header class="hd$1 tabbed">').replace(/<\/header>\s*$/, teamTabs(S.tsp, v.type === 'team' && v.part === 'reglages' ? 'Réglages' : TEAM_CTX[v.type]) + '</header>'), body];
 }
 const nextRoll = (tid) => upcoming(S.events.filter((e) => !e.cancelled && evTeams(e).includes(tid) && ROLL.includes(e.type) && canCallRoll(e) && new Date(e.starts_at) > Date.now() - 6 * 3600e3))[0];
 
@@ -315,7 +327,7 @@ Object.assign(ACTIONS, {
     S.tsp = tid; S.sel = null; if (wasIn) S.noStack = true;
     if (tab === 'stats') { S.st = { team: tid, period: S.st?.period || 'saison', all: !coachOf(tid) && canAllStats() }; // n° 286 : équipe ouverte depuis l'espace président
       S.view = { type: 'stats' }; render(); await ACTIONS.stteam(el, { id: tid }); return; }
-    if (tab === 'effectif') { S.view = { type: 'team', id: tid }; render(); return; }
+    if (tab === 'effectif' || tab === 'reglages') { S.view = { type: 'team', id: tid, part: tab }; render(); return; } // bêta 1.12.1 : Effectif et Réglages, deux onglets de la même fiche
     S.view = { type: 'tspace', id: tid, tab }; render();
   },
   paytap: () => toast('Le paiement en ligne arrive bientôt. En attendant, règle ta cotisation directement auprès du club.'),

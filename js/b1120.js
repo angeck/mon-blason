@@ -74,6 +74,24 @@ export function check(sport, rows) {
   if (full && sg !== sp) return `Le total des victoires (${sg}) n’égale pas celui des défaites (${sp}).`;
   return '';
 }
+// bêta 1.12.1 · n° 326 : le classement coupe les noms (« BOISSY BASKETBA ») : on les complète avec le seul nom des matchs qui commence pareil
+// (même règle que la base : standings_full) ; deux noms possibles (équipes - 1 et - 2) ou aucun : le nom reste coupé
+export const full = (name, games) => {
+  const n = norm(name); if (n.length < 4) return name;
+  const c = [...new Set(arr(games).flatMap((m) => [m.home, m.away]).filter((x) => x && norm(x) !== n && norm(x).startsWith(n)))];
+  return new Set(c.map(norm)).size === 1 ? c.sort()[0] : name;
+};
+export function fill(lec) { arr(lec.classement).forEach((r) => { r.team = full(r.team, lec.rencontres); }); return lec; }
+// contrôle avec les matchs (même règle que la base : standings_check_me)
+export function checkMe(sport, rows, games, me) {
+  if (!me || !arr(games).length) return '';
+  const mine = games.filter((m) => same(m.home, me) || same(m.away, me));
+  if (!mine.length) return `Notre équipe (${me}) n’apparaît dans aucun match lu : vérifie le nom choisi.`;
+  const w = mine.filter((m) => (same(m.home, me) ? m.sh > m.sa : m.sa > m.sh)).length, l = mine.filter((m) => (same(m.home, me) ? m.sh < m.sa : m.sa < m.sh)).length;
+  const r = arr(rows).find((x) => same(x.team, me)); if (!r) return '';
+  if (r.g != null && r.p != null) return w > r.g || l > r.p ? `Les matchs donnent ${w} victoire(s) et ${l} défaite(s) : plus que le classement de ${me}.` : '';
+  return sport === 'basket' && r.pts < 2 * w + l ? `Les matchs donnent ${w} victoire(s) et ${l} défaite(s), donc au moins ${2 * w + l} points ; le classement en donne ${r.pts}.` : '';
+}
 // le club et l'équipe d'une capture : noms du classement et des matchs, catégorie, genre, numéro (« - 1 »)
 export function guess(lec, list) {
   const names = [...arr(lec.classement).map((r) => r.team), ...arr(lec.rencontres).flatMap((m) => [m.home, m.away])];
@@ -111,7 +129,7 @@ function capCard(c, i, list) {
   if (c.state === 'lecture') return `<div class="row static"><span class="g">${esc(c.name)}<small>Lecture par l’IA…</small></span></div>`;
   if (c.state === 'erreur') return `<div class="row static"><span class="g">${esc(c.name)}<small style="color:var(--pc-non-texte)">${esc(c.msg)}</small></span><button class="btn small ghost" data-act="capdrop" data-i="${i}">Retirer</button></div>`;
   const L = c.lecture, basket = arr(list).filter((t) => /^Basket/.test(t.sport || 'Basket'));
-  const chk = L.classement.length ? check('basket', L.classement) : '';
+  const chk = L.classement.length ? check('basket', L.classement) || checkMe('basket', L.classement, L.rencontres, c.me) : '';
   const rows = L.classement.map((r) => `<tr class="${same(r.team, c.me) ? 'me' : ''}"><td>${r.r}</td><td class="tn">${esc(r.team)}</td><td><b>${r.pts}</b></td>${r.j != null ? `<td>${r.j}</td><td>${r.g ?? ''}</td><td>${r.p ?? ''}</td>` : ''}</tr>`).join('');
   const games = L.rencontres.map((m) => `<div class="det">${esc(m.date.split('-').reverse().slice(0, 2).join('/'))} · ${esc(m.home)} <b>${m.sh} – ${m.sa}</b> ${esc(m.away)}</div>`).join('');
   return `<div class="card capc ${c.state === 'enregistre' ? 'done' : ''}" style="gap:8px">
@@ -171,7 +189,7 @@ document.addEventListener('change', async (e) => {
         const image = await toB64(files[i]);
         const { data, error } = await sb.functions.invoke('lire-classement', { body: { image, type: 'image/jpeg' } });
         if (error || !data?.ok) Object.assign(c, { state: 'erreur', msg: data?.message || 'La lecture a échoué. Réessaie.' });
-        else { const g = guess(data.lecture, a.list); Object.assign(c, { state: 'lu', lecture: data.lecture, team_id: g.team_id, me: g.me }); }
+        else { const lec = fill(data.lecture), g = guess(lec, a.list); Object.assign(c, { state: 'lu', lecture: lec, team_id: g.team_id, me: g.me }); }
       } catch { Object.assign(c, { state: 'erreur', msg: 'Image illisible.' }); }
       render(true);
     }
@@ -194,7 +212,7 @@ async function saveTeam(tid) {
 }
 Object.assign(ACTIONS, {
   capsave: async (el, d) => { const c = A().caps[+d.i]; if (c && await saveTeam(c.team_id)) { toast('Classement enregistré.'); hooks.vitInReset && hooks.vitInReset(); loadList(); } },
-  capall: async () => { const ids = [...new Set(A().caps.filter((c) => c.state === 'lu' && c.team_id && !(c.lecture.classement.length && check('basket', c.lecture.classement))).map((c) => c.team_id))];
+  capall: async () => { const ids = [...new Set(A().caps.filter((c) => c.state === 'lu' && c.team_id && !(c.lecture.classement.length && (check('basket', c.lecture.classement) || checkMe('basket', c.lecture.classement, c.lecture.rencontres, c.me)))).map((c) => c.team_id))];
     let n = 0; for (const id of ids) if (await saveTeam(id)) n++; toast(`${n} équipe${n > 1 ? 's' : ''} mise${n > 1 ? 's' : ''} à jour.`); hooks.vitInReset && hooks.vitInReset(); loadList(); },
   capdrop: (el, d) => { A().caps.splice(+d.i, 1); render(true); },
   vsave: async (el, d) => { const url = (document.querySelector(`[data-vurl="${d.id}"]`)?.value || '').trim();

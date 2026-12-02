@@ -154,7 +154,7 @@ export function playersCard(link = '') {
 // =====================================================================
 // Espace du président (onglets dans js/v310.js)
 // =====================================================================
-const TFLT = { nocoach: ['Sans coach', (t) => !coachIdsOf(t.id).length], ghost: ['Mode fantôme', (t) => t.state === 'Fantôme'] };
+const TFLT = { arch: ['Archivées', () => false], nocoach: ['Sans coach', (t) => !coachIdsOf(t.id).length], ghost: ['Mode fantôme', (t) => t.state === 'Fantôme'] };
 function gymsNow() {
   if (S.gymsClub !== S.clubId) { S.gymsClub = S.clubId; S.gyms = null; const cid = S.clubId; sb.from('club_gyms').select('id,name,address,position,created_at').eq('club_id', cid).order('position').order('created_at').then(({ data }) => { if (S.clubId === cid) { S.gyms = Array.isArray(data) ? data : []; render(true); } }, () => {}); }
   return S.gyms || [];
@@ -248,9 +248,13 @@ hooks.presBureau = (qui = '') => {
 
 // Équipes : filtres, tableau (ordinateur) ou liste (téléphone, tablette), puis créer, importer et doublons
 hooks.presEquipes = (tools = '', add = '') => {
-  const all = live(), flt = TFLT[S.tflt], l = flt ? all.filter(flt[1]) : all, pres = Object.fromEntries(presenceByTeam().map((x) => [x.t.id, x]));
+  // bêta 1.12.1 · n° 330 et 331 : « Équipes / Joueurs » (l'effectif du club, même écran que le secrétariat), « Créer une équipe » en haut, filtre « Archivées »
+  const arch = S.teams.filter((t) => !t.deleted_at && t.state === 'Archivée' && !t.foreign);
+  const all = live(), flt = TFLT[S.tflt], l = S.tflt === 'arch' ? arch : flt ? all.filter(flt[1]) : all, pres = Object.fromEntries(presenceByTeam().map((x) => [x.t.id, x]));
   const chip = (v, lab, n) => `<button class="chip" data-act="tflt" data-v="${v}" aria-pressed="${(S.tflt || '') === v}">${esc(lab)} · ${n}</button>`;
-  const head = `<div class="chips">${chip('', 'Toutes', all.length)}${chip('nocoach', 'Sans coach', all.filter(TFLT.nocoach[1]).length)}${chip('ghost', 'Mode fantôme', all.filter(TFLT.ghost[1]).length)}</div>`;
+  const head = `<div class="chips">${chip('', 'Toutes', all.length)}${chip('nocoach', 'Sans coach', all.filter(TFLT.nocoach[1]).length)}${chip('ghost', 'Mode fantôme', all.filter(TFLT.ghost[1]).length)}${arch.length ? chip('arch', 'Archivées', arch.length) : ''}</div>`;
+  const joueurs = S.eqview === 'joueurs', top = `<div class="eqtop"><div class="chips" style="margin:0"><button class="chip" data-act="eqview" data-v="" aria-pressed="${!joueurs}">Équipes</button><button class="chip" data-act="eqview" data-v="joueurs" aria-pressed="${joueurs}">Joueurs · effectif du club</button></div>${tools ? `<button class="btn small main" data-act="tcreateopen">${icon('plus', 18)}Créer une équipe</button>` : ''}</div>`;
+  if (joueurs) return `<div class="dash" data-pro="1">${top}${(hooks.clubPlayers ? hooks.clubPlayers() : '') || '<p class="empty">Pas de liste des joueurs pour ta fonction.</p>'}</div>`;
   const stat = (t) => (t.state === 'Fantôme' ? tag('Mode fantôme', '') : !coachIdsOf(t.id).length ? tag('Sans coach', 'wait') : tag('Active', 'ok'));
   const fee = (t) => { const r = ownPlayers().filter((p) => p.team_id === t.id).map((p) => S.padmin.find((a) => a.player_id === p.id)).filter((a) => a && !a.nofee && a.fee_amount != null); return r.length ? pct(r.filter((a) => (+a.fee_paid || 0) >= +a.fee_amount).length, r.length) + ' %' : '—'; };
   const lic = (t) => { const r = ownPlayers().filter((p) => p.team_id === t.id); return r.filter((p) => S.padmin.find((a) => a.player_id === p.id)?.licence_state === 'Licencié').length + ' / ' + r.length; };
@@ -261,7 +265,7 @@ hooks.presEquipes = (tools = '', add = '') => {
   const list = `<div class="card notpc"><div class="list">${sorted.map((t) => `<button class="row" data-act="tsopen" data-id="${t.id}"><span class="g">${esc(t.name)}<small>${esc([t.category !== t.name ? t.category : '', coachIdsOf(t.id).length ? coachIdsOf(t.id).map(name).join(', ') : 'sans coach', plural(nb(t), 'joueur')].filter(Boolean).join(' · '))}</small></span>${t.state === 'Fantôme' ? tag('fantôme', '') : ''}<span class="chev"></span></button>`).join('')}</div></div>`;
   const body = sorted.length ? table + list : `<p class="empty">${flt ? 'Aucune équipe dans ce cas.' : 'Aucune équipe pour l’instant.'}</p>`;
   const stats = canAllStats() ? `<button class="btn small" data-act="cstats" style="align-self:flex-start">${icon('team', 18)}Statistiques des équipes</button>` : ''; // n° 286
-  return `<div class="dash" data-pro="1"><div class="eqhead"><div class="det">${plural(all.length, 'équipe')} · ${plural(ownPlayers().length, 'joueur')} · ${plural(new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active').map((m) => m.user_id)).size, 'coach', 'coachs')}</div>${head}${stats}</div>${body}<div class="dsec" id="eqtools"><div class="kick">Créer, importer, doublons</div>${tools}${add}</div></div>`;
+  return `<div class="dash" data-pro="1">${top}<div class="eqhead"><div class="det">${plural(all.length, 'équipe')} · ${plural(ownPlayers().length, 'joueur')} · ${plural(new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active').map((m) => m.user_id)).size, 'coach', 'coachs')}</div>${head}${stats}</div>${body}<div class="dsec" id="eqtools"><div class="kick">Créer, importer, doublons</div>${tools}${add}</div></div>`;
 };
 
 // Réglages › Club : fiche du club (fédération, numéro d'affiliation) ; président et vice-président (vérifié par la base)

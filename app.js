@@ -7,7 +7,7 @@ import {
   S, sb, $, run, toast, hooks, ACTIONS, FORMS, INPUTS, CHANGES, club, active, isActive, ROLES, roleLabel, teamName, teamsLabel, evTeams, pl, pname, team,
   store, loadMe, loadClub, loadGroup, checkVersion, fmtShort, hm, esc, timeRange,
 } from './js/core.js';
-import { header, tabBar, seeTab, applyTheme, wordmark, icon } from './js/ui.js';
+import { header, tabBar, seeTab, applyTheme, wordmark, icon, crest } from './js/ui.js';
 import { authScreen, cguScreen, onboarding, legalScreen, publicHome, publicClubScreen, recoveryScreen, mountCaptcha, openPendingJoin, restoreForm, pendingJoin, leaveJoin } from './js/auth.js';
 import { homeTab, homeTitle } from './js/accueil.js';
 import { agendaTab, eventForm, eventPage, appelPage } from './js/agenda.js';
@@ -84,6 +84,7 @@ function render(keep) {
   else if (!S.session) html = vt === 'legal' ? legalScreen() : (vt === 'auth' || (!vt && S.joinFresh && pendingJoin())) ? authScreen() : vt === 'pclub' ? publicClubScreen(S.view.id) : vt === 'creq' || vt === 'reco' ? V37_TOP[vt](S.view) : publicHome(); // n° 96 : demande d'ajout d'un club, aussi sans compte
   else if (S.recovery) html = recoveryScreen();
   else if (!S.me) html = `<div class="splash bigsplash" data-ouv="1">${wordmark(Math.min(92, Math.round(innerWidth * 0.125)), null, true)}</div>`; // n° 90 ; 5.0.0 : fond encre, comme l'écran d'ouverture
+  else if (S.switching) html = `<div class="splash bigsplash clubsplash" data-ouv="1">${crest(S.switching, 96)}<b>${esc(S.switching.name || '')}</b><span class="det">Chargement du club…</span></div>`; // bêta 1.12.1 · n° 325
   else if (vt === 'legal') html = legalScreen();
   else if (vt === 'pclub') html = publicClubScreen(S.view.id);
   else if (S.me.deleted_at) html = deletedScreen();

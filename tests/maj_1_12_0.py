@@ -117,7 +117,7 @@ with sync_playwright() as p:
     pg.click('[data-act=vsave][data-id="t-v1"]'); pg.wait_for_timeout(600)
     c = pg.evaluate("window.__CALLS.filter(c=>c[0]==='rpc'&&c[1]==='standings_admin_volley').map(c=>c[2])")
     check('F · volley : l’adresse de la poule est enregistrée (lecture tout de suite, puis chaque nuit)', len(c) == 1 and c[0]['p_team'] == 't-v1' and 'poule=MXA' in c[0]['p_url'])
-    pg.goto('http://127.0.0.1:8773/version.json'); check('version.json = bêta 1.12.0', 'bêta 1.12.0' in pg.inner_text('body'))
+    pg.goto('http://127.0.0.1:8773/version.json'); check('version.json = bêta 1.12.0 ou plus récente', 'bêta 1.12' in pg.inner_text('body'))
     pg.context.close()
     b.close()
 srv.shutdown()

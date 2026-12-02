@@ -4,7 +4,7 @@
 //   Onglet Équipe = vue simplifiée de la page de l'équipe de la vitrine (+ ce qui n'est pas public), avec un bouton vers la page complète.
 //   Onglet Club = vue simplifiée de la vitrine du club (+ code, contacts), avec un bouton vers la vitrine.
 import { S, sb, esc, hooks, render, ACTIONS, club, team, teamName, plural, mySelf, myKids, myTeamIds, follows, evTeams, coachOf, isBoard, SEASON } from './core.js';
-import { icon, crest } from './ui.js';
+import { icon } from './ui.js';
 import { makeRender } from './vitrine_render.js';
 
 const FAM = ['moi', 'enfants'];
@@ -25,11 +25,11 @@ hooks.famTodo = () => [...mySelf(), ...myKids()].reduce((n, p) => n + (missing(p
 // ---------- pages des rôles « Mon profil » et « Mes enfants » ----------
 hooks.famSpace = (k) => {
   const page = hooks.playerPage;
-  if (k === 'moi') { const p = mySelf()[0]; return { title: 'Mon profil', body: p && page ? page(p.id) : '<p class="empty">Pas de fiche joueur à ton nom.</p>' }; }
+  if (k === 'moi') { const p = mySelf()[0]; return { title: 'Mon profil', body: p && page ? page(p.id, true) : '<p class="empty">Pas de fiche joueur à ton nom.</p>' }; }
   const ks = myKids(); if (!ks.length) return { title: 'Mes enfants', body: '<p class="empty">Aucune fiche d’enfant reliée à ton compte.</p>' };
   if (!ks.some((p) => p.id === S.kidSel)) S.kidSel = ks[0].id;
   const chips = ks.length > 1 ? `<div class="chips">${ks.map((p) => `<button class="chip" data-act="kidsel" data-id="${p.id}" aria-pressed="${p.id === S.kidSel}">${esc(p.first_name)}${missing(p) ? ' ·  à compléter' : ''}</button>`).join('')}</div>` : '';
-  return { title: ks.length > 1 ? 'Mes enfants' : esc(ks[0].first_name), body: chips + (page ? page(S.kidSel) : '') };
+  return { title: ks.length > 1 ? 'Mes enfants' : esc(ks[0].first_name), body: chips + (page ? page(S.kidSel, true) : '') };
 };
 ACTIONS.kidsel = (el, d) => { S.kidSel = d.id; render(true); };
 
@@ -82,11 +82,12 @@ hooks.teamView = (tid) => {
 };
 
 // ---------- onglet Club : la vitrine du club ----------
+// bêta 1.12.1 · n° 327 (Gaël, 2 décembre) : le blason et le nom ne sont plus répétés sous l'en-tête ; la carte garde le sport, la ville et les chiffres
 hooks.clubView = (priv) => {
   const c = club(); if (!c) return '';
   const d = vitData();
   const n = d?.counts || {}, sub = [sportOf(c), c.city || '', txt(d?.content?.founded) ? 'fondé en ' + txt(d.content.founded) : ''].filter(Boolean).join(' · ');
-  let h = `<div class="card lift tview"><div class="row static" style="gap:12px">${crest(c, 56)}<span class="g"><b class="tvname">${esc(c.name)}</b><small>${esc(sub)}</small></span></div>
+  let h = `<div class="card lift tview"><small class="det">${esc(sub)}</small>
     ${d ? nums([pl(+n.teams || 0, 'équipe'), pl(+n.players || 0, 'licencié'), pl(+n.gyms || 0, 'gymnase')]) : ''}${d && txt(d.content?.lead) ? `<p class="det" style="margin-top:10px">${esc(txt(d.content.lead))}</p>` : ''}</div>`;
   h += priv || '';
   if (d === undefined) return h + waitCard;

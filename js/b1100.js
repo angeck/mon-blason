@@ -111,9 +111,9 @@ hooks.playerSave = async (v, pid, row) => {
 };
 
 // ---------- fiche joueur : blocs ----------
-hooks.playerExtra = (p, ed) => {
+hooks.playerExtra = (p, ed, fam) => {
   let h = '';
-  const staff = coachOf(p.team_id) || isBoard();
+  const staff = !fam && (coachOf(p.team_id) || isBoard()); // bêta 1.12.1 · n° 328 : dans Mon profil et Mes enfants, jamais la vue de l'encadrement
   // rappel du contact d'urgence (encadrement), sauf si le président masque les coordonnées
   if (staff && !p.emergency_phone && !contactsHidden()) h += `<div class="card warn"><b>Contact d’urgence à compléter</b><span class="note" style="color:var(--pc-texte-ecran)">Demande-le à la famille : il sert le jour d’un accident.</span></div>`;
   // sur le terrain (lecture)
