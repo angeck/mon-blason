@@ -43,7 +43,7 @@ with sync_playwright() as p:
         pg.locator('nav.ttabs [data-act=ptab][data-v=effectif]').first.dispatch_event('click'); pg.wait_for_timeout(400)
         check(f'{nom} · vice-président › Effectif : l’effectif du club', 'joueurs, licences et cotisations' in T(pg))
         pg.locator('nav.ttabs [data-act=ptab][data-v=bureau]').first.dispatch_event('click'); pg.wait_for_timeout(400)
-        check(f'{nom} · vice-président › Bureau : en lecture (ni « Nommer », ni page des fonctions)', pg.locator('[data-act=fonctions]').count() == 0 and pg.locator('.fgrid button').count() == 0 and pg.locator('.fgrid .fcard').count() >= 3)
+        check(f'{nom} · vice-président › Bureau : sans « Nommer » ; depuis la 1.17.0, les fonctions de ses accès s’ouvrent (pas la vitrine)', pg.locator('[data-act=fonctions]').count() == 0 and pg.locator('.fgrid [data-act=fview]').count() >= 3 and pg.locator('.fgrid [data-act=fview][data-v="Responsable vitrine"]').count() == 0)
         pg.locator('nav.ttabs [data-act=ptab][data-v=reglages]').first.dispatch_event('click'); pg.wait_for_timeout(400)
         t = T(pg)
         check(f'{nom} · vice-président › Réglages : fiche du club, sans zone sensible ni droits', pg.locator('[data-clubid]').count() == 1 and pg.locator('#cdel, [data-act=poffer], [data-clubset=coach_sees_fees], [data-clubset=public_listed]').count() == 0 and 'transférer la présidence' not in t)
@@ -77,7 +77,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     check('page d’un match : bouton « Classement de … » quand le classement est connu', r and pg.locator(f'[data-act=clubmatch][data-id="{r}"]').count() == 1 and '2e sur 2' in T(pg))
 
-    pg.goto('http://127.0.0.1:8781/version.json'); check('version.json = bêta 1.16.0', 'bêta 1.16.0' in pg.inner_text('body'))
+    pg.goto('http://127.0.0.1:8781/version.json'); check('version.json = bêta 1.16.0 ou plus récente', re.search(r'bêta 1\.(1[6-9]|[2-9]\d)', pg.inner_text('body')))
     b.close()
 
 errs = [e for e in errors if 'favicon' not in e]

@@ -357,7 +357,7 @@ export function exoPage(id) {
 }
 
 // ---------- formulaire d'exercice ----------
-const AI_PROMPT = (sp) => `Propose un exercice de ${sp === 'Volley-ball' ? 'volley' : 'basket'} pour [catégorie, ex. U11] sur [thème, ex. la passe]. Écris-le avec tes propres mots, sans recopier de livre ni de site. Réponds exactement ainsi :
+const AI_PROMPT = (sp) => `Propose un exercice de ${sp === 'Volley-ball' ? 'volley' : 'basket'} pour [catégorie, ex. ${sp === 'Volley-ball' ? 'M11' : 'U11'}] sur [thème, ex. la passe]. Écris-le avec tes propres mots, sans recopier de livre ni de site. Réponds exactement ainsi :
 Nom : …
 Catégorie : Échauffement, Technique, Tactique, Physique, Jeu ou Retour au calme
 Durée : … minutes

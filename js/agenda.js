@@ -507,12 +507,12 @@ function announced(p, eid) {
   return r.some((x) => x.answer === 'oui') ? 'oui' : r.some((x) => x.answer === 'non') ? 'non' : '';
 }
 const ROLL_TYPES = ['Entraînement', 'Plateau', 'Match', 'Tournoi'];
-// Catégorie d'âge affichée sur la tuile : U + (année de fin de saison − année de naissance)
+// Catégorie d'âge affichée sur la tuile : U (basket) ou M (volley) + (année de fin de saison − année de naissance)
 function ageCat(p) {
   if (!p.birth_date) return '';
   const t = S.teams.find((x) => x.id === p.team_id), end = +(String(t?.season || SEASON).split('-')[1] || new Date().getFullYear());
   const n = end - +p.birth_date.slice(0, 4);
-  return n > 0 && n < 21 ? 'U' + n : '';
+  return n > 0 && n < 21 ? (setSport() ? 'M' : 'U') + n : ''; // bêta 1.17.0 (audit 21c, 2.3) : M au volley
 }
 // Six états, toujours couleur + icône : oui (jaune) · non (gris) · sans réponse (pointillé orange) · présent (bleu) · retard (bleu pâle) · absent (fin)
 function tileState(p, eid, ended) {

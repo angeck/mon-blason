@@ -465,4 +465,18 @@ void team;
 
 // bêta 1.12.1 · n° 330 : l'effectif du club (tous les joueurs), le même écran partout : la liste des licences pour qui les voit
 // (président, secrétariat, licences, trésorerie), sinon les effectifs par équipe (DT, gestionnaire, vice-président)
-hooks.clubPlayers = () => licencesBlock() || effectifsBlock();
+// bêta 1.17.0 (audit claude/21c, 2.5) : qui ne lit pas les licences (directeur technique, gestionnaire de l'appli) voit les joueurs
+// de chaque équipe, sans licence ni cotisation (avant : « 0 licencié · 0 préinscrit » partout, faux)
+function rosterBlock() {
+  if (!isBoard()) return '';
+  const q = (S.rosterQ || '').trim().toLowerCase();
+  const ofTeam = (tid) => S.players.filter((p) => !p.deleted_at && !p.from_partner && (p.team_id === tid || (S.pteams || []).some((x) => x.player_id === p.id && x.team_id === tid)))
+    .filter((p) => !q || `${p.first_name} ${p.last_name}`.toLowerCase().includes(q)).sort((a, b) => (a.last_name || '').localeCompare(b.last_name || '', 'fr') || a.first_name.localeCompare(b.first_name, 'fr'));
+  const ts = live().sort((a, b) => String(a.category).localeCompare(String(b.category), 'fr', { numeric: true }) || a.name.localeCompare(b.name, 'fr'));
+  const total = new Set(S.players.filter((p) => !p.deleted_at && !p.from_partner).map((p) => p.id)).size;
+  const blocks = ts.map((t) => { const l = ofTeam(t.id); if (q && !l.length) return '';
+    return `<details class="card" ${q ? 'open' : ''}><summary>${esc(t.name)}${t.state === 'Fantôme' ? ' · fantôme' : ''} <span class="det">${plural(l.length, 'joueur')}</span></summary><div class="list">${l.length ? l.map((p) => `<button class="row" data-act="player" data-id="${p.id}"><span class="g">${esc(`${p.first_name} ${p.last_name || ''}`.trim())}${p.birth_date ? `<small>Année de naissance ${esc(p.birth_date.slice(0, 4))}</small>` : ''}</span><span class="chev"></span></button>`).join('') : '<p class="empty">Aucun joueur pour l’instant.</p>'}</div></details>`; }).join('');
+  return `<div class="sec"><h2>Effectif du club</h2><span class="det">${plural(total, 'joueur')} · ${plural(ts.length, 'équipe')}</span></div><div class="field"><input id="rq" type="search" placeholder="Rechercher un joueur (prénom ou nom)" value="${esc(S.rosterQ || '')}" data-rq="1" aria-label="Rechercher un joueur"></div>${blocks || '<p class="empty">Aucun joueur ne correspond.</p>'}<p class="note">Licences et cotisations : secrétariat et trésorerie.</p>`;
+}
+document.addEventListener('input', (e) => { if (!e.target?.matches?.('[data-rq]')) return; S.rosterQ = e.target.value; const pos = e.target.selectionStart; render(true); const i = document.getElementById('rq'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch { /* */ } } });
+hooks.clubPlayers = () => licencesBlock() || rosterBlock();

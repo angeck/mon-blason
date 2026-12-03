@@ -24,8 +24,16 @@ function lastOf(tid) {
   // sinon : le score saisi par le coach (n° 77)
   const e = S.events.filter((x) => (x.team_ids || []).includes(tid) && x.scores?.length).sort((a, b) => b.starts_at.localeCompare(a.starts_at))[0];
   if (!e) return null;
+  // bêta 1.17.0 : un plateau ou un tournoi (plusieurs rencontres) : le bilan, comme l'ancien encart (« 2 victoires, 1 défaite ») ;
+  // un match de volley saisi par le coach : ses sets (ils manquaient depuis la 1.12.0)
+  if (e.scores.length > 1) {
+    const L = e.scores, w = L.filter((x) => +x.us > +x.them).length, lo = L.filter((x) => +x.us < +x.them).length, d = L.length - w - lo;
+    const pl = (n, a) => n + ' ' + a + (n > 1 ? 's' : '');
+    return { at: e.starts_at, known: e.score_at || e.starts_at, multi: [e.type, [pl(w, 'victoire'), pl(lo, 'défaite'), d ? pl(d, 'nul') : ''].filter(Boolean).join(', ')].join(' · '), opp: '', home: e.at_home !== false, sets: '', k: w > lo ? 'v' : lo > w ? 'd' : 'n' };
+  }
   const l = e.scores[0], us = +l.us, them = +l.them;
-  return { at: e.starts_at, known: e.score_at || e.starts_at, us, them, opp: l.opponent || e.opponents || '', home: e.at_home !== false, sets: '', k: kOf(us, them) };
+  const sets = Array.isArray(l.sets) ? l.sets.filter((x) => Array.isArray(x) && x.length === 2).map((x) => x[0] + '-' + x[1]).join(' · ') : '';
+  return { at: e.starts_at, known: e.score_at || e.starts_at, us, them, opp: l.opponent || e.opponents || '', home: e.at_home !== false, sets, k: kOf(us, them) };
 }
 const day = (iso) => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const seenKey = (tid, r) => 'pc_res_' + tid + '_' + String(r.at).slice(0, 16);
@@ -44,7 +52,7 @@ hooks.homeResults = () => {
   const sum = scope === 'club' && rows.length > 1 ? `<p class="note" style="margin:0 0 2px">Ce week-end au club : <b>${v} victoire${v > 1 ? 's' : ''}</b> sur ${rows.length} match${rows.length > 1 ? 's' : ''}</p>` : '';
   return `<div class="sec"><h2>Résultats</h2></div>${chips}${sum}<div class="card"><div class="list">${rows.length ? rows.map(({ tid, r }) => `<button class="row hres" data-act="resseen" data-id="${tid}" data-k="${esc(seenKey(tid, r))}">
     <span class="hrk res-k-${r.k}" aria-hidden="true">${r.k === 'v' ? 'V' : r.k === 'd' ? 'D' : 'N'}</span>
-    <span class="g">${esc(teamName(tid))} · ${VERD[r.k]} ${r.us} – ${r.them}<small>${r.opp ? `${r.home ? 'Contre' : 'Chez'} ${esc(r.opp)} · ` : ''}${esc(day(r.at))}${hooks.rankOf(tid) ? ' · ' + hooks.rankOf(tid) : ''}${r.sets ? '<br>' + esc(r.sets) : ''}</small></span><span class="chev"></span></button>`).join('')
+    <span class="g">${esc(teamName(tid))} · ${r.multi ? esc(r.multi) : `${VERD[r.k]} ${r.us} – ${r.them}`}<small>${r.opp ? `${r.home ? 'Contre' : 'Chez'} ${esc(r.opp)} · ` : ''}${esc(day(r.at))}${hooks.rankOf(tid) ? ' · ' + hooks.rankOf(tid) : ''}${r.sets ? '<br>' + esc(r.sets) : ''}</small></span><span class="chev"></span></button>`).join('')
     : `<p class="empty">Pas de nouveau résultat pour ${mine.length > 1 ? 'tes équipes' : 'ton équipe'}.</p>`}</div></div>`;
 };
 // toucher un résultat : il est vu (il quitte l'Accueil) et la page de l'équipe s'ouvre

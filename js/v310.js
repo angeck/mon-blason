@@ -207,6 +207,10 @@ const PTABS = [['ensemble', 'Vue d’ensemble'], ['demandes', 'Demandes'], ['bur
 export const VPK = 'f:Vice-président';
 const vpMode = () => !isPresident() && isVP() && S.casq === VPK;
 export const presK = () => (!isPresident() && isVP() ? VPK : 'president');
+// bêta 1.17.0 (audit claude/21c, point 1.1) : les fonctions dont le vice-président ouvre la page depuis Bureau (ses accès :
+// trésorerie, secrétariat, technique, communication, événements) ; pas la vitrine, le sponsoring, ni sa propre fonction
+export const VP_FNS = ['Trésorier', 'Trésorier adjoint', 'Secrétaire', 'Secrétaire adjoint', 'Correspondant licences', 'Correspondant rencontres', 'Directeur technique', 'Chargé de communication', 'Responsable événements'];
+hooks.vpMode = () => vpMode(); hooks.VPK = VPK; hooks.VP_FNS = VP_FNS;
 const ptabsNow = () => (vpMode() ? PTABS.filter(([k]) => k !== 'vitrine') : PTABS);
 const ptabNow = () => { const t = S.ptab === 'qui' ? 'bureau' : S.ptab || 'ensemble'; return ptabsNow().some(([k]) => k === t) ? t : 'ensemble'; };
 // N° 116 : les onglets du président au bas du bloc bleu de l'en-tête, juste sous les casquettes
@@ -250,7 +254,8 @@ function quiView() {
 // bêta 1.16.0 : Réglages du vice-président (fiche du club, blason et couleurs, contacts) ; le reste au président
 function vpReglages() {
   return `<div class="sec"><h2>Club</h2></div>${hooks.clubIdForm ? hooks.clubIdForm() : ''}` + brandBlock() + contactsBlock()
-    + `<p class="note">La visibilité du club, les droits, le passage de saison, les gymnases, les attestations et la zone sensible restent au président.</p>`;
+    + `<p class="note">La visibilité du club, les droits, le passage de saison, les gymnases, les attestations et la zone sensible restent au président.</p>`
+    + trashBlock(); // bêta 1.17.0 (audit 21c, 1.1) : la corbeille du club, comme avant la 1.16.0
 }
 function reglagesView() {
   const c = club(), ad = adultMembers().filter((u) => u !== S.me.id), off = S.poffer;
@@ -281,10 +286,12 @@ function journalBody() {
 // Espace d'une fonction vu par le président (dépliant « Bureau ») : ses actions restent à son nom
 function fviewView(v) {
   const f = v.f;
+  const vp = !isPresident() && isVP(); // bêta 1.17.0 : le vice-président ouvre aussi la page des fonctions de ses accès
+  if (vp && !VP_FNS.includes(f)) return { head: header({ back: true, kicker: 'Espace Vice-président · Bureau', title: esc(fl(f)) }), body: '<p class="empty">Cette page est réservée au président.</p>' };
   const o = hooks.fnSpace ? hooks.fnSpace(f, false) : null; // 4.4.0 (n° 114) : même présentation que la personne qui a la fonction
   // n° 133 : la casquette « Président » reste allumée (en jaune) : on voit tout de suite qu'on est ici grâce à elle
-  if (isPresident()) S.casq = 'president';
-  return { head: header({ back: true, kicker: 'Espace Président · Bureau', title: esc(fl(f)), casq: casqTabs() || (isPresident() ? `<div class="casq" role="tablist" aria-label="Mes rôles"><button role="tab" data-act="casq" data-v="president" aria-selected="true">${casqIcon('president')}<span>Président</span>${hooks.roleBadge ? hooks.roleBadge('president') : ''}</button></div>` : ''), tabs: o?.tabs || '' }), body: (o && o.body.includes('class="fap"') ? '' : `<div class="card pale"><p class="note" style="margin:0">Tu vois l’espace « ${esc(fl(f))} » avec ton compte : ce que tu fais ici est inscrit au journal <b>à ton nom</b>.${holder(f).length ? ' Titulaire : ' + esc(holder(f).join(', ')) + '.' : ' Personne n’a cette fonction : c’est toi qui t’en occupes.'}</p></div>`) + (o ? o.body : fonctionSpace(f, true)) }; // bêta 1.1.0 : sur l'Aperçu, la carte de la personne le dit déjà
+  if (isPresident()) S.casq = 'president'; else if (vp) S.casq = VPK;
+  return { head: header({ back: true, kicker: vp ? 'Espace Vice-président · Bureau' : 'Espace Président · Bureau', title: esc(fl(f)), casq: casqTabs() || (isPresident() ? `<div class="casq" role="tablist" aria-label="Mes rôles"><button role="tab" data-act="casq" data-v="president" aria-selected="true">${casqIcon('president')}<span>Président</span>${hooks.roleBadge ? hooks.roleBadge('president') : ''}</button></div>` : ''), tabs: o?.tabs || '' }), body: (o && o.body.includes('class="fap"') ? '' : `<div class="card pale"><p class="note" style="margin:0">Tu vois l’espace « ${esc(fl(f))} » avec ton compte : ce que tu fais ici est inscrit au journal <b>à ton nom</b>.${holder(f).length ? ' Titulaire : ' + esc(holder(f).join(', ')) + '.' : (vp ? ' Personne n’a cette fonction pour l’instant.' : ' Personne n’a cette fonction : c’est toi qui t’en occupes.')}</p></div>`) + (o ? o.body : fonctionSpace(f, true)) }; // bêta 1.1.0 : sur l'Aperçu, la carte de la personne le dit déjà
 }
 
 // ---------- contact licences (sans tout le Secrétariat) ----------

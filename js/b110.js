@@ -224,10 +224,10 @@ function presTodo() {
 function bureauCard() {
   const rows = FONCTIONS.filter((f) => f !== 'Membre du bureau').map((f) => ({ f, hs: holderOf(f) }));
   const held = rows.filter((x) => x.hs.length), empty = rows.filter((x) => !x.hs.length && !/adjoint$/.test(x.f) && x.f !== 'Responsable sponsoring');
-  const pid = presId();
+  const pid = presId(), vp = hooks.vpMode && hooks.vpMode(), open = (f) => !vp || (hooks.VP_FNS || []).includes(f); // bêta 1.17.0 : vice-président
   const li = [`<div class="row static"><span class="g">${esc(pid ? name(pid) : '—')}<small>Président</small></span></div>`]
-    .concat(held.map(({ f, hs }) => `<button class="row" data-act="fview" data-v="${esc(f)}"><span class="g">${esc(hs.map(name).join(', '))}<small>${esc(fl(f))}</small></span><span class="chev"></span></button>`))
-    .concat(empty.length ? [`<button class="row" data-act="ptab" data-v="bureau"><span class="g"><span class="nobody">Sans titulaire · c’est toi en attendant</span><small>${esc(empty.map((x) => fl(x.f)).join(' · '))}</small></span><span class="pill wait">Désigner</span></button>`] : []);
+    .concat(held.map(({ f, hs }) => open(f) ? `<button class="row" data-act="fview" data-v="${esc(f)}"><span class="g">${esc(hs.map(name).join(', '))}<small>${esc(fl(f))}</small></span><span class="chev"></span></button>` : `<div class="row static"><span class="g">${esc(hs.map(name).join(', '))}<small>${esc(fl(f))}</small></span></div>`))
+    .concat(empty.length ? [vp ? `<div class="row static"><span class="g"><span class="nobody">Sans titulaire</span><small>${esc(empty.map((x) => fl(x.f)).join(' · '))}</small></span></div>` : `<button class="row" data-act="ptab" data-v="bureau"><span class="g"><span class="nobody">Sans titulaire · c’est toi en attendant</span><small>${esc(empty.map((x) => fl(x.f)).join(' · '))}</small></span><span class="pill wait">Désigner</span></button>`] : []);
   return `<section class="card"><div class="kh"><h3>Le bureau</h3>${klink('Toutes les fonctions', 'ptab', 'data-v="bureau"')}</div><div class="list">${li.join('')}</div></section>`;
 }
 const WEEK_TYPES = ['Match', 'Plateau', 'Tournoi', 'Événement', 'AG', 'Réunion'];
@@ -255,7 +255,11 @@ ${more ? `<div class="dsec"><div class="kick">Suivi du club</div>${more}</div>` 
 hooks.presBureau = (qui = '', ro = false) => { // bêta 1.16.0 : ro = en lecture (vice-président)
   const rows = FONCTIONS.filter((f) => f !== 'Membre du bureau').map((f) => ({ f, hs: holderOf(f) })).filter((x) => x.hs.length || !/adjoint$/.test(x.f));
   const key3 = ['Vice-président', 'Secrétaire', 'Trésorier']; // comptées dans « Fonctions sans titulaire »
-  if (ro) return `<div class="dash" data-pro="1"><p class="note">Qui tient chaque fonction du bureau. Nommer et retirer restent au président.</p><div class="fgrid">${rows.map(({ f, hs }) => `<div class="fcard ${hs.length ? '' : 'none soft'}"><span class="kick">${esc(fl(f))}</span><b>${hs.length ? esc(hs.map(name).join(', ')) : 'Personne'}</b></div>`).join('')}</div></div>`;
+  // bêta 1.17.0 (audit claude/21c, 1.1) : le vice-président ouvre la page des fonctions de ses accès ; nommer et retirer restent au président
+  if (ro) { const ok = (f) => (hooks.VP_FNS || []).includes(f);
+    return `<div class="dash" data-pro="1"><p class="note">Qui tient chaque fonction du bureau. Touche une fonction pour ouvrir sa page : ce que tu y fais est inscrit au journal à ton nom. Nommer et retirer restent au président.</p><div class="fgrid">${rows.map(({ f, hs }) => ok(f)
+      ? `<button class="fcard ${hs.length ? '' : 'none soft'}" data-act="fview" data-v="${esc(f)}"><span class="kick">${esc(fl(f))}</span><b>${hs.length ? esc(hs.map(name).join(', ')) : 'Personne'}</b><span class="det">Ouvrir sa page</span></button>`
+      : `<div class="fcard ${hs.length ? '' : 'none soft'}"><span class="kick">${esc(fl(f))}</span><b>${hs.length ? esc(hs.map(name).join(', ')) : 'Personne'}</b></div>`).join('')}</div></div>`; }
   const card = ({ f, hs }) => `<button class="fcard ${hs.length ? '' : key3.includes(f) ? 'none' : 'none soft'}" data-act="fview" data-v="${esc(f)}"><span class="kick">${esc(fl(f))}</span><b>${hs.length ? esc(hs.map(name).join(', ')) : 'Personne'}</b><span class="det">${hs.length ? 'Ouvrir sa page' : 'C’est toi en attendant · Désigner'}</span></button>`;
   return `<div class="dash" data-pro="1"><div class="bhead"><p class="note">Chaque fonction a sa page : tu vois exactement ce que voit la personne qui la tient, sauf ce que tu lui masques dans Réglages › Droits. Ce que tu y fais est inscrit au journal à ton nom.</p><button class="btn main small" data-act="fonctions">${icon('user', 18)}Nommer, retirer, accès en plus</button></div><div class="fgrid">${rows.map(card).join('')}</div><details class="card" data-qui="1"><summary>Qui s’occupe de quoi sans titulaire</summary>${qui}</details></div>`;
 };
@@ -313,7 +317,7 @@ hooks.presSubs = (sub) => {
     if (d.querySelector('[aria-current=page]')) par.removeAttribute('aria-current');
     par.after(d);
   };
-  const rows = FONCTIONS.filter((f) => f !== 'Membre du bureau').filter((f) => holderOf(f).length || !/adjoint$/.test(f));
+  const rows = FONCTIONS.filter((f) => f !== 'Membre du bureau').filter((f) => holderOf(f).length || !/adjoint$/.test(f)).filter((f) => !(hooks.vpMode && hooks.vpMode()) || (hooks.VP_FNS || []).includes(f)); // bêta 1.17.0
   add('bureau', rows.map((f) => `<button data-act="fview" data-v="${esc(f)}" ${curF === f ? 'aria-current="page"' : ''}>${esc(SHORT[f] || fl(f))}</button>`));
   add('equipes', [`<button data-act="ptab" data-v="equipes" data-eq="liste" ${S.eqsub !== 'outils' ? 'aria-current="page"' : ''}>Toutes</button>`, `<button data-act="eqtools" ${S.eqsub === 'outils' ? 'aria-current="page"' : ''}>Créer et importer</button>`]);
 };

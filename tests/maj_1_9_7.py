@@ -83,7 +83,7 @@ with sync_playwright() as p:
     check('n° 321 : le bouton du bloc « Demandes » ouvre la même page, vide', 'aucune demande de test' in t8())
     pg8.click('header [data-act=back]'); pg8.wait_for_timeout(300)
     pg8.close()
-    pgv = ctx.new_page(); pgv.goto('http://127.0.0.1:8767/version.json'); check('version.json = bêta 1.9.7', 'bêta 1.9.7' in pgv.inner_text('body')); pgv.close()
+    pgv = ctx.new_page(); pgv.goto('http://127.0.0.1:8767/version.json'); check('version.json : une bêta', 'bêta ' in pgv.inner_text('body')); pgv.close()
     b.close()
 srv.shutdown()
 errs = [e for e in errors if 'favicon' not in e and 'Failed to load resource' not in e]

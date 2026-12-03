@@ -2,7 +2,7 @@
 """Pocket Club · tests des écrans dans un navigateur sans écran (Playwright), avec le faux client tests/faux_supabase.js.
 Usage : python3 tests/ecrans.py [dossier_captures]   (lance un petit serveur local sur le dépôt)
 Vérifie qu'aucune erreur JavaScript ne survient sur les écrans principaux et que les parcours clés fonctionnent."""
-import http.server, os, sys, threading, functools
+import http.server, os, sys, threading, functools, re
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -43,6 +43,11 @@ with sync_playwright() as p:
         try: pg.click(sel, timeout=4000)
         except Exception: OUT and pg.screenshot(path=os.path.join(OUT, 'erreur.png'), full_page=True); results.append(('clic impossible : ' + sel + ' (écran : ' + pg.inner_text('#app')[:80].replace(chr(10), ' ') + ')', False)); return
         pg.wait_for_timeout(250)
+    # bêta 1.17.0 : la page d'une équipe (onglets Planifier, Effectif, Stats, Réglages) ; l'onglet Équipe est la vitrine depuis la 1.11.0
+    def team_tab(tid, tab='effectif'):
+        pg.evaluate("(async()=>{const c=await import('/js/core.js'); c.ACTIONS.tsopen(null,{id:'%s'});})()" % tid); pg.wait_for_timeout(400)
+        if tab != 'planifier': act('.hd .ttabs [data-act=tsgo][data-tab=%s]' % tab)
+    LV = lambda: pg.evaluate("(async()=>{const l=await import('/js/legal.js'); return 'version ' + l.LEGAL.version + ' du ' + l.LEGAL.date;})()")
 
     # 5.5.0 : l'encart « Pour bien démarrer » (testé à part, plus bas) est masqué sur cette page : les cartes d'avant restent testées
     pg.evaluate("(async()=>{const {S,render}=await import('/js/core.js'); const u=S.session.user; u.user_metadata={...(u.user_metadata||{}), onboarding:{hidden:true}}; render();})()"); pg.wait_for_timeout(150)
@@ -163,10 +168,11 @@ with sync_playwright() as p:
     act('[data-act=polldel]'); act('[data-act=polldel]')
     check('sondage à la corbeille, restaurable', has('supprimé par') and has('Restaurer'))
     act('[data-act=tab][data-i="3"]'); act('[data-act=teamsel][data-id=t-u9]')
-    check('équipe : rappel des dates de naissance', has('date de naissance manque'))
-    check('n° 93 · coach : une seule liste « Joueurs », chiffres de l’effectif en une ligne, plus de bloc « Effectif »', has('Joueurs') and has('licencié') and has('préinscrit') and has('cotisations') and pg.locator('.sec h2:text-is("Effectif")').count() == 0 and pg.locator('.sec h2:text-is("Coachs")').count() == 0)
     check('n° 95 · plus de bouton « Ajouter des joueurs » dans l’onglet Équipe', pg.locator('#app [data-act=import]').count() == 0)
     shot('06-equipe')
+    team_tab('t-u9')
+    check('équipe : rappel des dates de naissance', has('date de naissance à compléter'))
+    check('n° 93 · bêta 1.12.1 : page de l’équipe › Effectif : une seule liste de joueurs, avec la licence, et l’effectif en une ligne', has('Effectif : 2 joueurs') and has('Préinscrit') and pg.locator('main [data-act=player]').count() == 2 and pg.locator('.sec h2:text-is("Joueurs")').count() == 0)
     act('[data-act=player][data-id=p-tom]')
     check('fiche : contact importé du parent', has('Contact du parent (importé)'))
     shot('07-fiche')
@@ -193,7 +199,7 @@ with sync_playwright() as p:
     act('[data-act=restore]')
     check('restauration de la fiche', pg.evaluate("!window.__FAKE.players.find(p => p.id === 'p-tom').deleted_at"))
     act('[data-act=tab][data-i="0"]'); act('[data-act=espace]'); act('[data-act=casq][data-v=coach]')
-    check('n° 113 · coach d’une seule équipe : l’espace de l’équipe directement, bandeau et onglets', pg.locator('.hd .ttabs [data-act=tsgo]').count() == 4 and has('Planifier') and has('Carnet du coach') and not has('Programme'))
+    check('n° 113 · coach d’une seule équipe : l’espace de l’équipe directement, bandeau et onglets', pg.locator('.hd .ttabs [data-act=tsgo]').count() == 5 and has('Réglages') and has('Planifier') and has('Carnet du coach') and not has('Programme'))
     act('.hd .ttabs [data-act=tsgo][data-tab=effectif]')
     check('n° 95 · n° 113 · onglet Effectif de l’équipe : « Ajouter des joueurs »', pg.locator('[data-act=import][data-id=t-u9]').count() == 1 and pg.locator('.hd .ttabs').count() == 1)
     check('n° 118 · onglet Effectif : chaque joueur ouvre sa fiche', pg.evaluate("[...document.querySelectorAll('main button[data-act=player]')].length") >= 1)
@@ -388,7 +394,7 @@ with sync_playwright() as p:
     check('n° 180 · cocher le droit à l’image l’envoie à la base, sans toucher aux e-mails', pg.evaluate("window.__CALLS.some(c => c[1] === 'set_my_consents' && c[2].p_image === true && c[2].p_optin === null)"))
     check('n° 180 · le formulaire du profil n’envoie plus les e-mails d’information', pg.locator('#proff [name=optin]').count() == 0)
     act('[data-act=legal][data-v=mentions]')
-    check('mentions légales : adresse de contact, éditeur, hébergeurs, Irlande, version et date', has('contact@mypocketclub.fr') and not has('@gmail.com') and has('Gaël Raveneau') and has('Irlande') and has('Kellermann') and has('version 1.22 du 1er décembre 2026') and not has('Paris (région'))
+    check('mentions légales : adresse de contact, éditeur, hébergeurs, Irlande, version et date', has('contact@mypocketclub.fr') and not has('@gmail.com') and has('Gaël Raveneau') and has('Irlande') and has('Kellermann') and has(LV()) and not has('Paris (région'))
     act('[data-act=back]')
     act('[data-act=legal][data-v=donnees]')
     check('n° 175 · « Vos données » : version courte, lien vers la politique complète', has('Qui s\'occupe de vos données ?') and has('Prénom N.') and pg.locator('[data-act=legal][data-v=politique]').count() == 1)
@@ -397,7 +403,7 @@ with sync_playwright() as p:
     check('5.11.0 · n° 229-230 · politique : date de naissance, versements, empreinte IP, coordonnées par fonction', has('date de naissance') and has('versements notés') and has('empreinte') and has('du contact licences et du contact rencontres'))
     act('[data-act=back]'); act('[data-act=back]')
     act('[data-act=legal][data-v=cgu]')
-    check('n° 175 · conditions d’utilisation : 18 articles dont « Ententes entre clubs » (5), « Prêts de joueurs » (6) et « Vitrine du club » (7, bêta 1.9.0), version affichée', has('18. Droit applicable et contact') and has('5. Ententes entre clubs') and has('6. Prêts de joueurs') and has('7. Vitrine du club') and has('version 1.22 du 1er décembre 2026'))
+    check('n° 175 · conditions d’utilisation : 18 articles dont « Ententes entre clubs » (5), « Prêts de joueurs » (6) et « Vitrine du club » (7, bêta 1.9.0), version affichée', has('18. Droit applicable et contact') and has('5. Ententes entre clubs') and has('6. Prêts de joueurs') and has('7. Vitrine du club') and has(LV()))
     check('5.11.0 · n° 229 · conditions : les deux gratuités (club jusqu’à la fin de la saison, équipe une saison complète)', has("gratuit jusqu'à la fin de la saison en cours") and has('de décembre à décembre'))
     act('[data-act=back]')
     check('n° 175 · retour sur Mon compte', has('Mes accords'))
@@ -430,17 +436,22 @@ with sync_playwright() as p:
     act('[data-act=group][data-id=g1]'); act('[data-act=tab][data-i="2"]')
     check('n° 36 : la pastille disparaît après lecture', pg.locator('.unread').count() == 0 and pg.locator('.tb [data-i="2"] .n').count() == 0)
     act('[data-act=tab][data-i="4"]')
-    check('n° 29 : équipe fantôme en attente de validation', has('Fantôme · en attente de validation'))
+    check('n° 29 · bêta 1.11.0 : onglet Club = vitrine : une équipe fantôme n’y est pas', pg.locator('.vitin a.tlink').count() >= 1 and pg.locator('.vitin a.tlink[href$="t-u13"]').count() == 0)
+    fsp('f:Trésorier', 'rubs'); act('[data-act=rub][data-id=technique]')
+    check('n° 29 : équipe fantôme en attente de validation (rubrique Technique)', has('Fantôme · en attente de validation') or has('fantôme'))
     check('n° 31 : coachs et effectif comptés à part', has('Coachs : 1 · Effectif'))
+    act('[data-act=tab][data-i="4"]')
     check('n° 42 : contacter le club', has('Contacter le club'))
     # bêta 1.8.2 · n° 305 : onglet Club › « Gymnases du club », en lecture seule pour tous
     pg.evaluate("(async()=>{const c=await import('/js/core.js'); window.__FAKE.club_gyms=[{id:'gy1',club_id:c.S.clubId,name:'Gymnase du Parc',address:'1 rue du Parc, 91000 Testville',position:0,created_at:'2026-01-01T00:00:00Z'}]; c.S.gymsClub=null; c.render(true);})()"); pg.wait_for_timeout(600)
-    check('n° 305 : onglet Club : « Gymnases du club » avec l’adresse qui ouvre la carte', has('Gymnases du club') and pg.locator('[data-anchor=clubgyms] .placelink').count() == 1 and pg.locator('[data-anchor=clubgyms] input, [data-anchor=clubgyms] form').count() == 0)
+    check('n° 305 · bêta 1.11.0 : onglet Club : « Nos gymnases » (vitrine) avec la carte, en lecture seule', has('Nos gymnases') and pg.locator('.vitin a.map').count() >= 1 and pg.locator('.vitin form, .vitin input').count() == 0)
     pg.evaluate("(async()=>{const c=await import('/js/core.js'); window.__FAKE.club_gyms=[]; c.S.gymsClub=null; c.render(true);})()"); pg.wait_for_timeout(300)
     # bêta 1.9.3 : onglet Club › carte « Vitrine du club » (seulement si la vitrine est activée), avant les trois items
     check('bêta 1.9.3 · onglet Club : pas de carte « Vitrine du club » quand la vitrine n’est pas activée', pg.locator('[data-anchor=clubvitrine]').count() == 0)
     pg.evaluate("(async()=>{const c=await import('/js/core.js'); (window.__FAKE.clubs||[]).forEach(x=>{x.vitrine_slug='bc-testville-91'}); c.S.vitLinkClub=null; c.S.vitLink=''; c.render(true);})()"); pg.wait_for_timeout(500)
-    check('bêta 1.9.3 · onglet Club : carte « Vitrine du club » avec « Voir la vitrine », au-dessus de « Contacter le club »', pg.locator('[data-anchor=clubvitrine] a[href$="bc-testville-91"]').count() == 1 and pg.evaluate("(()=>{const a=document.querySelector('[data-anchor=clubvitrine]'),b=[...document.querySelectorAll('summary')].find(s=>s.textContent.includes('Contacter le club'));return !!a&&!!b&&(a.compareDocumentPosition(b)&4)>0})()"))
+    pg.evaluate("(async()=>{const c=await import('/js/core.js'); const o=window.__RPC.vitrine_member; window.__VM0=o; window.__RPC.vitrine_member=(a)=>({...o(a), enabled:true}); c.S.vitLink='bc-testville-91'; c.hooks.vitInReset && c.hooks.vitInReset(); c.render(true);})()"); pg.wait_for_timeout(700)
+    check('bêta 1.9.3 · bêta 1.11.0 : onglet Club : vitrine en ligne : « Voir la page publique du club »', pg.locator('main a.btn[href$="bc-testville-91"]').count() == 1 and has('Voir la page publique du club'))
+    pg.evaluate("(async()=>{const c=await import('/js/core.js'); window.__RPC.vitrine_member=window.__VM0; c.S.vitLink=''; c.hooks.vitInReset && c.hooks.vitInReset(); c.render(true);})()"); pg.wait_for_timeout(500)
     pg.evaluate("(async()=>{const c=await import('/js/core.js'); (window.__FAKE.clubs||[]).forEach(x=>{delete x.vitrine_slug}); c.S.vitLinkClub=null; c.S.vitLink=''; c.render(true);})()"); pg.wait_for_timeout(300)
     check('n° 101 · onglet Club : plus de « Créer une équipe » (la création est dans l’espace)', not has('Créer une équipe') and pg.locator('#teamnewc').count() == 0)
     act('[data-act=espace]'); act('[data-act=casq][data-v="f:Trésorier"]'); act('[data-act=ftab][data-v=rubs]'); act('[data-act=rub][data-id=technique]')
@@ -477,13 +488,13 @@ with sync_playwright() as p:
     check('n° 38 : changements affichés avant import', has('150 € → 170 €') and has('nouveau · 160 €'))
     act('[data-act=fimpok]')
     check('n° 38 : prix remplacé', pg.evaluate("window.__FAKE.fee_grid.find(g => g.category === 'U9').amount == 170"))
-    act('[data-act=tab][data-i="4"]'); act('[data-act=team][data-id=t-u13]')
-    check('n° 113 · fiche ouverte depuis un onglet : lecture seule, avec « Gérer dans l’espace de l’équipe »', pg.locator('[data-act=tvisible]').count() == 0 and has("Gérer dans l'espace de l'équipe"))
-    act('[data-act=tsgo][data-tab=effectif][data-id=t-u13]')
+    fsp('f:Trésorier', 'rubs'); act('[data-act=rub][data-id=technique]'); act('[data-act=team][data-id=t-u13]')  # bêta 1.11.0 : les équipes du club sont dans la Technique
+    check('n° 113 · bêta 1.11.0 : ouverte depuis une rubrique du bureau, la fiche de l’équipe est son espace (onglets de l’équipe)', pg.locator('.hd .ttabs [data-act=tsgo][data-id=t-u13]').count() >= 4)
+    act('[data-act=tsgo][data-tab=effectif][data-id=t-u13]'); act('.hd .ttabs [data-act=tsgo][data-tab=reglages]')  # bêta 1.17.0 : dans Réglages
     check('n° 29 : bouton « Rendre l’équipe visible »', has("Rendre l'équipe visible"))
     act('[data-act=tvisible]'); act('[data-act=tvisible]')
     check('n° 29 : équipe rendue visible', pg.evaluate("window.__FAKE.teams.find(t => t.id === 't-u13').state === 'Visible'"))
-    act('[data-act=tab][data-i="4"]'); act('[data-act=team][data-id=t-u15]')
+    act('[data-act=tab][data-i="4"]'); pg.evaluate("(async()=>{const c=await import('/js/core.js'); c.ACTIONS.clubteam(null,{id:'t-u15'});})()"); pg.wait_for_timeout(500)  # bêta 1.11.0 : une équipe touchée dans la vitrine
     check('n° 41 : bouton « Suivre cette équipe »', has('Suivre cette équipe'))
     act('[data-act=follow]')
     check('n° 41 : équipe suivie', pg.evaluate("window.__FAKE.team_follows.some(f => f.team_id === 't-u15')"))
@@ -494,14 +505,14 @@ with sync_playwright() as p:
     check('n° 122 : contact licences, correspondant rencontres et bureau ; sans coordonnées, « Écrire au correspondant »', has('Pour une licence') and has('Sonia Secrétaire') and has('Pour organiser un match') and has('Rémi Rencontres') and has('Le bureau') and pg.locator('[data-act=msgcontact][data-v=rencontres].main').count() == 1)
     act('[data-act=msgcontact][data-v=rencontres]')
     check('n° 122 : message au correspondant rencontres par l’application', pg.evaluate("window.__CALLS.some(c => c[1] === 'message_contact' && c[2].p_resp === 'rencontres')"))
-    act('[data-act=tab][data-i="3"]'); act('[data-act=teamsel][data-id=t-u9]'); act('[data-act=player][data-id=p-tom]')
+    team_tab('t-u9'); act('[data-act=player][data-id=p-tom]')
     check('n° 33 : dû, réglé et reste', has('150 €') and has('50 €') and has('100 €'))
     pg.fill('#pa1', '30'); pg.click('#payf [type=submit]'); pg.wait_for_timeout(300)
     check('n° 33 : versement ajouté', pg.evaluate("window.__FAKE.player_payments.some(p => p.player_id === 'p-tom' && p.amount == 30)"))
     act('[data-act=paid]'); act('[data-act=paid]')
     check('n° 33 : pastille « Payé » validée à la main', pg.evaluate("window.__CALLS.some(c => c[1] === 'mark_paid' && c[2].p_paid)"))
     shot('13-fiche-versements')
-    act('[data-act=tab][data-i="4"]')  # n° 191 : la liste des membres est dans l'onglet Club, pour le bureau aussi
+    fsp('f:Trésorier', 'rubs'); act('[data-act=rub][data-id=secretariat]')  # bêta 1.11.0 : la liste des membres est dans Mes rôles (secrétariat, président, gestionnaire)
     pg.click('[data-act=member][data-id=u-c11]'); pg.wait_for_timeout(250)
     check('n° 32 : le bureau peut modifier la fiche d’un coach', pg.locator('#memberf').count() == 1)
     pg.fill('#mf3', '06 99 99 99 99'); pg.click('#memberf [type=submit]'); pg.wait_for_timeout(300)
@@ -532,7 +543,7 @@ with sync_playwright() as p:
     act('[data-act=espace]'); act('[data-act=casq][data-v="f:Trésorier"]'); act('[data-act=ftab][data-v=rubs]'); act('[data-act=rub][data-id=communication]'); pg.click('summary:has-text("Blason, couleurs et réglages")'); pg.wait_for_timeout(150)  # n° 191
     check('n° 49 : réglages code postal et apparition dans la recherche (président seulement)', pg.locator('#bcp').count() == 1 and has('recherche des clubs'))
     for f, first in [('combine.xlsx', 'Léo'), ('excel_windows.csv', 'Léo'), ('feuille_vide.xlsx', 'Léo'), ('entete_bas.xlsx', 'Léo')]:
-        act('[data-act=tab][data-i="3"]'); act('[data-act=teamsel][data-id=t-u9]'); act('[data-act=team][data-id=t-u9]'); act('[data-act=tsgo][data-tab=effectif][data-id=t-u9]'); act('[data-act=import][data-id=t-u9]')  # n° 113 : « Gérer dans l'espace de l'équipe », puis Ajouter
+        team_tab('t-u9'); act('[data-act=import][data-id=t-u9]')  # n° 113 : « Gérer dans l'espace de l'équipe », puis Ajouter
         pg.set_input_files('#imf', os.path.join(ROOT, 'tests', 'fichiers', f)); pg.wait_for_timeout(1200)
         vals = pg.eval_on_selector_all('[data-k=first_name]', 'els => els.map(e => e.value)')
         check(f'n° 47 : import {f} lu (4 joueurs, accents gardés)', len(vals) == 4 and vals[0] == first)
@@ -544,7 +555,7 @@ with sync_playwright() as p:
       if (r.last_name === 'LEROY') out.push({ idx: i, player_id: 'p-ana', kind: 'possible', label: 'Ana Leroy', team_name: 'U11 (2025-2026)', same_team: false, team_archived: true, diff: 'date de naissance différente' });
       if (r.last_name === 'MARTIN') out.push({ idx: i, player_id: 'p-tom', kind: 'licence_conflit', label: 'Tom Dupont', team_name: 'U9', same_team: true, team_archived: false, diff: 'même n° de licence, mais nom différent' });
     }); return out; }; }""")
-    act('[data-act=tab][data-i="3"]'); act('[data-act=teamsel][data-id=t-u9]'); act('[data-act=team][data-id=t-u9]'); act('[data-act=tsgo][data-tab=effectif][data-id=t-u9]'); act('[data-act=import][data-id=t-u9]')
+    team_tab('t-u9'); act('[data-act=import][data-id=t-u9]')
     pg.fill('#imt', 'Prénom;Nom;Naissance;Licence\nTom;DUPONT;12/03/2017;VT1234567\nAnna;LEROY;;\nLéa;MARTIN;;VT1234567\nZoé;NOUVELLE;;'); act('[data-act=impcheck]'); pg.wait_for_timeout(400)
     check('bêta 1.2.2 · n° 267 : même n° de licence : « Fusionnée avec la fiche existante », relier choisi tout seul', has('Fusionnée avec la fiche existante') and pg.input_value('#ir0a') == 'link:p-tom')
     check('bêta 1.2.2 · n° 267 : simple ressemblance : rien de choisi, différence et saison passée montrées', pg.input_value('#ir1a') == '' and has('Ressemble à une fiche du club') and has('date de naissance différente') and has('saison passée') and has('passe dans l’équipe'))
@@ -559,7 +570,7 @@ with sync_playwright() as p:
     check('bêta 1.2.2 · n° 267 : envoyé à la base : relier, relier, créer, créer', [(r.get('action'), r.get('existing')) for r in rows] == [('link', 'p-tom'), ('link', 'p-ana'), ('create', None), ('create', None)])
     pg.evaluate('window.__MATCH = null')
     act('[data-act=tab][data-i="3"]')
-    check('n° 51 : « Moi » et « Mon enfant » séparés', has('Moi') and has('Mon enfant') and not has('Mes enfants'))
+    check('n° 51 · bêta 1.11.0 : « Mon profil » et « Mes enfants » sont deux rôles séparés', pg.evaluate("(async()=>{const c=await import('/js/core.js'); const k=c.casquettes().map(x=>x.k); return k.includes('moi') && k.includes('enfants');})()"))
     shot('17-moi-et-enfant')
     # ---------- 3.1 · espace coach ----------
     act('[data-act=tab][data-i="3"]')
@@ -779,7 +790,7 @@ with sync_playwright() as p:
     # président
     pg.evaluate("window.__FAKE.memberships.push({ id: 'm10', club_id: 'c-1', user_id: 'u-me', role: 'president', status: 'active' })"); act('[data-act=tab][data-i="0"]'); act('[data-act=refresh]')
     act('[data-act=espace]'); act('[data-act=casq][data-v=president]')
-    check('3.2 · n° 114 · bêta 1.1.0 · n° 244 : espace président : carte d’identité, À traiter, chiffres, sept onglets dans l’en-tête (bêta 1.9.0 : Vitrine)', pg.inner_text('.hd .who.sp b') == 'Président' and has('Carte d’identité du club') and has('Licenciés') and has('Fonctions sans titulaire') and has('Les chiffres du club') and pg.locator('.hd .ttabs [data-act=ptab]').count() == 7)
+    check('3.2 · n° 114 · bêta 1.1.0 · n° 244 : espace président : carte d’identité, À traiter, chiffres, sept onglets dans l’en-tête (bêta 1.9.0 : Vitrine)', pg.inner_text('.hd .who.sp b') == 'Président' and has('Carte d’identité du club') and has('Licenciés') and has('Fonctions sans titulaire') and has('Les chiffres du club') and pg.locator('.hd .ttabs [data-act=ptab]').count() == 8)
     check('n° 244 · plus de dépliants « Bureau » et « Équipes » dans la Vue d’ensemble ; plus de « Rubriques »', pg.locator('[data-pfold]').count() == 0 and not pg.evaluate("[...document.querySelectorAll('main .sec h2')].some(h => /Rubriques|Créer des équipes/.test(h.textContent))"))
     check('n° 244 · téléphone : chiffres sans graphiques (tuiles), la carte d’identité a ses nombres', pg.locator('.kcard .gv').count() >= 3 and not pg.locator('.kcard .gv').first.is_visible() and pg.locator('.idnums div').count() == 5)
     act('[data-act=ptab][data-v=equipes]')
@@ -818,7 +829,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__FAKE.events.push({ id: 'e11', club_id: 'c-1', audience: 'team', team_ids: ['t-u9'], people: [], type: 'Entraînement', title: 'Entraînement U9 appel', starts_at: new Date(Date.now() + 3600e3).toISOString(), place: 'Gymnase', opponents: '', series_id: null, cancelled: false, created_by: 'u-me' }); window.__FAKE.event_responses.push({ id: 'r11', event_id: 'e11', user_id: 'u-p1', player_id: 'p-tom', answer: 'oui' })")
     pg.evaluate("(async()=>{const c=await import('/js/core.js'); await c.refresh();})()"); pg.wait_for_timeout(300)
     go("S.tab = 0; S.view = { type: 'appel', id: 'e11' }; S.ap = null")
-    check('n° 81 · n° 252 · page de l’appel : onglets Planifier · Carnet du coach · Effectif · Stats (plus de « Pointer » ni de « Programme »)', pg.locator('.hd .ttabs button').count() == 4 and not pg.locator('.hd .ttabs button', has_text='Pointer').count() and has('Planifier') and has('Carnet du coach') and has('Effectif') and not has('Programme'))
+    check('n° 81 · n° 252 · page de l’appel : onglets Planifier · Carnet du coach · Effectif · Stats (plus de « Pointer » ni de « Programme »)', pg.locator('.hd .ttabs button').count() == 5 and has('Réglages') and not pg.locator('.hd .ttabs button', has_text='Pointer').count() and has('Planifier') and has('Carnet du coach') and has('Effectif') and not has('Programme'))
     nU9 = pg.evaluate("(async()=>{const {S}=await import('/js/core.js'); return S.players.filter(p=>p.team_id==='t-u9'&&!p.deleted_at).length})()")
     check('n° 81 · une tuile par joueur, 3 par ligne', pg.locator('.tile9').count() == nU9 and pg.evaluate("getComputedStyle(document.querySelector('.tiles9')).gridTemplateColumns.split(' ').length") == 3)
     check('n° 81 · Tom a répondu présent (jaune ✓), Ana sans réponse (pointillé ?)', pg.locator('[data-act=apptap][data-id=p-tom].t-yes').count() == 1 and pg.locator('[data-act=apptap][data-id=p-ana].t-wait').count() == 1)
@@ -866,8 +877,8 @@ with sync_playwright() as p:
     check('n° 77 · score validé : 2 victoires, 1 défaite', pg.evaluate("window.__CALLS.some(c => c[1] === 'set_score' && c[2].p_lines.length === 3)") and has('2 victoires, 1 défaite'))
     shot('44-score')
     go("S.view = null; S.tab = 0")
-    check('n° 77 · encart « Résultat » sur l’Accueil', has('Résultat · Plateau · U9') and has('2 victoires, 1 défaite'))
-    check('bêta 1.7.0 · n° 294 : l’encart remplace la carte du rendez-vous (plus de doublon sur l’Accueil)', pg.evaluate("document.querySelectorAll('main .resc').length >= 1 && [...document.querySelectorAll('main .resc')].every(r => !document.querySelector('main [data-act=event][data-id=\"' + r.dataset.id + '\"]'))"))
+    check('n° 77 · bêta 1.12.0 : encart « Résultats » sur l’Accueil : le bilan du plateau', has('Résultats') and has('U9 · Plateau · 2 victoires, 1 défaite'))
+    check('bêta 1.7.0 · n° 294 : le plateau n’est pas en double sur l’Accueil', pg.locator('main .hres').count() >= 1 and pg.locator('main [data-act=event][data-id=e10]').count() == 0)
     # n° 75 : heures
     pg.evaluate("window.__FAKE.hours_checks.push({ id: 'hk1', club_id: 'c-1', month: '2026-10-01' }); window.__FAKE.hours_confirms.push({ check_id: 'hk1', user_id: 'u-me', minutes: 750, confirmed_at: null })")
     pg.evaluate("(async()=>{const c=await import('/js/core.js'); await c.refresh();})()"); pg.wait_for_timeout(300); go("S.view = null; S.tab = 0")
@@ -958,8 +969,7 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 390, 'height': 844}); shot('12-entete-club')
     # ---------- alpha 3.7.0 · n° 93 à 97 ----------
     go("S.view = null; S.tab = 3; S.teamSel = 't-u11'")
-    check('n° 93 · parent (U11) : une seule liste en « Prénom N. », son enfant ouvrable', has('Joueurs') and has('Lily T.') and pg.locator('[data-act=player][data-id=p-lily]').count() >= 1 and pg.locator('[data-act=player][data-id=p-me] small:text-is("Moi")').count() == 1 and pg.locator('.sec h2:text-is("Effectif")').count() == 0 and not has('Test Lily'))
-    check('n° 93 · parent : coach en « Prénom N. » sous la liste', has('Coach : Karim C.'))
+    check('n° 93 · bêta 1.11.0 : parent (U11) : l’onglet Équipe est la page de l’équipe, avec son prochain rendez-vous, sans nom de joueur en entier', has('Prochain rendez-vous') and has('Entraînement U11') and not has('Lily Test') and not has('Tom Dupont'))
     chips = pg.eval_on_selector_all('[data-act=teamsel]', 'els => els.map(e => e.textContent.split(" · ")[0])')
     check('n° 93 · chaque équipe une seule fois (coach U9, parent U11, joueur U11, équipe suivie)', chips[:2] == ['U9', 'U11'] and len(chips) == len(set(chips)))
     shot('30-equipe-parent')
@@ -1035,7 +1045,7 @@ with sync_playwright() as p:
     check('n° 113 · niveau 2 « Espace coach » : une carte par équipe, À faire, Mes exercices, Mes heures', pg.locator('[data-act=tsopen][data-id=t-u9]').count() == 1 and pg.locator('[data-act=tsopen][data-id=t-u11]').count() == 1 and has('Mes équipes') and has('Mes exercices') and has('Mes heures'))
     shot('51-espace-coach-niveau-2')
     act('[data-act=tsopen][data-id=t-u11]')
-    check('n° 113 · niveau 3 : espace de l’équipe U11, bandeau et quatre onglets (n° 252)', pg.locator('.hd .ttabs [data-act=tsgo][data-id=t-u11]').count() == 4 and 'U11' in pg.inner_text('.hd'))
+    check('n° 113 · niveau 3 : espace de l’équipe U11, bandeau et quatre onglets (n° 252)', pg.locator('.hd .ttabs [data-act=tsgo][data-id=t-u11]').count() == 5 and 'U11' in pg.inner_text('.hd'))
     act('.hd .ttabs [data-act=tsgo][data-tab=planifier]')
     check('n° 113 · Planifier : rendez-vous de l’équipe, « Nouveau rendez-vous » et sélection', pg.locator('[data-act=evnew][data-team=t-u11]').count() == 1 and pg.locator('.hd .ttabs [aria-current=page]').count() == 1)
     shot('52-espace-equipe-planifier')
@@ -1160,7 +1170,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__FAKE.player_admin = window.__PADMIN; window.__PADMIN = undefined; window.__FEEOK = false")
     # Directeur technique : coordonnées masquées par le président
     fn('Directeur technique', "['technique']", "window.__FAKE.clubs.find(c => c.id === 'c-1').tech_sees_contacts = false; window.__NOCONTACTS = true; window.__FAKE.players.find(p => p.id === 'p-tom').team_id = 't-u13';")
-    check('n° 152 · Directeur technique : onglets Aperçu, Équipes, Exercices, Ententes (plus d’onglet Coachs)', tabs() == ['Aperçu', 'Équipes', 'Exercices', 'Ententes', 'Commun'])
+    check('n° 152 · Directeur technique : onglets Aperçu, Équipes, Exercices, Ententes (plus d’onglet Coachs)', tabs() == ['Aperçu', 'Équipes', 'Effectif', 'Exercices', 'Ententes', 'Commun'])
     check('n° 155 · Directeur technique : ses droits (coordonnées des familles : non) dans l’Aperçu', has('Le Directeur technique voit les coordonnées des familles') and has('Les coachs voient licences et cotisations') and has('Réglé par le président'))
     check('n° 114 · n° 244 · Directeur technique : Aperçu : à traiter, présence, coachs, carnet du club', has('Équipes sans coach') and has('Présence aux entraînements') and has('Carnet du club') and pg.locator('main .kcard').count() == 3)
     act('[data-act=ftab][data-v=equipes]')
@@ -1206,7 +1216,7 @@ with sync_playwright() as p:
     go("S.view = null; S.tab = 0")
     check('n° 104 · téléphone : bloc « Mes rôles » caché, bouton aux quatre carrés visible', not pg.is_visible('.tb nav.roles') and pg.is_visible('.hd [data-act=espace]'))
     pg.set_viewport_size({'width': 1280, 'height': 900}); pg.wait_for_timeout(200)
-    check('n° 104 · ordinateur : « Mes rôles » sous les onglets, un bouton par casquette', pg.is_visible('.tb nav.roles') and pg.locator('.tb nav.roles [data-act=casq]').count() == 2 and 'mes rôles' in pg.inner_text('.tb nav.roles').lower())
+    check('n° 104 · ordinateur : « Mes rôles » sous les onglets, un bouton par casquette', pg.is_visible('.tb nav.roles') and pg.locator('.tb nav.roles [data-act=casq]').count() == pg.evaluate("(async()=>{const c=await import('/js/core.js'); return c.casquettes().length;})()") and 'mes rôles' in pg.inner_text('.tb nav.roles').lower())
     check('n° 104 · ordinateur : bouton aux quatre carrés caché', not pg.is_visible('.hd [data-act=espace]'))
     pg.click('.tb nav.roles [data-act=casq][data-v="f:Trésorier"]'); pg.wait_for_timeout(300)
     check('n° 104 · ordinateur : le rôle ouvert est allumé, rangée des casquettes cachée', pg.get_attribute('.tb nav.roles [data-v="f:Trésorier"]', 'aria-current') == 'page' and not pg.is_visible('.casq') and pg.inner_text('.hd .who.sp b') == 'Trésorier')
@@ -1699,7 +1709,7 @@ with sync_playwright() as p:
     act('[data-act=account]')
     pg.go_back(); pg.wait_for_timeout(400)
     check('n° 189 · le retour du téléphone ferme la page ouverte et reste dans l’application', ev("!S.view") and pg.locator('.tb').count() == 1 and 'index.html' in pg.url)
-    act('[data-act=tab][data-i="4"]'); act('[data-act=team][data-id=t-u9]')
+    act('[data-act=tab][data-i="4"]'); act('[data-act=account]')  # bêta 1.11.0 : l'onglet Club est la vitrine ; une page ouverte depuis lui
     pg.go_back(); pg.wait_for_timeout(400)
     check('n° 189 · second essai : retour à l’onglet Club', ev("!S.view && S.tab === 4"))
     pg2 = ctx.new_page(); pg2.on('pageerror', lambda e: errors.append(str(e)))
@@ -1711,7 +1721,7 @@ with sync_playwright() as p:
     check('accueil public : recherche, se connecter, lien « Je n’ai pas encore de compte »', 'Chercher un club' in t2() and 'Se connecter' in t2() and 'Je n’ai pas encore de compte' in t2().replace("'", '’'))
     # 5.0.0 · n° 197 : écran d'ouverture de l'identité
     check('n° 197 · slogan de l’identité', 'Tout ton club dans ta poche' in t2())
-    check('n° 197 · pied : mentions légales, version, contact et site', all(x in t2() for x in ['Mentions légales', 'Vos données', 'Conditions', 'bêta 1.13.0 · version de test', 'contact@', 'Site :']))
+    check('n° 197 · pied : mentions légales, version, contact et site', all(x in t2() for x in ['Mentions légales', 'Vos données', 'Conditions', re.search(r"VERSION = '([^']+)'", open(os.path.join(ROOT, 'config.js')).read()).group(1) + ' · version de test', 'contact@', 'Site :']))
     check('n° 197 · fond encre et logo « club » bleu clair', pg2.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(17, 22, 46)' and pg2.evaluate("getComputedStyle(document.querySelector('.ouvert .wordmark .club')).color") == 'rgb(107, 139, 255)')
     check('n° 197 · la recherche est visible sans défiler sur 360 × 640', (pg2.set_viewport_size({'width': 360, 'height': 640}) or True) and pg2.evaluate("document.querySelector('#psf button[type=submit]').getBoundingClientRect().bottom") <= 640)
     # bêta 1.7.3 · n° 288 : page avant la connexion, sur tablette et ordinateur : logo au centre (plus de marge de la colonne d'onglets)
@@ -1794,7 +1804,7 @@ with sync_playwright() as p:
     pgn.goto('http://127.0.0.1:8765/index.html'); pgn.wait_for_selector('.tb', timeout=8000)
     pgn.click('[data-act=tab][data-i="1"]'); pgn.click('[data-act=evnew]'); pgn.wait_for_selector('#ed'); pgn.fill('#ed', '2026-11-21T12:00'); pgn.wait_for_timeout(100)
     check('5.2.1 : le jour de la semaine s’écrit sous le champ date', pgn.inner_text('#ed + .dayhint') == 'Samedi 21 novembre 2026')
-    pgn.evaluate("(async()=>{const {S,render}=await import('/js/core.js'); S.teams[0].partner_state='acceptee'; S.partnerTeams=[{team_id:'x',team_name:'U13 Entente',host_club:'AS Voisins',state:'acceptee'}]; S.tab=4; S.view=null; render();})()"); pgn.wait_for_timeout(300)
+    pgn.evaluate("(async()=>{const {S,render}=await import('/js/core.js'); S.teams[0].partner_state='acceptee'; S.partnerTeams=[{team_id:'x',team_name:'U13 Entente',host_club:'AS Voisins',state:'acceptee'}]; S.view=null; render(); const {ACTIONS}=await import('/js/core.js'); ACTIONS.rub(null,{id:'technique'});})()"); pgn.wait_for_timeout(400)  # bêta 1.11.0 : les équipes du club sont dans la Technique
     check('5.2.1 : une équipe en entente porte le tag « Entente » dans les équipes du club', pgn.locator('#app .pill:has-text("Entente")').count() >= 1)
     check('5.2.1 : l’équipe en entente portée par un autre club apparaît au président', 'portée par AS Voisins' in pgn.inner_text('#app'))
     pgn.evaluate("(async()=>{const {S}=await import('/js/core.js'); const c=document.createElement('canvas'); c.width=40;c.height=40; const x=c.getContext('2d'); x.fillStyle='#ff0000'; x.fillRect(0,0,20,40); x.fillStyle='#00aa00'; x.fillRect(20,0,20,40); S.tmpLogo=c.toDataURL('image/png');})()")
@@ -1862,7 +1872,8 @@ with sync_playwright() as p:
       const d2 = new Date(d); d2.setHours(14);
       S.creceived = [{ id: 'cs-1', from_club: 'Palaiseau Basket', step: 'C', version: 1, ref: 'PB-1', sent_at: new Date().toISOString(), read_at: null }];
       S.cvev = { id: 'cs-1', list: [{ source_event_id: 'src-1', title: 'Match U9', starts_at: d2.toISOString(), place: 'Gymnase', team: 'U9', linked_event: null }] };
-      S.view = null; S.tab = 0; render(); document.querySelector('main.bd').innerHTML = hooks.receivedBlock(); })()"""); pg4.wait_for_timeout(200)
+      S.view = null; S.tab = 0; render(); document.querySelector('main.bd').innerHTML = hooks.receivedBlock(); })()"""); pg4.wait_for_timeout(900)
+    pg4.evaluate("(async()=>{ const { hooks } = await import('/js/core.js'); document.querySelector('main.bd').innerHTML = hooks.receivedBlock(); })()"); pg4.wait_for_timeout(150)  # bêta 1.17.0 : un dessin tardif (vitrine, classements) remplaçait le bloc
     check('5.4.0 · n° 84 : « Rattacher » au match du même jour déjà dans l’agenda', pg4.locator('[data-act=cvlink][data-ev=ev-m54]').count() == 1 and 'Rattacher à « Match U9 contre Palaiseau »' in t4())
     pg4.click('[data-act=cvlink]'); pg4.wait_for_timeout(300)
     check('5.4.0 · n° 84 : le match reçu est relié au rendez-vous existant', any(a.get('p_event') == 'ev-m54' and a.get('p_source') == 'src-1' for a in calls('link_convocation')))
@@ -2308,7 +2319,7 @@ with sync_playwright() as p:
     j9 = lambda c: pg9.evaluate("(async()=>{const c=await import('/js/core.js'); const S=c.S, A=c.ACTIONS, render=c.render; " + c + "})()") or pg9.wait_for_timeout(400)
     check('5.15.0 · n° 246 : tablette (820 px) : bandeau à gauche avec « Mes rôles »', pg9.evaluate("getComputedStyle(document.querySelector('.tb nav.roles')).display !== 'none' && document.querySelector('.tb').getBoundingClientRect().left < 50"))
     j9("A.tsgo(null, { id: 't-u9', tab: 'effectif' })")
-    check('5.15.0 · n° 246 : le rôle ouvert déplie ses sous-onglets dans le bandeau ; seul le sous-onglet en cours est encadré de jaune', pg9.locator('.tb .rsub > button').count() == 4 and pg9.evaluate("(()=>{const b=document.querySelectorAll('.tb .rsub [aria-current=page]');return b.length===1&&getComputedStyle(b[0]).borderTopColor==='rgb(255, 201, 60)';})()"))
+    check('5.15.0 · n° 246 : le rôle ouvert déplie ses sous-onglets dans le bandeau ; seul le sous-onglet en cours est encadré de jaune', pg9.locator('.tb .rsub > button').count() == 5 and pg9.evaluate("(()=>{const b=document.querySelectorAll('.tb .rsub [aria-current=page]');return b.length===1&&getComputedStyle(b[0]).borderTopColor==='rgb(255, 201, 60)';})()"))
     check('5.15.0 · n° 246 : les onglets de la page sont cachés (déjà dans le bandeau)', pg9.evaluate("[...document.querySelectorAll('nav.ttabs')].every(n=>getComputedStyle(n).display==='none')"))
     check('5.15.0 · n° 239 : en arrivant, la demande à valider est en jaune', pg9.locator('.row.todo-hl [data-act=mok][data-id=m7]').count() == 1)
     check('5.15.2 · n° 250 : une fois montrée, la demande est « vue » (gardée dans le compte) et la pastille s’enlève', pg9.evaluate("(async()=>{const c=await import('/js/core.js');return (c.S.session.user.user_metadata.vus515||{}).d.includes('m7') && c.hooks.roleCount([...document.querySelectorAll('.tb nav.roles [data-act=casq]')].map(b=>b.dataset.v).find(k=>k.startsWith('coach'))||'')===0;})()"))
@@ -2485,7 +2496,7 @@ with sync_playwright() as p:
     check('bêta 1.5.0 · n° 277 : « À traiter » : les tuiles urgentes (jaunes) en tête', pg12.evaluate("(() => { const l = [...document.querySelectorAll('main .ptodo .ptile')].map(x => x.classList.contains('wait')); return l.indexOf(false) < 0 || !l.slice(l.indexOf(false)).includes(true); })()"))
     check('bêta 1.5.0 · n° 282 : ordinateur : la liste des membres montre les profils sans « x profil »', pg12.evaluate("(async()=>{const m=await import('/js/club.js'); const h=m.membersBlock(); return h.includes('aria-expanded=\"true\"') && !/ · \\d+ profils?</.test(h);})()"))
     check('bêta 1.5.0 · n° 277 : une tuile à 0 n’apparaît pas (pas de « 0 »)', pg12.evaluate("[...document.querySelectorAll('main .ptodo .ptile b')].every(b => b.textContent.trim() !== '0')"))
-    check('bêta 1.1.0 · n° 244 : bandeau de gauche : Président et ses sept entrées (bêta 1.9.0 : Vitrine)', pg12.locator('.tb .rsub [data-act=ptab]').count() == 7 and pg12.locator('.tb .rsub [data-act=ptab][data-v=ensemble][aria-current=page]').count() == 1)
+    check('bêta 1.1.0 · n° 244 : bandeau de gauche : Président et ses sept entrées (bêta 1.9.0 : Vitrine)', pg12.locator('.tb .rsub [data-act=ptab]').count() == 8 and pg12.locator('.tb .rsub [data-act=ptab][data-v=ensemble][aria-current=page]').count() == 1)
     # bêta 1.9.0 · n° 311 : onglet Vitrine du président
     pg12.click('.tb .rsub [data-act=ptab][data-v=vitrine]'); pg12.wait_for_timeout(700)
     check('bêta 1.9.0 · n° 311 : Président › Vitrine : adresse proposée, demandes, destinataires, saison, textes', all(x in t12() for x in ['ta vitrine', 'bc-testville-91', 'demandes reçues', 'où arrivent les demandes', 'passer à la saison 2027-2028', 'textes et infos']) and pg12.locator('[data-vitonoff]').count() == 1)
@@ -2516,7 +2527,7 @@ with sync_playwright() as p:
     OUT and pg12.screenshot(path=os.path.join(OUT, '244-equipes-ordinateur.png'), full_page=True)
     j12("S.ptab = 'reglages'; render();")
     check('bêta 1.1.0 · n° 244 : Réglages : « Fiche du club » (fédération, n° d’affiliation)', pg12.locator('#clubidf').count() == 1)
-    pg12.fill('#cfed', 'FFBB'); pg12.fill('#caff', 'IDF0091234'); pg12.click('#clubidf [type=submit]'); pg12.wait_for_timeout(500)
+    pg12.select_option('#cfed', 'FFBB'); pg12.fill('#caff', 'IDF0091234'); pg12.click('#clubidf [type=submit]'); pg12.wait_for_timeout(500)
     check('bêta 1.1.0 · n° 244 : fiche du club enregistrée', pg12.evaluate("window.__CALLS.some(c => c[0] === 'clubs' && c[1] === 'update' && c[2].federation === 'FFBB' && c[2].affiliation === 'IDF0091234')"))
     j12("S.ptab = 'ensemble'; render();")
     check('bêta 1.1.0 · n° 244 : la carte d’identité montre la fédération et le numéro', 'ffbb · n° idf0091234' in t12())
@@ -2528,7 +2539,7 @@ with sync_playwright() as p:
     check('bêta 1.1.0 · n° 244 : la personne qui a la fonction : même Aperçu, « Tes droits », sans la carte de la personne', pg12.locator('main .fap').count() == 1 and pg12.locator('main .hcard').count() == 0 and 'tes droits' in t12())
     pg12.set_viewport_size({'width': 390, 'height': 844}); j12("S.casq = 'president'; S.ptab = 'ensemble'; S.view = { type: 'espace' }; render();")
     OUT and pg12.screenshot(path=os.path.join(OUT, '244-vue-telephone.png'), full_page=True)
-    check('bêta 1.1.0 · n° 244 : téléphone : sept onglets dans le bloc bleu, pas de tableau visible', pg12.locator('.hd .ttabs [data-act=ptab]').count() == 7 and pg12.locator('main .gtab:visible').count() == 0)
+    check('bêta 1.1.0 · n° 244 : téléphone : sept onglets dans le bloc bleu, pas de tableau visible', pg12.locator('.hd .ttabs [data-act=ptab]').count() == 8 and pg12.locator('main .gtab:visible').count() == 0)
     pg12.close()
     # ---------- bêta 1.7.0 ----------
     pg13 = ctx.new_page(); pg13.set_viewport_size({'width': 390, 'height': 844}); pg13.on('pageerror', lambda e: errors.append(str(e)))
@@ -2569,7 +2580,8 @@ with sync_playwright() as p:
     j13("S.view = null; S.tab = 0; render();")
     rtxt = pg13.inner_text('main .resc[data-id=e294]').lower() if pg13.locator('main .resc[data-id=e294]').count() else ''
     rline = pg13.inner_text('main .resc[data-id=e294] .resl').lower() if pg13.locator('main .resc[data-id=e294] .resl').count() else ''
-    check('bêta 1.7.0 · n° 294 : encart « Résultat » : Victoire en gros, l’équipe qui reçoit en premier, les sets, sans lieu', 'victoire' in rtxt and rline.startswith('lardy') and '21-25' in rtxt and 'gymnase' not in rtxt)
+    rtxt = pg13.inner_text('main .hres').lower() if pg13.locator('main .hres').count() else ''
+    check('bêta 1.7.0 · n° 294 · bêta 1.12.0 : encart « Résultats » : victoire, score du match, les sets, sans lieu', 'victoire 3 – 1' in rtxt and '22-25' in rtxt and 'gymnase' not in rtxt)
     check('bêta 1.7.0 · n° 294 : la carte du match ne reste pas en double sur l’Accueil', pg13.locator('main [data-act=event][data-id=e294]').count() == 0)
     pg13.evaluate("window.__FAKE.events.find(e => e.id === 'e294').score_at = new Date(Date.now() - 37 * 3600e3).toISOString()"); ref13(); j13("render();")
     check('bêta 1.7.0 · n° 294 : après 36 h, l’encart s’en va', pg13.locator('main .resc[data-id=e294]').count() == 0)

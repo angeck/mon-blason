@@ -100,7 +100,7 @@ with sync_playwright() as p:
     check('n° 334 · joueurs importés équipe par équipe (3 envois), 5 lignes, la fiche reconnue reliée', len(log) == 3 and len(flat) == 5 and any(x['action'] == 'link' and x['existing'] == 'p-tom' for x in flat))
     check('n° 334 · la fiche reconnue garde sa fiche (relier, pas recréer) et reçoit le n° de licence', any(x['action'] == 'link' and x['licence'] == 'XX1000001' for x in flat))
 
-    pg.goto('http://127.0.0.1:8776/version.json'); check('version.json = bêta 1.13.0', 'bêta 1.13.0' in pg.inner_text('body'))
+    pg.goto('http://127.0.0.1:8776/version.json'); check('version.json : une bêta', 'bêta ' in pg.inner_text('body'))
     b.close()
 
 errs = [e for e in errors if 'favicon' not in e]

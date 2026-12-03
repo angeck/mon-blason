@@ -129,7 +129,8 @@ function roleSubs() {
   btn.classList.add('ropen');
   // bêta 1.1.0 · n° 244 : dans la page d'une fonction ouverte par le président, le bandeau garde les onglets du président
   // (Bureau déplié, la fonction en jaune) ; les onglets de la fonction restent en haut de la page
-  const pf = S.view?.type === 'fview' && key === 'president' && hooks.presTabsHtml;
+  const pres = key === 'president' || key === hooks.VPK; // bêta 1.17.0 : le vice-président a les onglets du président
+  const pf = S.view?.type === 'fview' && pres && hooks.presTabsHtml;
   let tt = pf ? null : [...document.querySelectorAll('nav.ttabs')].find((n) => !n.closest('.tb'));
   // bêta 1.4.0 · n° 273 : rôle Coach sans équipe choisie (carnet, exercices, tactiques) : les mêmes onglets, déjà dépliés
   if (!pf && !tt && isCoachCasq(key)) { const x = document.createElement('div'); x.innerHTML = teamTabs('', CARNET_CUR[S.view?.type] ? 'Carnet du coach' : ''); tt = x.firstElementChild; }
@@ -138,7 +139,7 @@ function roleSubs() {
   sub.className = 'rsub'; sub.setAttribute('role', 'group'); sub.setAttribute('aria-label', 'Sous-onglets du rôle');
   sub.innerHTML = pf ? hooks.presTabsHtml().replace(/^<nav[^>]*>/, '').replace(/<\/nav>$/, '') : tt.innerHTML;
   carnetSubs(sub, key);
-  if (key === 'president' && hooks.presSubs) hooks.presSubs(sub);
+  if (pres && hooks.presSubs) hooks.presSubs(sub);
   btn.after(sub);
   if (!pf) root.classList.add('rsubon');
 }
