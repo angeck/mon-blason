@@ -2074,9 +2074,9 @@ with sync_playwright() as p:
     for _ in range(3):
         if pg7.locator('[data-act=ftab][data-v=equipes].ob-hl').count(): break
         pg7.locator('.ob-hl').first.click(); pg7.wait_for_timeout(450)
-    check('5.8.0 · n° 208 f : « Me montrer » montre les onglets un par un (Équipes d’abord)', pg7.locator('[data-act=ftab][data-v=equipes].ob-hl').count() == 1 and 'Étape 2 sur 4' in pg7.inner_text('.obbar'))
+    check('5.8.0 · n° 208 f : « Me montrer » montre les onglets un par un (Équipes d’abord)', pg7.locator('[data-act=ftab][data-v=equipes].ob-hl').count() == 1 and 'Étape 2 sur 5' in pg7.inner_text('.obbar'))   # bêta 1.18.0 : 5 étapes, avec l'onglet Effectif
     pg7.locator('.ob-hl').first.click(); pg7.wait_for_timeout(450)
-    check('5.8.0 · n° 208 f : … puis Exercices', pg7.locator('[data-act=ftab][data-v=exos].ob-hl').count() == 1)
+    check('5.8.0 · n° 208 f : … puis Effectif (bêta 1.18.0)', pg7.locator('[data-act=ftab][data-v=effectif].ob-hl').count() == 1)
     j7("S.obShow=null; window.__FAKE.memberships.find(m=>m.id==='m1').fonction='Trésorier'; window.__FAKE.memberships.push({ id: 'm-p7', club_id: 'c-1', user_id: 'u-me', role: 'president', status: 'active' })")
     pg7.evaluate("(async()=>{const c=await import('/js/core.js'); await c.refresh();})()"); pg7.wait_for_timeout(400)
     j7("S.view=null; S.stack=[]; S.tab=0; S.obPanel='open'; S.obOpen='menu'; render();"); pg7.wait_for_timeout(300)

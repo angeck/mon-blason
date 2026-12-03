@@ -43,13 +43,15 @@ const FTAB = (...v) => v.map((x) => `[data-act=ftab][data-v="${x}"]`).join(', ')
 const PTAB = (v) => `[data-act=ptab][data-v="${v}"]`;
 // 5.15.2 · n° 249 : sur tablette et ordinateur, les onglets de l'équipe sont dans le bandeau de gauche (n° 246)
 const TS = (t) => `.hd [data-act=tsgo][data-tab="${t}"], .tb .rsub [data-act=tsgo][data-tab="${t}"]`;
+// bêta 1.18.0 : dans la page d'une équipe seulement (la même carte existe sur l'Accueil)
+const INTEAM = (q) => `body:has([data-act=tsgo][aria-current=page]) ${q}`;
 const HUB = '[data-act=tsopen]'; // coach de plusieurs équipes : la liste des équipes
 // 5.8.0 · n° 208 g : le rôle de la fiche (Trésorier, Secrétaire…), pas le premier de la liste
 const RK = {
   any: () => true, coach: isCoachCasq, pres: (k) => k === 'president', tres: (k) => /^f:Trésorier/.test(k), sec: (k) => /^f:Secrétaire/.test(k),
   seclic: (k) => /^f:Secrétaire/.test(k) || k === 'f:Correspondant licences', ren: (k) => k === 'f:Correspondant rencontres', dt: (k) => k === 'f:Directeur technique',
   bur: (k) => k.startsWith('f:'),
-  moi: (k) => k === 'moi', enf: (k) => k === 'enfants', // bêta 1.17.0 : rôles Mon profil et Mes enfants (bêta 1.11.0)
+  moi: (k) => k === 'moi', enf: (k) => k === 'enfants', fam: (k) => k === 'moi' || k === 'enfants', gest: (k) => k === 'f:Gestionnaire de l\'appli', presdt: (k) => k === 'president' || k === 'f:Vice-président' || k === 'f:Directeur technique' || k === 'f:Gestionnaire de l\'appli', // bêta 1.17.0 : rôles Mon profil et Mes enfants (bêta 1.11.0)
   vp: (k) => k === 'f:Vice-président', vit: (k) => k === 'f:Responsable vitrine', com: (k) => k === 'f:Chargé de communication', evt: (k) => k === 'f:Responsable événements',
 };
 const keyOf = (w) => casquettes().find((x) => w(x.k))?.k;
@@ -101,7 +103,7 @@ export const FICHES = {
     steps: ['Touche le document : il s’ouvre dans un lecteur, par-dessus l’écran.', '« Télécharger » le garde sur ton appareil ; « Imprimer / PDF » l’imprime ou l’enregistre en PDF.', '« Fermer » te ramène où tu étais.', 'Une pièce jointe qui n’est pas une image (un PDF, par exemple) se télécharge directement.'] },
   // bêta 1.6.1 · n° 78 (bêta 1.6.0) : l'équipe en entente vue et gérée dans les deux clubs
   E1: { q: 'Mon équipe joue en entente avec un autre club', faq: true, who: () => !onlySupporter(), why: 'Une équipe en entente réunit des joueurs de deux clubs. Elle se voit dans les deux.',
-    steps: ['L’équipe porte l’étiquette « Entente » avec le nom de l’autre club, dans les deux clubs.', 'Ses rendez-vous sont les mêmes des deux côtés : tu réponds comme d’habitude, depuis ton club.', 'Les joueurs de l’autre club s’affichent en « Prénom N. ». Les groupes de messages, les sondages et les cotisations restent propres à chaque club.', 'Coach, directeur technique ou président : l’entente se demande dans « Effectif », cadre « Entente », « Équipe en entente » ; l’autre club la confirme dans l’onglet « Ententes » de son directeur technique.'] },
+    steps: ['L’équipe porte l’étiquette « Entente » avec le nom de l’autre club, dans les deux clubs.', 'Ses rendez-vous sont les mêmes des deux côtés : tu réponds comme d’habitude, depuis ton club.', 'Les joueurs de l’autre club s’affichent en « Prénom N. ». Les groupes de messages, les sondages et les cotisations restent propres à chaque club.', 'Coach, directeur technique ou président : l’entente se demande dans la page de l’équipe, onglet « Réglages », « Équipe en entente » ; l’autre club la confirme dans l’onglet « Ententes » de son directeur technique.'] },
   R1: { q: 'À quoi sert « Mes rôles » ?', line: 'Ouvrir ton espace (« Mes rôles »)', who: () => has('coach') || has('bureau') || has('president'),
     why: 'Les onglets du bas servent à consulter ; « Mes rôles » sert à agir : appel, séances, demandes, fonctions, réglages. Les pastilles jaunes sur « Mes rôles » comptent ce qui attend dans tes rôles.',
     steps: ['Touche les quatre carrés « Mes rôles » en haut de l’écran (sur ordinateur : le bloc « Mes rôles » à gauche).', 'Avec plusieurs rôles, une rangée « Mes rôles » apparaît dans le bloc bleu : touche le rôle voulu.', 'En bas de l’espace d’un rôle, tu peux choisir de l’ouvrir directement.'],
@@ -111,7 +113,7 @@ export const FICHES = {
     why: 'Ta fonction fait de toi un contact du club : tu choisis si ton téléphone ou ton e-mail est affiché.',
     steps: ['Mon compte, cadre « Mes coordonnées de contact ».', 'Coche ton téléphone, ton e-mail, les deux ou rien.', '« Confirmer mon choix ».'],
     show: [[ACC, 0], ['#contactf', 1, 'z'], ['#contactf [type=submit]', 2, '+']], auto: () => !!S.cstate?.confirmed },
-  J1: { q: 'Où voir mon équipe ?', line: 'Voir ton équipe et ton coach', who: () => has('joueur'), why: 'Ta fiche, les prochains rendez-vous, les joueurs, les coachs et le contact de l’équipe.', steps: ['Onglet Équipe.', 'Avec plusieurs équipes, des boutons en haut pour passer de l’une à l’autre.'], show: [[TAB(3), 0]], visit: (v, t) => !v && t === 3 },
+  J1: { q: 'Que montre l’onglet Équipe ?', line: 'Voir la page de ton équipe', who: () => has('joueur') || has('parent'), why: 'La page de l’équipe : le prochain rendez-vous avec ta réponse, les entraînements, le calendrier des matchs, le classement, les résultats, les gymnases et la cotisation. Les noms des joueurs n’y sont pas : ta fiche est dans « Mon profil » ou « Mes enfants ».', steps: ['Onglet Équipe.', 'Avec plusieurs équipes (les tiennes, celles de tes enfants, celles que tu suis), des boutons en haut pour passer de l’une à l’autre.', 'Un match à l’extérieur est dans le calendrier, sans son lieu : le lieu est sur le rendez-vous, dans l’Agenda.'], show: [[TAB(3), 0]], visit: (v, t) => !v && t === 3 },
   J2: { q: 'Comment vérifier ma fiche ?', line: 'Vérifier ta fiche', who: () => has('joueur'), why: 'Le club doit pouvoir te joindre en cas d’urgence.',
     // bêta 1.17.0 (audit 21c, 2.8) : la fiche est dans le rôle « Mon profil » depuis la bêta 1.11.0
     steps: ['« Mes rôles » › « Mon profil ». Si tu n’as pas d’autre rôle, c’est le bouton jaune « Joueur », en haut.', 'Contact d’urgence, licence et cotisation (ce que le club a noté).', '« Enregistrer » si tu changes quelque chose.'],
@@ -128,7 +130,7 @@ export const FICHES = {
     // bêta 1.17.0 (audit 21c, 2.8) : l'onglet Club est la vitrine du club depuis la bêta 1.11.0
     steps: ['Onglet Club : la vitrine du club, avec ses équipes.', 'Touche l’équipe : elle s’ouvre dans l’onglet Équipe.', '« Suivre cette équipe » (« Ne plus suivre » pour arrêter).'],
     show: [[TAB(4), 0], ['.vitin a.tlink', 1, '', 'Une équipe du club'], ['[data-act=follow]', 2, 's', 'Suivre cette équipe']], auto: () => S.follows.length > 0 },
-  S2: { q: 'Où voir les rendez-vous du club ?', line: 'Voir l’agenda du club', who: () => has('supporteur'), why: 'Les rendez-vous ouverts à tous et ceux des équipes suivies. Pas de réponse à donner.', steps: ['Onglet Agenda.'], show: [[TAB(1), 0]], visit: (v, t) => !v && t === 1 },
+  S2: { q: 'Où voir les rendez-vous du club ?', line: 'Voir l’agenda du club', who: () => has('supporteur'), why: 'Les rendez-vous ouverts à tous, ceux des équipes suivies, et les matchs de tout le club pour venir supporter. Pas de réponse à donner.', steps: ['Onglet Agenda : « Mon agenda » montre les rendez-vous du club et ceux des équipes que tu suis.', '« Le club » montre les matchs, plateaux et tournois de toutes les équipes.'], show: [[TAB(1), 0]], visit: (v, t) => !v && t === 1 },
   S3: { q: 'Où lire les annonces ?', line: 'Lire les annonces', who: () => has('supporteur'), why: 'Les nouvelles du club.', steps: ['Onglet Messages, section « Annonces » (et sur l’Accueil).'], show: [[TAB(2), 0]] },
   C1: { q: 'Comment valider joueurs et parents ?', line: 'Valider les joueurs et les parents', who: () => has('coach'), why: 'Tant que tu n’as pas validé, la famille ne voit rien de l’équipe.',
     steps: ['« Mes rôles » › Coach (avec plusieurs équipes, touche l’équipe).', 'Onglet « Effectif » : cadre « Demandes à valider ».', 'Pour un parent, choisis la fiche de l’enfant si on te la demande.', '« Valider » ou « Refuser ».'],
@@ -144,20 +146,20 @@ export const FICHES = {
     auto: () => myEventIds().size > 0 },
   C4: { q: 'Comment faire l’appel ?', line: 'Faire l’appel', who: () => has('coach'), why: 'Une séance sans appel ne compte pas dans les statistiques.',
     steps: ['« Mes rôles » › Coach : le jour J, « Faire l’appel » dans le bandeau « Aujourd’hui » (aussi en haut de l’Accueil) ; un autre jour, « Planifier » › le rendez-vous › « Faire l’appel ».', 'L’appel est déjà rempli avec les réponses : touche un joueur pour corriger.', '« Les annoncés présents sont là » si tous sont venus.', '« Terminer l’appel » : les non pointés passent absents.'],
-    role: RK.coach, show: [[ROLE(RK.coach), 0], [HUB, 0], [TS('planifier'), 0], ['main.bd .ev', 0, '', 'Un entraînement'], ['main.bd [data-act=appel]', 0], ['.tiles9', 1, 'z', 'L’appel : Léa, Tom, Inès…'], ['[data-act=appall]', 2, 'z+s', 'Les annoncés présents sont là'], ['[data-act=appsave]', 3, 'z+s', 'Terminer l’appel']],
+    role: RK.coach, show: [[ROLE(RK.coach), 0], [HUB, 0], [TS('planifier'), 0], [INTEAM('main.bd .ev button.head[data-act=event]'), 0, '', 'Un entraînement'], ['main.bd [data-act=appel]', 0], ['.tiles9', 1, 'z', 'L’appel : Léa, Tom, Inès…'], ['[data-act=appall]', 2, 'z+s', 'Les annoncés présents sont là'], ['[data-act=appsave]', 3, 'z+s', 'Terminer l’appel']],
     auto: () => S.att.some((a) => { const e = S.events.find((x) => x.id === a.event_id); return e && (e.team_ids || []).some(coachOf); }) },
   C5: { q: 'Comment choisir un contact d’équipe ?', line: 'Choisir un contact d’équipe', who: () => has('coach'), why: 'Un adulte qui peut créer et annuler les rendez-vous de l’équipe et voir les coordonnées des familles.',
-    steps: ['« Mes rôles » › Coach, onglet « Effectif » : cadre « Contact de l’équipe ».', '« Choisir un adulte ».', '« Nommer contact ».'],
-    role: RK.coach, show: [[ROLE(RK.coach), 0], [HUB, 0], [TS('effectif'), 0], ['#tcu', 1, 'z', 'Choisir un adulte'], ['#tcf [type=submit]', 2, 'z+s', 'Nommer contact']], auto: () => (S.tcontacts || []).some((c) => coachOf(c.team_id)) },
+    steps: ['« Mes rôles » › Coach, onglet « Réglages » : cadre « Contact de l’équipe ».', '« Choisir un adulte ».', '« Nommer contact ».'],
+    role: RK.coach, show: [[ROLE(RK.coach), 0], [HUB, 0], [TS('reglages'), 0], ['#tcu', 1, 'z', 'Choisir un adulte'], ['#tcf [type=submit]', 2, 'z+s', 'Nommer contact']], auto: () => (S.tcontacts || []).some((c) => coachOf(c.team_id)) },
   C6: { q: 'Comment préparer une séance ?', line: 'Préparer une séance', who: () => has('coach'), why: 'Arriver avec les exercices prêts.',
     steps: ['« Mes rôles » › Coach, onglet « Planifier ».', 'Ouvre l’entraînement, puis « Gérer la séance ».', 'Ajoute des exercices (depuis ton carnet du coach ou un nouveau), puis enregistre.', 'Avec d’autres coachs sur l’équipe : « Prévenir l’encadrement » leur envoie une notification quand la séance est prête (après un changement : « Prévenir : séance modifiée »).'],
-    role: RK.coach, show: [[ROLE(RK.coach), 0], [HUB, 0], [TS('planifier'), 0], ['main.bd .ev', 1, '', 'Un entraînement']] },
+    role: RK.coach, show: [[ROLE(RK.coach), 0], [HUB, 0], [TS('planifier'), 0], [INTEAM('main.bd .ev button.head[data-act=event]'), 1, '', 'Un entraînement']] },
   C10: { q: 'Comment montrer une tactique à mes joueurs ?', line: 'Créer une tactique', who: () => has('coach'), why: 'Montrer un placement ou une combinaison (une remise en jeu au basket, une réception à 5 au volley, par exemple) sans dessiner sur une tablette, avant ou pendant le match.',
     // bêta 1.6.0 · n° 265 suite : consignes et micro
     steps: ['« Mes rôles » › Coach, onglet « Carnet du coach », partie « Tactiques ».', '« Nouvelle tactique » : donne-lui un nom (« Remise en jeu », « Réception à 5 »), glisse les joueurs et le ballon, ajoute des étapes.', '« Consignes » : ce que chacun doit faire (« le meneur fixe à gauche, le pivot monte l’écran », ou « le passeur pénètre, le libéro réceptionne »). Tape-les ou touche « Dicter les consignes » et parle.', '« Enregistrer » : la tactique s’ouvre en lecture, prête à montrer ; « Modifier » rouvre l’éditeur. Pendant un match : ouvre le match, puis « Tactique » ; dessine en direct ou montre une tactique enregistrée.'],
     role: RK.coach, show: [[ROLE(RK.coach), 0], [HUB, 0], [TS('preparer'), 0], ['main.bd [data-act=tacnew]', 1]] },
   C7: { q: 'Coach : relancer, renforts, aide coach, annuler', faq: true, who: () => has('coach'), why: 'Les autres gestes du coach.',
-    steps: ['Relancer ceux qui n’ont pas répondu : page du rendez-vous, cadre « Relance ».', 'Renforts : « Effectif », « Renforts », « Proposer un joueur » ; dans un rendez-vous, « Équipe seule », « Avec tous les renforts » ou « Renforts choisis ».', 'Aide coach : « Effectif », cadre « Aide coach » (joueur de 15 à 17 ans).', 'Annuler ou supprimer un rendez-vous : sa page.'] },
+    steps: ['Relancer ceux qui n’ont pas répondu : page du rendez-vous, cadre « Relance ».', 'Renforts : onglet « Réglages » de l’équipe, cadre « Renforts », « Proposer un joueur » (catégorie juste en dessous, ou la même) ; dans un rendez-vous, « Équipe seule », « Avec tous les renforts » ou « Renforts choisis ».', 'Aide coach : onglet « Réglages », cadre « Aide coach » (joueur de 15 à 17 ans).', 'Annuler ou supprimer un rendez-vous : sa page.'] },
   // 5.13.0 : questions ajoutées (schéma animé n° 161, banque d'exercices n° 227, recommandation n° 236)
   C8: { q: 'Comment préparer le schéma animé d’un exercice avec l’IA ?', faq: true, who: () => has('coach'), why: 'Un schéma qui bouge vaut mieux qu’un long texte.',
     steps: ['Exercices › « Nouvel exercice » : écris le nom, la description (sans nom de joueur) et les tags.', '« Préparer le schéma avec l’IA » : un compteur montre les secondes (20 à 40 en général) ; reste sur la page.', 'L’éditeur s’ouvre : corrige les déplacements (voir « Comment dessiner les déplacements d’un schéma ? ») et le texte de chaque étape, « Aperçu animé », puis « Terminé » et « Enregistrer l’exercice ».', 'Dans la liste, la vignette de l’exercice montre le schéma en mouvement (au survol sur ordinateur, quand elle est à l’écran sur téléphone).'] },
@@ -207,14 +209,15 @@ export const FICHES = {
     steps: ['Crée le groupe avec le joueur : l’écran « Ajouter un parent » s’ouvre.', 'Choisis un parent inscrit, ou saisis l’e-mail d’un parent (jamais demandé à l’enfant).', 'La conversation s’ouvre quand le parent accepte (onglet Messages, « Demandes de conversation »). Refus ou 14 jours sans réponse : annulée.'] },
   F1: { q: 'Comment transférer une convocation reçue ?', faq: true, who: () => isBoard() || (S.tcontacts || []).some((c) => c.user_id === S.me.id), why: 'Faire suivre un match reçu d’un autre club à des personnes du club.',
     steps: ['Convocations reçues : « Transférer ».', 'Choisis les personnes : elles reçoivent une annonce avec le jour, l’heure et le lieu, sans le contact de l’autre club.', '« Rattacher » relie un match reçu à un rendez-vous déjà dans l’agenda.'] },
-  B1: { q: 'Faire le tour de ma fonction', line: 'Faire le tour de ta fonction', who: () => has('bureau') && !fnHas('Trésorier', 'Trésorier adjoint', 'Secrétaire', 'Secrétaire adjoint', 'Correspondant rencontres', 'Directeur technique', 'Vice-président', 'Chargé de communication', 'Responsable événements'),
+  B1: { q: 'Faire le tour de ma fonction', line: 'Faire le tour de ta fonction', who: () => has('bureau') && !fnHas('Trésorier', 'Trésorier adjoint', 'Secrétaire', 'Secrétaire adjoint', 'Correspondant rencontres', 'Directeur technique', 'Vice-président', 'Chargé de communication', 'Responsable événements', 'Gestionnaire de l\'appli'),
     why: 'Chaque espace s’ouvre sur « Aperçu » : ce qui est à traiter, les chiffres de ta fonction, puis tes droits.', steps: ['« Mes rôles », puis ta fonction.', 'Lis l’« Aperçu », puis ouvre chaque onglet.'],
     role: RK.bur, show: [[ROLE(RK.bur), 0], ['.hd .ttabs, .tb .rsub', 1, 'z']] },
   // 5.14.0 · fiches détaillées du vice-président, de la communication et des événements (go de Gaël, 13 novembre)
+  // bêta 1.18.0 : onglets du président sans Vitrine (bêtas 1.16.0 et 1.17.0)
   VP1: { q: 'Vice-président : que puis-je faire ?', line: 'Découvrir ton espace de vice-président', who: () => fnHas('Vice-président'),
-    why: 'Tu as tous les accès du club, comme le président, pour le seconder au quotidien.',
-    steps: ['« Mes rôles » › Vice-président : chaque accès (trésorerie, secrétariat, technique, communication, événements) a son bloc, qui se déplie.', 'Tu fais tout comme le président, sauf supprimer le club, transférer la présidence, nommer le bureau, régler la visibilité du club et les droits des coachs.'],
-    role: RK.vp, show: [[ROLE(RK.vp), 0]] },
+    why: 'Tu secondes le président : tu as ses onglets, sauf la vitrine et les décisions qui lui sont réservées. Tu ne vois pas les coordonnées des familles.',
+    steps: ['« Mes rôles » › Vice-président : Vue d’ensemble, Demandes, Bureau, Équipes, Effectif, Réglages et Journal.', 'Onglet « Bureau » : touche une fonction (trésorerie, secrétariat, technique, communication, événements) pour ouvrir sa page et y travailler. Nommer ou retirer quelqu’un reste au président.', 'Onglet « Réglages » : fiche du club, blason et couleurs, contacts, corbeille. La saison, les gymnases, les droits, la visibilité du club et la zone sensible restent au président.'],
+    role: RK.vp, show: [[ROLE(RK.vp), 0], [PTAB('bureau'), 1], [PTAB('reglages'), 2, '+']] },
   COM1: { q: 'Comment publier une annonce ?', line: 'Publier une annonce', who: () => fnHas('Chargé de communication'),
     why: 'Une annonce officielle s’affiche en haut de l’Accueil des destinataires jusqu’à ce qu’ils l’aient lue. L’onglet « Lecteurs » dit combien de personnes l’ont ouverte.',
     steps: ['« Mes rôles » › Chargé de communication, onglet « Annonces ».', '« Nouvelle annonce » : choisis « Pour » (tout le club, des équipes, le bureau, les coachs…).', 'Écris le titre et le texte, puis « Publier l’annonce ».'],
@@ -228,8 +231,13 @@ export const FICHES = {
   // 5.8.0 · n° 208 f : le directeur technique a sa fiche (les onglets un à un, à quoi chacun sert)
   DT1: { q: 'Directeur technique : à quoi servent tes onglets ?', line: 'Découvrir ton espace de directeur technique', who: () => fnHas('Directeur technique'),
     why: 'Tu t’occupes des équipes, des coachs et des exercices du club. Chaque onglet a une tâche.',
-    steps: ['« Mes rôles » › Directeur technique : l’« Aperçu » dit ce qui est à traiter (demandes de coachs, équipes sans coach, exercices) et montre la présence par équipe.', 'Onglet « Équipes » : les équipes et leurs coachs. Touche une équipe pour nommer son coach ; valide les demandes de coachs en haut. « Statistiques des équipes » : la présence de toutes les équipes.', 'Onglet « Exercices » : la banque d’exercices du club, et ceux proposés à tous les clubs, à valider.', 'Onglet « Ententes » : les équipes jouées avec un autre club, et les demandes d’entente reçues.'],
-    role: RK.dt, show: [[ROLE(RK.dt), 0], [FTAB('equipes'), 1], [FTAB('exos'), 2, '+'], [FTAB('ententes'), 3, '+']] },
+    steps: ['« Mes rôles » › Directeur technique : l’« Aperçu » dit ce qui est à traiter (demandes de coachs, équipes sans coach, exercices) et montre la présence par équipe.', 'Onglet « Équipes » : les équipes et leurs coachs. Touche une équipe : sa page s’ouvre (Planifier, Effectif, Stats, Réglages) ; le coach se nomme dans « Réglages ». Valide les demandes de coachs en haut. « Statistiques des équipes » : la présence de toutes les équipes.', 'Onglet « Effectif » : les joueurs du club, équipe par équipe, avec une recherche par nom (sans les licences ni les cotisations).', 'Onglet « Exercices » : la banque d’exercices du club, et ceux proposés à tous les clubs, à valider.', 'Onglet « Ententes » : les équipes jouées avec un autre club, et les demandes d’entente reçues.'],
+    role: RK.dt, show: [[ROLE(RK.dt), 0], [FTAB('equipes'), 1], [FTAB('effectif'), 2, '+'], [FTAB('exos'), 3, '+'], [FTAB('ententes'), 4, '+']] },
+  // bêta 1.18.0 : le gestionnaire de l'appli (bêtas 1.10.0 et 1.16.0)
+  GE1: { q: 'Gestionnaire de l’appli : à quoi servent tes onglets ?', line: 'Découvrir ton espace de gestionnaire de l’appli', who: () => fnHas('Gestionnaire de l\'appli'),
+    why: 'Tu fais vivre l’application pour le club : équipes, exercices, événements, annonces et vitrine. Tu ne touches ni à l’argent, ni aux licences, ni au bureau.',
+    steps: ['« Mes rôles » › Gestionnaire de l’appli : l’« Aperçu » dit ce qui est à traiter.', '« Équipes » et « Effectif » : les équipes, leurs coachs, et les joueurs équipe par équipe (sans licence ni cotisation). « Exercices » et « Ententes » : comme le directeur technique.', '« Événements » : les rendez-vous de tout le club. « Annonces » : les annonces officielles.', '« Vitrine » : les textes et les blocs de la page publique du club. « Membres » : la liste des membres du club.'],
+    role: RK.gest, show: [[ROLE(RK.gest), 0], [FTAB('equipes'), 1], [FTAB('events'), 2, '+'], [FTAB('vitrinep'), 3, '+']] },
   TR1: { q: 'Comment fixer les tarifs ?', line: 'Fixer les tarifs de la saison', who: () => fnHas('Trésorier', 'Trésorier adjoint'), why: 'Le montant dû par chaque joueur se calcule tout seul (tarif de son équipe ou de sa catégorie, moins sa réduction).',
     steps: ['« Mes rôles » › Trésorier, onglet « Tarifs ».', '« Pour » : une catégorie, ou une équipe.', '« Montant (€) » et, si tu veux, « dont part fédération (€) ».', '« Ajouter ce tarif ». Plus vite : colle une grille ou choisis un fichier, puis « Vérifier ».'],
     role: RK.tres, show: [[ROLE(RK.tres), 0], [FTAB('tarifs'), 0], ['#ffc', 1, 'z'], ['#ffa', 2, 'z+'], ['#feef [type=submit]', 3, 'z+s', 'Ajouter ce tarif']], auto: () => S.fees.length > 0 },
@@ -267,14 +275,14 @@ export const FICHES = {
     role: RK.pres, show: [[ROLE(RK.pres), 0], [PTAB('bureau'), 0], ['main.bd [data-act=fonctions]', 0], ['#nomf', 1, 'z'], ['#nomf [type=submit]', 2, 'z+s', 'Nommer']],
     auto: () => S.members.some((m) => m.status === 'active' && m.role === 'bureau' && m.user_id !== S.me.id) },
   PR3: { q: 'Comment créer les équipes ?', line: 'Créer les équipes', who: () => isPresident(), why: 'Les familles et les coachs choisissent leur équipe en rejoignant le club.',
-    steps: ['« Mes rôles » › Président, onglet « Équipes ».', '« Créer une équipe » (en bas de la liste).', 'Le nom, la catégorie et le créneau, puis « Créer l’équipe ».'],
+    steps: ['« Mes rôles » › Président, onglet « Équipes ».', '« Créer une équipe », en haut de la page.', 'Le nom, la catégorie et le créneau, puis « Créer l’équipe ». Tout le club d’un coup : voir « Comment importer tout le club ? ».'],
     role: RK.pres, show: [[ROLE(RK.pres), 0], [PTAB('equipes'), 0], ['details[data-tcreate] > summary', 1], ['details[data-tcreate][open] form', 2, 'z'], ['details[data-tcreate][open] form [type=submit]', 2, 'z+s', 'Créer l’équipe']], auto: () => S.teams.length > 0 },
   PR4: { q: 'Comment régler le club ?', line: 'Régler le club', who: () => isPresident(), why: 'Fiche du club, logo, couleurs, recherche des clubs, droits de chacun, saison.',
-    steps: ['« Mes rôles » › Président, onglet « Réglages ».', '« Fiche du club » : fédération et numéro d’affiliation.', '« Apparaître dans la recherche des clubs », logo et couleurs, droits, saison.'],
+    steps: ['« Mes rôles » › Président, onglet « Réglages ».', '« Fiche du club » : fédération (FFBB, FFVolley, UFOLEP ou autre) et numéro d’affiliation.', '« Apparaître dans la recherche des clubs », logo et couleurs, droits, saison.'],
     role: RK.pres, show: [[ROLE(RK.pres), 0], [PTAB('reglages'), 0], ['label.switch:has([data-clubset=public_listed])', 1, 'zs']] },
   // bêta 1.1.0 · n° 244 : l'espace Président « pro » (Vue d'ensemble, Bureau, Équipes)
   PR6: { q: 'Président : que montre la Vue d’ensemble ?', faq: true, who: () => isPresident(), why: 'La carte d’identité du club et ce qui compte, sur une seule page.',
-    steps: ['« Mes rôles » › Président, onglet « Vue d’ensemble » : la carte d’identité du club (le crayon ouvre « Réglages »).', '« À traiter » : demandes, cotisations, équipes sans coach ou en mode fantôme, fonctions sans titulaire. Une tuile mène à sa liste.', '« Les chiffres du club » : licenciés, cotisations, licences, présence aux entraînements. Sur ordinateur, avec les graphiques.', 'Onglet « Bureau » : chaque fonction a sa page, la même que celle de la personne qui la tient. Onglet « Équipes » : toutes les équipes (tableau sur ordinateur), « Statistiques des équipes », puis créer et importer.'] },
+    steps: ['« Mes rôles » › Président, onglet « Vue d’ensemble » : la carte d’identité du club (le crayon ouvre « Réglages »).', '« À traiter » : demandes, cotisations, équipes sans coach ou en mode fantôme, fonctions sans titulaire. Une tuile mène à sa liste.', '« Les chiffres du club » : licenciés, cotisations, licences, présence aux entraînements. Sur ordinateur, avec les graphiques.', 'Onglet « Bureau » : chaque fonction a sa page, la même que celle de la personne qui la tient. Onglet « Équipes » : toutes les équipes (tableau sur ordinateur), « Statistiques des équipes », créer et importer. Onglet « Effectif » : tous les joueurs du club, avec une recherche.'] },
   // bêta 1.9.3 : la vitrine du club (président, fonction « Responsable vitrine », et tous les membres pour la voir). Textes de Claude, à relire.
   VI1: { q: 'Comment mettre la vitrine du club en ligne ?', line: 'Mettre la vitrine en ligne', who: () => isPresident(),
     why: 'La vitrine est la page publique du club (mypocketclub.fr/nom-du-club) : planning, équipes, gymnases, inscriptions. Les familles demandent un essai ou écrivent au club sans créer de compte, et peuvent s’inscrire en un geste.',
@@ -296,6 +304,35 @@ export const FICHES = {
   VI6: { q: 'Où voir la vitrine de mon club ?', faq: true,
     why: 'La vitrine est la page publique du club : la montrer à un ami, un voisin, un futur joueur.',
     steps: ['L’onglet « Club » est la vitrine du club, telle que les membres la voient (même si elle n’est pas en ligne).', 'Pour la page publique à partager : en bas de l’onglet Club, « Voir la page publique du club » (seulement si le club l’a mise en ligne).', 'Ou mypocketclub.fr : cherche le club, « Voir la vitrine ».'] },
+  // bêta 1.18.0 · chantier claude/76 : les nouveautés des bêtas 1.9.8 à 1.17.0 (textes de Claude, à relire par Gaël)
+  K14: { q: 'Qui prévenir pour moi en cas d’urgence ?', line: 'Noter ton contact d’urgence', who: () => adult() && realRole(),
+    why: 'Coach, bénévole, joueur adulte ou parent au bord du terrain : en cas de malaise, le club sait qui appeler. C’est facultatif. Ce contact est lu par le bureau du club et par le coach de tes équipes ; si tu joues, c’est le même que sur ta fiche.',
+    steps: ['Mon compte (silhouette en haut à droite).', 'Cadre « Mon contact d’urgence » : un nom et un téléphone.', '« Enregistrer mon contact d’urgence ».'],
+    show: [[ACC, 0], ['#myemf', 1, 'z'], ['#myemf [type=submit]', 2, '+s', 'Enregistrer mon contact d’urgence']], auto: () => !!S.myEm?.phone },
+  K15: { q: 'Agenda : « Mon agenda » ou « Le club » ?', faq: true, why: 'Tes rendez-vous d’un côté, les matchs de tout le club de l’autre, pour venir supporter.',
+    steps: ['Onglet Agenda : deux boutons en haut.', '« Mon agenda » : tout ce qui te concerne (toutes tes équipes, tous tes rôles, les rendez-vous du club). Les filtres restent dessous.', '« Le club » : les matchs, plateaux et tournois de toutes les équipes. Rien à répondre, aucune notification.', 'Touche un match d’une autre équipe : la page de cette équipe s’ouvre, avec son classement.'],
+    show: [[TAB(1), 0], ['[data-act=agscope][data-v=club]', 2]] },
+  K16: { q: 'Où voir le classement de mon équipe ?', faq: true, why: 'Le classement de la poule et les derniers résultats, sans quitter l’appli.',
+    steps: ['Onglet Équipe : cadre « Classement », puis les résultats.', 'Depuis un match : bouton « Classement de… » sur la page du rendez-vous. Dans l’Agenda › « Le club », toucher un match d’une autre équipe ouvre son classement.', 'Le classement vient de la fédération. Volley : il est relu chaque nuit. Basket : mypocketclub le met à jour à la main, il peut avoir quelques jours de retard.', 'Pas de classement ? Ta poule n’est pas encore reliée : demande à ton club d’écrire à mypocketclub.'],
+    show: [[TAB(3), 0], ['main.bd .carte.stand', 0, 'z', 'Classement de la poule']] },
+  R6: { q: 'À quoi sert le bouton jaune « Joueur » ?', faq: true, who: () => has('joueur') || has('parent'), why: 'C’est l’espace joueur : ta fiche, ou celles de tes enfants. Les onglets du bas servent à consulter ; la fiche se lit et se remplit ici.',
+    steps: ['Touche le bouton jaune avec un maillot, en haut (sur tablette et ordinateur : « Espace joueur », à gauche). Si tu es aussi coach ou au bureau, c’est dans les quatre carrés « Mes rôles ».', '« Mon profil » si tu joues, « Mes enfants » si tu es parent. Avec plusieurs enfants : un bouton par prénom.', 'Une pastille sur le bouton : une fiche est à compléter (contact d’urgence ou autorisations).'],
+    role: RK.fam, show: [[ROLE(RK.fam), 0]] },
+  P5: { q: 'Mon enfant joue dans deux équipes', faq: true, who: () => has('parent'), why: 'Une seule fiche pour ton enfant, même avec plusieurs équipes : tu ne remplis rien deux fois.',
+    steps: ['« Mes rôles » › « Mes enfants » (ou le bouton jaune « Joueur »), puis le prénom de ton enfant.', 'Cadre « Équipes de… » : « Ajouter une équipe », choisis l’équipe, envoie.', 'Le coach, le bureau ou le président valide ; en attendant, tu peux « Annuler ».', 'Avec plusieurs équipes, choisis l’« Équipe principale » : elle sert pour la cotisation et le numéro de maillot.', 'Depuis Mon compte : « Demander un autre rôle », « Pour qui ? », le prénom de ton enfant.'],
+    role: RK.enf, show: [[ROLE(RK.enf), 0], ['[data-act=kidadd]', 1, 'zs', 'Ajouter une équipe']] },
+  P6: { q: 'Comment mettre une photo sur la fiche ?', faq: true, who: () => has('parent') || has('joueur'), why: 'Le coach met un visage sur un prénom. La photo n’est vue que dans le club, jamais sur la vitrine.',
+    steps: ['Ouvre la fiche (« Mon profil » ou « Mes enfants »).', '« Autorisations » : touche « Photo sur la fiche (vue dans le club seulement) ». Seul un parent, ou le joueur majeur, peut donner cet accord. Il est distinct du droit à l’image.', '« Ajouter une photo », puis choisis l’image.', 'Tu retires l’accord : la photo est effacée.'] },
+  C20: { q: 'Numéro de maillot, poste et taille d’un joueur', faq: true, who: () => has('coach') || isBoard(), why: 'Préparer une feuille de match ou une commande de maillots sans tableau à part.',
+    steps: ['Page de l’équipe, onglet « Effectif » : cherche le joueur (« Rechercher un joueur ») et touche-le.', 'Cadre « Sur le terrain » : numéro de maillot, poste (la liste suit le sport du club), taille de vêtement. « Enregistrer ».', 'Le numéro vaut pour l’équipe principale du joueur. La famille peut remplir le poste et la taille depuis sa fiche.', 'La fiche montre aussi la présence de la saison (entraînements et matchs à part) et les équipes des saisons passées.'] },
+  R5: { q: 'La page d’une équipe : qui voit quels onglets ?', faq: true, who: () => has('coach') || isBoard(), why: 'Une seule page par équipe, pour le coach comme pour le bureau. Chacun y voit ce que ses rôles permettent.',
+    steps: ['Coach de l’équipe : Planifier, Carnet du coach, Effectif, Stats et Réglages.', 'Président, vice-président, directeur technique, gestionnaire de l’appli : les mêmes, sans le Carnet (il est au coach). Ils ouvrent la page depuis leur onglet « Équipes ».', 'Les autres fonctions du bureau (rencontres, événements…) : Planifier et Effectif.', '« Réglages » : coachs, créneaux, contact de l’équipe, renforts, entente, et « Rendre l’équipe visible » pour une équipe en mode fantôme.'] },
+  PR7: { q: 'Où voir tous les joueurs du club ?', faq: true, who: () => isPresident() || isVP() || hasArea('technique'), why: 'Retrouver un joueur sans savoir dans quelle équipe il est.',
+    steps: ['« Mes rôles » › Président (ou Vice-président, Directeur technique, Gestionnaire de l’appli), onglet « Effectif ».', 'Tape un prénom ou un nom dans « Rechercher un joueur ».', 'Touche le joueur : sa fiche s’ouvre. Le secrétariat a la même liste dans son onglet « Licences ».', 'Directeur technique et gestionnaire de l’appli : la liste est rangée par équipe, sans licence ni cotisation.'],
+    role: RK.presdt, show: [[ROLE(RK.presdt), 0], [`${PTAB('effectif')}, ${FTAB('effectif')}`, 0]] },
+  PR8: { q: 'Comment importer tout le club d’un coup ?', faq: true, who: () => isPresident() || (hasArea('technique') && hasArea('secretariat')), why: 'Les équipes et les joueurs en un seul fichier, au lieu d’une liste par équipe.',
+    steps: ['« Mes rôles » › Président, onglet « Équipes », « Créer et importer ». Sans être président, il faut les accès Technique et Secrétariat (onglet « Import / export »).', '« Importer le club » : un fichier Excel, un onglet des équipes et un onglet des licenciés avec une colonne « Équipe ».', 'Vérifie le récapitulatif, équipe par équipe : tant de nouveaux, tant déjà sur le site. Une ressemblance se tranche avant l’import. Une catégorie de l’autre sport (U13 au volley) est refusée : corrige-la en un toucher.', 'Les équipes qui manquent sont créées en mode fantôme : rends-les visibles quand elles sont prêtes (page de l’équipe, « Réglages »). Une fiche déjà sur le site est reliée, jamais recréée.'],
+    role: RK.pres, show: [[ROLE(RK.pres), 0], [PTAB('equipes'), 0], ['main.bd [data-act=cimport]', 1]] },
   PR5: { q: 'Président : abonnement, présidence, journal, suppression', faq: true, who: () => isPresident(), why: 'Les gestes rares du président.',
     steps: ['Ce que le club paiera : « Réglages », cadre « Ton club chez mypocketclub ».', 'Transférer la présidence ou supprimer le club : « Réglages », « Zone sensible ».', 'Le journal : onglet « Journal » (qui a fait quoi).', 'Supprimer le compte d’un joueur : sa fiche (30 jours à la corbeille).'] },
 };
@@ -331,7 +368,7 @@ const canShow = (f) => !!f.show && (!f.role || !!keyOf(f.role));
 // 5.8.0 · n° 208 i : le président voit l'onboarding de chaque rôle (menu), compté dans sa progression
 const ROLE_MENU = [
   ['coach', 'Coach', ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C10']], ['tres', 'Trésorier', ['TR1', 'TR2', 'TR3']], ['sec', 'Secrétaire', ['SE1', 'SE2', 'SE3']],
-  ['ren', 'Contact rencontres', ['CR1', 'CR2', 'CR3']], ['dt', 'Directeur technique', ['DT1']], ['vp', 'Vice-président', ['VP1']], ['com', 'Communication', ['COM1']], ['evt', 'Événements', ['EV1']], ['joueur', 'Joueur', ['J1', 'J2']], ['parent', 'Parent', ['P1']], ['sup', 'Supporteur', ['S1', 'S2', 'S3']],
+  ['ren', 'Contact rencontres', ['CR1', 'CR2', 'CR3']], ['dt', 'Directeur technique', ['DT1']], ['gest', 'Gestionnaire de l’appli', ['GE1']], ['vp', 'Vice-président', ['VP1']], ['com', 'Communication', ['COM1']], ['evt', 'Événements', ['EV1']], ['joueur', 'Joueur', ['J1', 'J2']], ['parent', 'Parent', ['P1']], ['sup', 'Supporteur', ['S1', 'S2', 'S3']],
 ];
 const RANK = { president: 0, bureau: 1, coach: 2, joueur: 3, parent: 4, supporteur: 5 };
 function blocks() {
@@ -351,13 +388,13 @@ function blocks() {
     if (m.role === 'president') add(k, 'Président', ['R1', 'PR1', 'PR2', 'PR3', 'PR4', 'VI1', 'VI2', 'R4'], m); // bêta 1.9.3 : la vitrine
     else if (m.role === 'coach') add(k, 'Coach' + (coachTids().length === 1 ? ' · ' + teamName(coachTids()[0]) : ''), ['R1', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C10', 'C19'], m);
     else if (m.role === 'bureau') {
-      const ids = /^Trésorier/.test(f) ? ['TR1', 'TR2', 'TR3'] : /^Secrétaire/.test(f) ? ['SE1', 'SE2', 'SE3'] : f === 'Correspondant rencontres' ? ['CR1', 'CR2', 'CR3'] : f === 'Correspondant licences' ? ['SE3'] : f === 'Directeur technique' ? ['DT1'] : f === 'Vice-président' ? ['VP1'] : f === 'Chargé de communication' ? ['COM1'] : f === 'Responsable événements' ? ['EV1'] : f === 'Responsable vitrine' ? ['VI2', 'VI3'] : ['B1'];
+      const ids = /^Trésorier/.test(f) ? ['TR1', 'TR2', 'TR3'] : /^Secrétaire/.test(f) ? ['SE1', 'SE2', 'SE3'] : f === 'Correspondant rencontres' ? ['CR1', 'CR2', 'CR3'] : f === 'Correspondant licences' ? ['SE3'] : f === 'Directeur technique' ? ['DT1'] : f === 'Vice-président' ? ['VP1'] : f === 'Chargé de communication' ? ['COM1'] : f === 'Responsable événements' ? ['EV1'] : f === 'Responsable vitrine' ? ['VI2', 'VI3'] : f === 'Gestionnaire de l\'appli' ? ['GE1'] : ['B1'];
       add(k, f === 'Correspondant rencontres' ? 'Contact rencontres' : f === 'Correspondant licences' ? 'Contact licences' : f || 'Membre du bureau', ['R1', 'R4', ...ids], m);
     } else if (m.role === 'parent') add(k, 'Parent', ['P1', 'T3', 'T4', 'K5'], m);
     else if (m.role === 'joueur') add(k, 'Joueur', ['J1', 'T3', 'T4', 'J2', 'K5'], m);
     else if (m.role === 'supporteur') add(k, 'Supporteur', ['S1', 'S2', 'S3', 'K5'], m);
   }
-  add('moi', 'Ton compte', ['K1', 'K9']);
+  add('moi', 'Ton compte', ['K1', 'K14', 'K9']); // bêta 1.18.0 : contact d'urgence de l'adulte
   if (isPresident()) {
     const groups = ROLE_MENU.map(([k, l, ids]) => ({ k, l, ids: ids.filter(ok) })).filter((g) => g.ids.length);
     if (groups.length) { const ids = groups.flatMap((g) => g.ids); ids.forEach((id) => used.add(id)); out.push({ key: 'menu', title: 'Les autres rôles du club', ids, groups, menu: true }); }
@@ -366,6 +403,8 @@ function blocks() {
   const tel = out.filter((b) => b.key === 'tel'), rest = out.filter((b) => b.key !== 'tel');
   return [...rest.filter((b) => b.isNew), ...tel, ...rest.filter((b) => !b.isNew)];
 }
+// bêta 1.18.0 : les lignes de « Pour bien démarrer » du compte (pour les tests)
+export const obLines = () => blocks().flatMap((b) => b.ids);
 export const obActive = () => {
   if (!S.me || !S.clubId || meta().hidden) return false;
   const d = doneSet(); return blocks().some((b) => b.ids.some((id) => !isDone(id, d)));
@@ -443,10 +482,10 @@ V310_VIEWS.obfiche = (v) => ({ head: header({ back: true, kicker: v.faq || FICHE
 // ---------- FAQ (Mon compte › Aide) ----------
 // 5.8.0 · n° 218 : questions rangées par profil, recherche en direct (sans redessiner la page)
 const FAQ_GROUPS = [
-  ['Pour tout le monde', ['T1', 'T2', 'T3', 'T4', 'T5', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K10', 'K11', 'K12', 'K13', 'K9', 'M1', 'E1']], ['Mes rôles', ['R1', 'R2', 'R4']],
-  ['Joueur', ['J1', 'J2', 'P4']], ['Parent', ['P1', 'P2', 'P3', 'P4']], ['Supporteur', ['S1', 'S2', 'S3']], ['Coach', ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C12', 'C14', 'C15', 'C16', 'C17', 'C18', 'C8', 'C13', 'C9', 'C10', 'C11']],
-  ['Président', ['PR6', 'C17', 'PR1', 'PR2', 'PR3', 'PR4', 'PR5']], ['Vitrine du club', ['VI6', 'VI1', 'VI2', 'VI3', 'VI4', 'VI5']], ['Trésorier', ['TR1', 'TR2', 'TR3', 'TR4']], ['Secrétaire et licences', ['SE1', 'SE2', 'SE3']],
-  ['Contact rencontres', ['CR1', 'CR2', 'CR3', 'F1']], ['Directeur technique', ['DT1']], ['Vice-président', ['VP1']], ['Communication', ['COM1']], ['Événements', ['EV1']], ['Autres fonctions du bureau', ['B1']],
+  ['Pour tout le monde', ['T1', 'T2', 'T3', 'T4', 'T5', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K14', 'K10', 'K15', 'K11', 'K12', 'K16', 'K13', 'K9', 'M1', 'E1']], ['Mes rôles', ['R1', 'R6', 'R2', 'R4', 'R5']],
+  ['Joueur', ['J1', 'J2', 'P6', 'P4']], ['Parent', ['P1', 'J1', 'P5', 'P6', 'P2', 'P3', 'P4']], ['Supporteur', ['S1', 'S2', 'S3']], ['Coach', ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C12', 'C20', 'C14', 'C15', 'C16', 'C17', 'C18', 'C8', 'C13', 'C9', 'C10', 'C11']],
+  ['Président', ['PR6', 'C17', 'PR1', 'PR2', 'PR3', 'PR8', 'PR7', 'PR4', 'PR5']], ['Vitrine du club', ['VI6', 'VI1', 'VI2', 'VI3', 'VI4', 'VI5']], ['Trésorier', ['TR1', 'TR2', 'TR3', 'TR4']], ['Secrétaire et licences', ['SE1', 'SE2', 'SE3']],
+  ['Contact rencontres', ['CR1', 'CR2', 'CR3', 'F1']], ['Directeur technique', ['DT1']], ['Gestionnaire de l’appli', ['GE1']], ['Vice-président', ['VP1']], ['Communication', ['COM1']], ['Événements', ['EV1']], ['Autres fonctions du bureau', ['B1']],
 ];
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function faqPage() {
@@ -572,6 +611,8 @@ function backToFiche() {
 hooks.obBack = () => { if (S.obShow && S.obRet) { backToFiche(); return true; } return false; };
 // 5.9.1 : la zone doit rester au-dessus du bandeau jaune (sa vraie hauteur), sinon il la cache (retour de Gaël sur « Vérifier la liste »)
 const inView = (el) => { const r = el.getBoundingClientRect(), b = showBar && !showBar.classList.contains('side') ? showBar.getBoundingClientRect().top : innerHeight - 140; return r.top >= 60 && r.bottom <= Math.min(b, innerHeight - 140) - 12; };
+// bêta 1.18.0 : un onglet sorti de l'écran sur le côté (rangée d'onglets qui défile, sur téléphone)
+const inViewX = (el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; };
 function paintShow() {
   const s = S.obShow; clearShow(!!s); if (!s) return;
   const f = FICHES[s.id], L = showOf(f); if (!L.length) { S.obShow = null; clearShow(); return; }
@@ -604,7 +645,8 @@ function paintShow() {
   showBar.innerHTML = barHtml(f, s.id, s, L[cur].s, true);
   ringOn = true; ringEl = el; put();
   // n° 237 : hors écran, on fait défiler en douceur ; le cadre attend la fin du défilement avant de se poser
-  if (!inView(el)) { ringHide(); el.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); }
+  if (!inView(el)) { ringHide(); el.scrollIntoView({ block: 'center', inline: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); }
+  else if (!inViewX(el)) { ringHide(); el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); }
   // au toucher : l'étape suivante (sur le même écran, la prochaine zone présente) ; après la dernière, le bandeau de fin
   const next = () => { if (S.obShow !== s || s.i !== cur) return; let n = cur + 1; while (n <= j && !vis[n] && L[n].same) n++; if (n > L.length - 1) s.end = true; else { s.i = n; s.wait = true; } setTimeout(paintShow, 250); };
   el.addEventListener('click', next, { once: true, capture: true });

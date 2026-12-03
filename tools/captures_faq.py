@@ -20,6 +20,10 @@ http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8766), functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
+# bêta 1.18.0 : un classement inventé pour l'équipe U9 (fiche K16), comme dans tests/maj_1_12_0.py
+STAND = r"""window.__STAND={'t-u9':{comp:'Départementale Mixte U9 · Division 2',poule:'Poule B',source:'FFBB',sport:'basket',at:new Date(Date.now()-10*3600e3).toISOString(),
+  rows:[{r:1,team:'ÉTOILE DU PLATEAU',pts:10,j:5,g:5,p:0,bp:210,bc:120},{r:2,team:'BC TESTVILLE',pts:9,j:5,g:4,p:1,bp:198,bc:150,me:true},{r:3,team:'RIVES DE L’ORGE BC',pts:7,j:5,g:2,p:3,bp:160,bc:171},{r:4,team:'US LES TILLEULS',pts:5,j:5,g:0,p:5,bp:120,bc:247}],
+  results:[{at:new Date(Date.now()-30*3600e3).toISOString(),home:'BC TESTVILLE',away:'RIVES DE L’ORGE BC',sh:42,sa:31,me:'home',added_at:new Date(Date.now()-10*3600e3).toISOString()}]}};"""
 PREP = """(async()=>{const {S,render}=await import('/js/core.js');
   const u=S.session.user; u.user_metadata={...(u.user_metadata||{}), onboarding:{hidden:true}, theme:'clair'};
   try { localStorage.setItem('pc_theme', 'clair'); } catch {}
@@ -27,13 +31,16 @@ PREP = """(async()=>{const {S,render}=await import('/js/core.js');
   render();})()"""
 
 # rôle du compte de test pour chaque famille de fiches (fonction de m1, présidence en plus)
-FONC = {'SE': 'Secrétaire', 'CR': 'Correspondant rencontres', 'DT': 'Directeur technique', 'B1': 'Chargé de communication', 'VP': 'Vice-président', 'COM': 'Chargé de communication', 'EV': 'Responsable événements'}
+FONC = {'GE': "Gestionnaire de l'appli", 'SE': 'Secrétaire', 'CR': 'Correspondant rencontres', 'DT': 'Directeur technique', 'B1': 'Chargé de communication', 'VP': 'Vice-président', 'COM': 'Chargé de communication', 'EV': 'Responsable événements'}
 def setup(pg, i):
     f = next((v for k, v in FONC.items() if i.startswith(k)), 'Trésorier')
-    pres = 'true' if i.startswith('PR') else 'false'
-    pg.evaluate("""(async([f,pres])=>{const D=window.__FAKE; D.memberships.find(m=>m.id==='m1').fonction=f;
+    pres = 'true' if i.startswith(('PR', 'VI')) else 'false'   # bêta 1.18.0 : la vitrine se règle chez le président
+    sup = len(i) > 1 and i[0] == 'S' and i[1].isdigit()   # bêta 1.18.0 : les fiches du supporteur, avec un compte qui n'est que supporteur
+    pg.evaluate("""(async([f,pres,sup])=>{const D=window.__FAKE; D.__m0=D.__m0||JSON.stringify(D.memberships); D.memberships=JSON.parse(D.__m0);
+      if(sup){D.memberships=D.memberships.filter(m=>m.user_id!=='u-me'); D.memberships.push({id:'m-sup',club_id:'c-1',user_id:'u-me',role:'supporteur',status:'active'});}
+      else D.memberships.find(m=>m.id==='m1').fonction=f;
       D.memberships=D.memberships.filter(m=>m.id!=='m10'); if(pres) D.memberships.push({id:'m10',club_id:'c-1',user_id:'u-me',role:'president',status:'active'});
-      const c=await import('/js/core.js'); c.S.obShow=null; c.S.view=null; c.S.stack=[]; c.S.tab=0; c.S.casq=null; c.S.ftabs={}; c.S.ptab=null; c.S.lf=null; await c.refresh();})""", [f, pres == 'true'])
+      const c=await import('/js/core.js'); c.S.obShow=null; c.S.view=null; c.S.stack=[]; c.S.tab=0; c.S.casq=null; c.S.ftabs={}; c.S.ptab=null; c.S.lf=null; await c.refresh();})""", [f, pres == 'true', sup])
     pg.wait_for_timeout(250)
 
 REPORT = {}
@@ -67,7 +74,7 @@ with sync_playwright() as p:
     ctx.route('https://challenges.cloudflare.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=''))
     ctx.route('https://fonts.gstatic.com/**', lambda r: r.abort())
     pg = ctx.new_page()
-    pg.add_init_script("navigator.serviceWorker && (navigator.serviceWorker.register = () => Promise.resolve())")
+    pg.add_init_script("navigator.serviceWorker && (navigator.serviceWorker.register = () => Promise.resolve());" + STAND)
     pg.goto('http://127.0.0.1:8766/index.html')
     pg.wait_for_selector('.tb', timeout=8000)
     pg.evaluate(PREP); pg.wait_for_timeout(300)
