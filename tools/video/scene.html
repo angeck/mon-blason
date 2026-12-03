@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- mypocketclub · bêta 1.18.0 (chantier claude/76, lot 2) : scène des tutos en vidéo, dessinée en code (pas de capture de l'application).
+     Une image = window.seek(t) ; tools/fabriquer_videos.py photographie chaque image puis ffmpeg assemble la vidéo.
+     Club, enfants et chiffres inventés (« BC des Tilleuls »). Les écrans suivent ceux de la bêta 1.17.0, en thème sombre. -->
+<title>Scène des tutos · mypocketclub</title>
+<link rel="stylesheet" href="scene.css">
+</head>
+<body>
+<div id="stage">
+  <div id="chap"><span class="cp" id="cpill"></span><h1 id="ctitle"></h1><p id="csub"></p></div>
+  <div id="phone">
+    <div class="status"><span>13:52</span><span class="cam"></span><span class="bat"><i></i>82 %</span></div>
+    <div id="scr"></div>
+    <div id="toast"></div>
+    <div class="homebar"></div>
+  </div>
+  <div id="cur"><i id="rip"></i></div>
+</div>
+<script src="ecrans.js"></script>
+<script src="videos.js"></script>
+<script src="moteur.js"></script>
+</body>
+</html>

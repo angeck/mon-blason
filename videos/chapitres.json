@@ -1,0 +1,77 @@
+{
+ "tuto-decouverte": {
+  "chapitres": [
+   {
+    "t": 0,
+    "titre": "Les familles répondent en un geste"
+   },
+   {
+    "t": 8,
+    "titre": "Le coach fait l’appel en 10 secondes"
+   },
+   {
+    "t": 18.5,
+    "titre": "Le bureau voit tout le club"
+   },
+   {
+    "t": 27,
+    "titre": "Le club a sa vitrine et son classement"
+   },
+   {
+    "t": 36.6,
+    "titre": "Tout ce que fait mypocketclub"
+   }
+  ],
+  "duree": 58.6
+ },
+ "tuto-famille": {
+  "chapitres": [
+   {
+    "t": 0,
+    "titre": "Dis si ton enfant vient"
+   },
+   {
+    "t": 9.5,
+    "titre": "Remplis la fiche de ton enfant"
+   },
+   {
+    "t": 25.9,
+    "titre": "Suis l’équipe et son classement"
+   },
+   {
+    "t": 38.4,
+    "titre": "Résultats et matchs du club"
+   },
+   {
+    "t": 52.7,
+    "titre": "Tout ce que fait mypocketclub"
+   }
+  ],
+  "duree": 74.7
+ },
+ "tuto-president": {
+  "chapitres": [
+   {
+    "t": 0,
+    "titre": "Tout le club sur une page"
+   },
+   {
+    "t": 14.8,
+    "titre": "Importe tout le club d’un coup"
+   },
+   {
+    "t": 29.8,
+    "titre": "Donne les fonctions du bureau"
+   },
+   {
+    "t": 40.8,
+    "titre": "Mets la vitrine du club en ligne"
+   },
+   {
+    "t": 55.6,
+    "titre": "Tout ce que fait mypocketclub"
+   }
+  ],
+  "duree": 77.6
+ }
+}
