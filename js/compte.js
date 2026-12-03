@@ -163,11 +163,12 @@ CHANGES.push((t) => { if (t.dataset.r) { S.rq[t.dataset.r] = t.type === 'checkbo
 function contactChoice(c) {
   const k = S.cstate, roles = k.roles.map(fl).join(', ');
   const box = (n, l, on) => `<label class="check"><input type="checkbox" name="${n}" ${on ? 'checked' : ''}><span>${l}</span></label>`;
+  // bêta 1.18.1 · n° 338 : cadre allégé (l'adresse e-mail est déjà dans « Mon profil » ; les explications sont repliées)
   return `<form id="contactf" class="card ${k.confirmed ? '' : 'yellow'}" data-anchor="moncontact"><div class="kick">${k.confirmed ? 'Mes coordonnées de contact' : 'À confirmer'} · ${esc(c.name)}</div><b>${esc(roles)}</b>
   <p class="note" style="margin:0;color:var(--pc-texte-ecran)"><b>Choisis ce que les gens voient de toi :</b></p>
-  ${box('phone', 'Mon téléphone' + (S.me.phone ? ' · ' + esc(S.me.phone) : ' (à ajouter dans « Mon profil »)'), k.show_phone)}${box('email', 'Mon adresse e-mail · ' + esc(S.session.user.email), k.show_email)}
-  <button class="btn main" type="submit">${k.confirmed ? 'Enregistrer mon choix' : 'Confirmer mon choix'}</button><p class="note">Rien de coché : aucune coordonnée, on t’écrit par l’application. Tu peux changer à tout moment.</p>
-  <p class="note" style="margin:0"><b>Qui le voit :</b> les membres du club (pas les supporteurs) voient le bureau ; les supporteurs et les visiteurs connectés voient le contact licences ; les clubs du même sport voient aussi le contact rencontres.</p></form>`; // n° 137 : d'abord le choix, ensuite qui le voit
+  ${box('phone', 'Mon téléphone' + (S.me.phone ? ' · ' + esc(S.me.phone) : ' (à ajouter dans « Mon profil »)'), k.show_phone)}${box('email', 'Mon adresse e-mail', k.show_email)}
+  <button class="btn main" type="submit">${k.confirmed ? 'Enregistrer mon choix' : 'Confirmer mon choix'}</button>
+  <details><summary>Qui voit quoi ?</summary><p class="note">Rien de coché : aucune coordonnée, on t’écrit par l’application. Tu peux changer à tout moment. Les membres du club (pas les supporteurs) voient le bureau ; les supporteurs et les visiteurs connectés voient le contact licences ; les clubs du même sport voient aussi le contact rencontres.</p></details></form>`; // n° 137 : d'abord le choix, ensuite qui le voit
 }
 Object.assign(FORMS, {
   contactf: async (v) => {
