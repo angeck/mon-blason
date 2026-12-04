@@ -61,7 +61,7 @@ with sync_playwright() as p:
     # --- n° 340 : infos et discussion ---
     go("S.view = { type: 'event', id: 'ef' }")
     t = txt()
-    check('340 · infos de l’organisation sous « Tu viens ? », avec l’info publiée', 'Infos de l’organisation' in t and 'Bracelets lumineux' in t)
+    check('340 · infos de l’organisation sous « Tu viens ? », avec l’info publiée', ('Infos de l’organisation' in t or 'Annonces de l’organisation' in t) and 'Bracelets lumineux' in t)
     check('340 · la discussion du rendez-vous : dernier message et champ « Écris à tout le monde »', 'Il me reste 2 places' in t and pg.evaluate("!!document.querySelector('#evchatf input[name=body]')"))
     pg.fill('#evinfof input[name=body]', 'Parking plein : passez par la porte arrière'); pg.click('#evinfof [type=submit]'); pg.wait_for_timeout(500)
     check('340 · l’organisation publie une info (table event_infos)', pg.evaluate("window.__FAKE.event_infos.some(i => i.body.startsWith('Parking plein') && i.event_id === 'ef')"))
@@ -83,7 +83,8 @@ with sync_playwright() as p:
     # sans discussion : l'organisateur peut l'ouvrir
     go("S.view = { type: 'event', id: 'em' }")
     check('340 · rendez-vous sans discussion : bouton « Ouvrir une discussion » pour l’organisation', pg.evaluate("!!document.querySelector('[data-act=evchatopen][data-id=em]')"))
-    pg.click('[data-act=evchatopen][data-id=em]'); pg.wait_for_timeout(500)
+    pg.click('[data-act=evchatopen][data-id=em]'); pg.wait_for_timeout(300)
+    if pg.evaluate("!!document.querySelector('[data-act=evchatopen][data-id=em]')"): pg.click('[data-act=evchatopen][data-id=em]'); pg.wait_for_timeout(500)   # 2.1.2 : confirmation
     check('340 · le bouton ouvre la discussion par la base (event_chat_open)', any(c[0] == 'rpc' and c[1] == 'event_chat_open' and c[2].get('p_event') == 'em' for c in calls()))
 
     # --- formulaire ---

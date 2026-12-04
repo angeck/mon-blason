@@ -62,7 +62,7 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 820, 'height': 1180}); pg.wait_for_timeout(400)
     r = ratio('.ev .evband img')
     check('Agenda · tablette : 300 px de haut au plus, toujours entière et centrée', r and r[1] <= 301 and abs(r[0] / r[1] - 0.8) < 0.02 and pg.evaluate("(() => { const i = document.querySelector('.ev .evband img').getBoundingClientRect(), bx = document.querySelector('.ev .evband').getBoundingClientRect(); return Math.abs((i.left - bx.left) - (bx.right - i.right)) < 3; })()"))
-    check('version 2.1.1', 'bêta 2.1.1' in pg.evaluate("(async()=>{const c=await import('/config.js'); return c.VERSION;})()"))
+    check('version bêta 2.x', pg.evaluate("(async()=>{const c=await import('/config.js'); return c.VERSION;})()").startswith('bêta 2.'))
     check('aucune erreur JavaScript', not errors)
     if errors: print('ERREURS :', errors[:5])
     b.close()

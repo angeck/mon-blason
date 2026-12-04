@@ -745,7 +745,7 @@ FORMS.evf = async (v) => {
     if (await run(sb.from('events').update({ ...base, starts_at: start.toISOString() }).eq('id', f.id), 'Rendez-vous modifié.')) {
       // Une série garde la même durée : les séances à venir suivent
       if (e0?.series_id && (e0.duration_min !== base.duration_min || !!e0.all_day !== allDay)) await run(sb.from('events').update({ duration_min: base.duration_min, all_day: allDay }).eq('series_id', e0.series_id).gte('starts_at', new Date().toISOString()).neq('id', f.id), 'Durée appliquée aux séances à venir de la série.');
-      if (hooks.evAfterSave) { if (e0) Object.assign(e0, base); f.evchat = !!v.evchat; await hooks.evAfterSave(f.id, f); } // bêta 2.1.0 · n° 339, 340 : image et discussion
+      if (hooks.evAfterSave) { if (e0) Object.assign(e0, base); f.evchat = !!v.evchat; f.evchatBox = !!v.evchatbox; await hooks.evAfterSave(f.id, f); } // bêta 2.1.0 · n° 339, 340 : image et discussion ; 2.1.2 · n° 342 : case décochée = discussion fermée
       S.view = { type: 'event', id: f.id }; S.form = null; await refresh();
     }
     return;

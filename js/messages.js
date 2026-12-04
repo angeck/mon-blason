@@ -110,8 +110,10 @@ export function groupPage(id) {
   const g = grp(id); if (!g) return '<p class="empty">Groupe introuvable.</p>';
   const mine = S.gmembers.find((x) => x.user_id === S.me.id);
   // bêta 2.1.0 · n° 340 : discussion d'un rendez-vous : lien vers le rendez-vous ; lecture seule 2 jours après
-  const ev = g.event_id && hooks.groupEvent ? hooks.groupEvent(g) : null, closed = !!g.event_id && (!ev || (hooks.chatClosed && hooks.chatClosed(ev)));
-  let h = g.event_id ? `${ev ? `<button class="row card" data-act="event" data-id="${ev.id}"><span class="avatar">${icon('cal', 20)}</span><span class="g">Discussion du rendez-vous<small>${esc(ev.title)} · ${esc(fmtShort(ev.starts_at))}</small></span><span class="chev"></span></button>` : ''}${closed ? '<p class="note">Discussion fermée 2 jours après le rendez-vous : elle se lit encore, on n’y écrit plus.</p>' : ''}` : '';
+  const ev = g.event_id && hooks.groupEvent ? hooks.groupEvent(g) : null, closed = !!g.event_id && (!ev || !!g.closed_at || (hooks.chatClosed && hooks.chatClosed(ev)));
+  // bêta 2.1.2 · n° 342 : fermée par l'organisation (lecture seule) ou 2 jours après le rendez-vous
+  const closedNote = (ev ? hooks.chatClosedNote?.(ev) : (g.closed_at ? 'Discussion fermée par l’organisation : elle se lit encore, on n’y écrit plus.' : null)) || 'Discussion fermée 2 jours après le rendez-vous : elle se lit encore, on n’y écrit plus.';
+  let h = g.event_id ? `${ev ? `<button class="row card" data-act="event" data-id="${ev.id}"><span class="avatar">${icon('cal', 20)}</span><span class="g">Discussion du rendez-vous<small>${esc(ev.title)} · ${esc(fmtShort(ev.starts_at))}</small></span><span class="chev"></span></button>` : ''}${closed ? `<p class="note">${esc(closedNote)}</p>` : ''}` : '';
   h += `<details class="card"><summary>${plural(S.gmembers.length, 'membre')}</summary><div class="det">${S.gmembers.map((x) => esc(name(x.user_id))).join(', ')}</div></details>`;
   h += S.polls.map(pollCard).join('');
   h += '<div class="msgs">' + (S.msgs.length ? S.msgs.map(bubble).join('') : '<p class="empty">Écris le premier message.</p>') + '</div>';

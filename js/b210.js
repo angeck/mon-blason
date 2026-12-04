@@ -3,7 +3,7 @@
 //            bandeau de la carte dans l'agenda ; choisie à la création ou à la modification, réduite sur l'appareil.
 //   n° 340 · discussion d'un rendez-vous (case « Ouvrir une discussion », décochée par défaut ; jamais pour un entraînement
 //            ni pour « Personnes choisies ») : un groupe de Messages, aussi ouvert depuis la page du rendez-vous ;
-//            infos de l'organisation, épinglées, publiées par ceux qui gèrent le rendez-vous (une notification chacune).
+//            annonces de l'organisation (ex-« infos », 2.1.2), épinglées, publiées par ceux qui gèrent le rendez-vous (une notification chacune).
 //   n° 341 · « Qui vient ? » par équipe : une ligne « Total » qui se déroule, une ligne par équipe (noms et relance au toucher).
 import { S, sb, esc, run, toast, render, refresh, hooks, ACTIONS, FORMS, CHANGES, isBoard, hasArea, name, nick, pname, coachOf, armed, isArmed,
   playersOfTeam, parentsOf, plural, fmtShort, fmtDay, hm, TEAM_TYPES, evTeams, team } from './core.js';
@@ -29,8 +29,12 @@ export async function loadB210() {
 hooks.loadB210 = loadB210;
 const chatOf = (eid) => S.evchats[eid] || null;
 const closedAt = (e) => { const end = e.all_day ? new Date(new Date(e.starts_at).setHours(24, 0, 0, 0)) : new Date(new Date(e.starts_at).getTime() + (e.duration_min || 120) * 60e3); return new Date(end.getTime() + 2 * 864e5); };
-export const chatClosed = (e) => !!e && closedAt(e) < new Date();
+const timeClosed = (e) => !!e && closedAt(e) < new Date();
+// bêta 2.1.2 · n° 342 : discussion fermée par l'organisation (lecture seule) ; la recocher ou « Rouvrir » la rouvre
+const orgClosed = (e) => !!e && !!(chatOf(e.id)?.closed || S.groups?.find?.((g) => g.event_id === e.id)?.closed_at);
+export const chatClosed = (e) => timeClosed(e) || orgClosed(e);
 hooks.chatClosed = chatClosed;
+hooks.chatClosedNote = (e) => (e && orgClosed(e) && !timeClosed(e) ? 'Discussion fermée par l’organisation : elle se lit encore, on n’y écrit plus.' : null);
 hooks.groupEvent = (g) => (g?.event_id ? S.events.find((x) => x.id === g.event_id) || null : null);
 
 // ---------- n° 339 · image ----------
@@ -95,8 +99,14 @@ hooks.evFormExtra = (f) => {
   }
   if (!imgAllowed(f.type)) return h;
   if (f.aud === 'people') return h + '<p class="note">Pas de discussion pour des personnes choisies : il faut au moins un groupe (une équipe, tout le club, le bureau ou les coachs).</p>';
-  if (f.id && chatOf(f.id)) return h + `<p class="note">${icon('msg', 16)} Discussion ouverte : dans Messages et sur la page du rendez-vous.</p>`;
-  return h + `<div class="card flat"><label class="check"><input type="checkbox" name="evchat" ${f.evchat ? 'checked' : ''}><span><b>Ouvrir une discussion</b><br><span class="det">Les personnes prévenues et toi pourrez échanger (covoiturage, matériel…). Sans discussion, seuls ceux qui gèrent ce rendez-vous publient des infos.</span></span></label></div>`;
+  const e0 = f.id ? S.events.find((x) => x.id === f.id) : null, c = f.id ? chatOf(f.id) : null;
+  if (c && e0 && timeClosed(e0)) return h + `<p class="note">${icon('msg', 16)} Discussion fermée 2 jours après le rendez-vous : elle se lit encore dans Messages.</p>`;
+  if (c) {
+    // n° 342 : la case reste là ; décochée = discussion fermée (lecture seule), recochée = rouverte
+    const on = f.evchat !== undefined ? f.evchat : !orgClosed(e0);
+    return h + `<div class="card flat"><input type="hidden" name="evchatbox" value="1"><label class="check"><input type="checkbox" name="evchat" ${on ? 'checked' : ''}><span><b>Discussion ouverte</b><br><span class="det">${orgClosed(e0) ? 'Fermée pour l’instant : coche pour la rouvrir.' : 'Décoche pour la fermer : elle se lira encore, plus personne n’y écrira.'} Les annonces de l’organisation restent possibles.</span></span></label></div>`;
+  }
+  return h + `<div class="card flat"><input type="hidden" name="evchatbox" value="1"><label class="check"><input type="checkbox" name="evchat" ${f.evchat ? 'checked' : ''}><span><b>Ouvrir une discussion</b><br><span class="det">Les personnes prévenues et toi pourrez échanger (covoiturage, matériel…). Avec ou sans discussion, ceux qui gèrent ce rendez-vous publient des annonces.</span></span></label></div>`;
 };
 CHANGES.push(async (t) => {
   if (!t.dataset.evimg || !t.files?.[0] || !S.form) return false;
@@ -122,7 +132,9 @@ hooks.evAfterSave = async (eid, f) => {
   } else if (f.imgDel && e.image_path) {
     if (await run(sb.from('events').update({ image_path: null }).eq('id', e.id))) { sb.storage.from(BUCKET).remove([e.image_path]).then(() => {}, () => {}); changed = true; }
   }
-  if (f.evchat && chatAllowed(e.type, e.audience) && !chatOf(e.id)) { if (await run(sb.rpc('event_chat_open', { p_event: e.id }))) changed = true; }
+  const c = chatOf(e.id);
+  if (f.evchat && chatAllowed(e.type, e.audience) && (!c || c.closed)) { if (await run(sb.rpc('event_chat_open', { p_event: e.id }), c ? 'Discussion rouverte.' : null)) changed = true; }
+  else if (f.evchatBox && !f.evchat && c && !c.closed) { if (await run(sb.rpc('event_chat_close', { p_event: e.id }), 'Discussion fermée : elle se lit encore, plus personne n’y écrit.')) changed = true; }
   if (f.imgUrl) URL.revokeObjectURL(f.imgUrl);
   return changed;
 };
@@ -148,40 +160,45 @@ function infosBlock(e) {
   const can = organizer(e) && !e.cancelled, l = loadInfos(e.id), ed = S.evinfoEdit;
   if (!l.length && !can) return '';
   const chat = chatOf(e.id);
-  return `<div class="card evinfo"><div class="sec"><h2>Infos de l’organisation</h2>${l.length ? `<span class="det">${l.length}</span>` : ''}</div>
-  ${l.map((x) => (ed === x.id && can ? `<form id="evinfoe" class="add" data-id="${x.id}"><input name="body" maxlength="500" required value="${esc(x.body)}" aria-label="Modifier l’info"><button class="btn main small" type="submit">Enregistrer</button></form>`
+  return `<div class="card evinfo"><div class="sec"><h2>Annonces de l’organisation</h2>${l.length ? `<span class="det">${l.length}</span>` : ''}</div>
+  ${l.map((x) => (ed === x.id && can ? `<form id="evinfoe" class="add" data-id="${x.id}"><input name="body" maxlength="500" required value="${esc(x.body)}" aria-label="Modifier l’annonce"><button class="btn main small" type="submit">Enregistrer</button></form>`
     : `<div class="it"><span class="ico" aria-hidden="true">${icon('bell', 18, '#11162E')}</span><div><p>${esc(x.body)}</p><small>${esc(x.author === S.me.id ? 'Toi' : nick(x.author))} · ${esc(fmtShort(x.created_at))}${x.updated_at && new Date(x.updated_at) - new Date(x.created_at) > 6e4 ? ' · modifiée' : ''}${can ? ` · <button type="button" class="linkbtn" data-act="evinfoed" data-id="${x.id}">Modifier</button> · <button type="button" class="linkbtn" data-act="evinform" data-id="${x.id}" data-e="${e.id}">${isArmed('evi' + x.id) ? 'Confirmer : retirer' : 'Retirer'}</button>` : ''}</small></div></div>`)).join('')}
-  ${can ? `<form id="evinfof" class="add" data-id="${e.id}"><input name="body" maxlength="500" required placeholder="Ex. parking plein, passez par la porte arrière" aria-label="Nouvelle info"><button class="btn main small" type="submit">Publier</button></form>
-  <p class="note" style="margin:0">${chat ? 'Une info publiée part en notification aux personnes prévenues.' : 'Pas de discussion ouverte pour ce rendez-vous. Une info publiée part en notification aux personnes prévenues.'}</p>`
-    : (chat ? '' : '<p class="note" style="margin:0">Pas de discussion pour ce rendez-vous : seuls ceux qui l’organisent écrivent ici. Chaque info arrive en notification.</p>')}</div>`;
+  ${can ? `<form id="evinfof" class="add" data-id="${e.id}"><input name="body" maxlength="500" required placeholder="Ex. parking plein, passez par la porte arrière" aria-label="Nouvelle annonce"><button class="btn main small" type="submit">Publier</button></form>
+  <p class="note" style="margin:0">Une annonce part en notification aux personnes prévenues ; elles la lisent ici, sans y répondre.</p>`
+    : (chat && !chatClosed(e) ? '' : '<p class="note" style="margin:0">Seuls ceux qui organisent ce rendez-vous écrivent ici. Chaque annonce arrive en notification.</p>')}</div>`;
 }
 function chatBlock(e) {
   const c = chatOf(e.id), closed = chatClosed(e);
   if (!c) {
     if (!organizer(e) || e.cancelled || closed || !chatAllowed(e.type, e.audience)) return '';
-    return `<div class="card flat"><div class="kick">Discussion</div><p class="note" style="margin:0">Pas encore de discussion. Ouverte, elle réunit les personnes prévenues (covoiturage, matériel…) dans Messages et ici.</p><button class="btn small ghost" data-act="evchatopen" data-id="${e.id}">${icon('msg', 18)}Ouvrir une discussion</button></div>`;
+    const arm = isArmed('evco' + e.id);
+    return `<div class="card flat"><div class="kick">Discussion</div><p class="note" style="margin:0">${arm ? 'Ouvrir la discussion ? Toutes les personnes prévenues pourront y écrire, ici et dans Messages.' : 'Pas de discussion. Ouverte, elle réunit les personnes prévenues (covoiturage, matériel…) dans Messages et ici.'}</p><button class="btn small ${arm ? 'main' : 'ghost'}" data-act="evchatopen" data-id="${e.id}">${icon('msg', 18)}${arm ? 'Confirmer : ouvrir la discussion' : 'Ouvrir une discussion'}</button></div>`;
   }
-  const end = closedAt(e), note = closed ? `Discussion fermée le ${esc(fmtDay(end))} : elle se lit encore, on n’y écrit plus.` : `Pour les personnes prévenues et l’organisation · se ferme le ${esc(fmtDay(end))}.`;
+  const end = closedAt(e), oc = orgClosed(e) && !timeClosed(e), org = organizer(e) && !e.cancelled && !timeClosed(e);
+  const note = oc ? 'Discussion fermée par l’organisation : elle se lit encore, on n’y écrit plus.' : closed ? `Discussion fermée le ${esc(fmtDay(end))} : elle se lit encore, on n’y écrit plus.` : `Pour les personnes prévenues et l’organisation · se ferme le ${esc(fmtDay(end))}.`;
+  const armC = isArmed('evcc' + e.id), armO = isArmed('evco' + e.id);
+  const orgBtn = !org ? '' : oc ? `<button class="linkbtn" style="align-self:flex-start" data-act="evchatopen" data-id="${e.id}">${armO ? 'Confirmer : rouvrir la discussion' : 'Rouvrir la discussion'}</button>`
+    : `<button class="linkbtn" style="align-self:flex-start" data-act="evchatclose" data-id="${e.id}">${armC ? 'Confirmer : fermer la discussion (plus personne n’y écrira)' : 'Fermer la discussion'}</button>`;
   if (!c.member) {
-    return `<div class="card evchat"><div class="sec"><h2>Discussion</h2></div><p class="det" style="margin:0">${note}</p>${closed || supporterOnly() ? '' : `<button class="btn small main" data-act="evchatjoin" data-id="${e.id}">${icon('msg', 18)}Rejoindre la discussion</button>`}</div>`;
+    return `<div class="card evchat"><div class="sec"><h2>Discussion</h2></div><p class="det" style="margin:0">${note}</p>${closed || supporterOnly() ? '' : `<button class="btn small main" data-act="evchatjoin" data-id="${e.id}">${icon('msg', 18)}Rejoindre la discussion</button>`}${orgBtn}</div>`;
   }
   const ms = loadMsgs(c.group_id), n = S.unread?.[c.group_id] || 0;
   return `<div class="card evchat"><div class="sec"><h2>Discussion</h2>${n ? `<span class="newtag">${plural(n, 'nouveau', 'nouveaux')}</span>` : ''}</div>
   <p class="det" style="margin:0">${note}</p>
   ${ms.length ? `<div class="msgs">${ms.map((m) => `<div class="bub ${m.user_id === S.me.id ? 'me' : ''}">${m.user_id === S.me.id ? '' : `<div class="who">${esc(nick(m.user_id))}</div>`}<div>${esc(String(m.body).slice(0, 300))}</div><div class="when">${esc(fmtShort(m.created_at))}</div></div>`).join('')}</div>` : '<p class="empty" style="margin:0">Pas encore de message.</p>'}
   ${closed ? '' : `<form id="evchatf" class="compose" data-id="${c.group_id}" data-e="${e.id}"><input name="body" placeholder="Écris à tout le monde" autocomplete="off" maxlength="2000" aria-label="Message"><button class="btn main small" type="submit">Envoyer</button></form>`}
-  <button class="linkbtn" style="align-self:flex-start" data-act="group" data-id="${c.group_id}">Voir toute la discussion</button></div>`;
+  <button class="linkbtn" style="align-self:flex-start" data-act="group" data-id="${c.group_id}">Voir toute la discussion</button>${orgBtn}</div>`;
 }
 hooks.evAfterAnswer = (e) => (e ? infosBlock(e) + chatBlock(e) : '');
 
 FORMS.evinfof = async (v, fm) => {
   const eid = fm.dataset.id, body = (v.body || '').trim(); if (!body) return;
-  if (await run(sb.from('event_infos').insert({ event_id: eid, author: S.me.id, body }), 'Info publiée : les personnes prévenues reçoivent une notification.')) { delete S.evinfos[eid]; render(true); }
+  if (await run(sb.from('event_infos').insert({ event_id: eid, author: S.me.id, body }), 'Annonce publiée : les personnes prévenues reçoivent une notification.')) { delete S.evinfos[eid]; render(true); }
 };
 FORMS.evinfoe = async (v, fm) => {
   const id = fm.dataset.id, body = (v.body || '').trim(); if (!body) return;
   const x = Object.values(S.evinfos).flat().find((i) => i && i.id === id);
-  if (await run(sb.from('event_infos').update({ body }).eq('id', id), 'Info modifiée.')) { S.evinfoEdit = null; if (x) delete S.evinfos[x.event_id]; render(true); }
+  if (await run(sb.from('event_infos').update({ body }).eq('id', id), 'Annonce modifiée.')) { S.evinfoEdit = null; if (x) delete S.evinfos[x.event_id]; render(true); }
 };
 FORMS.evchatf = async (v, fm) => {
   const gid = fm.dataset.id, body = (v.body || '').trim(); if (!body) return;
@@ -193,9 +210,17 @@ Object.assign(ACTIONS, {
   evinfoed: (el, d) => { S.evinfoEdit = d.id; render(true); },
   evinform: async (el, d) => {
     if (!armed('evi' + d.id)) return;
-    if (await run(sb.from('event_infos').delete().eq('id', d.id), 'Info retirée.')) { delete S.evinfos[d.e]; render(true); }
+    if (await run(sb.from('event_infos').delete().eq('id', d.id), 'Annonce retirée.')) { delete S.evinfos[d.e]; render(true); }
   },
-  evchatopen: async (el, d) => { if (await run(sb.rpc('event_chat_open', { p_event: d.id }), 'Discussion ouverte : elle est aussi dans Messages.')) await refresh(); },
+  evchatopen: async (el, d) => {
+    if (!armed('evco' + d.id)) return;   // n° 342 : une confirmation avant d'ouvrir (ou de rouvrir)
+    const was = chatOf(d.id);
+    if (await run(sb.rpc('event_chat_open', { p_event: d.id }), was ? 'Discussion rouverte.' : 'Discussion ouverte : elle est aussi dans Messages.')) await refresh();
+  },
+  evchatclose: async (el, d) => {
+    if (!armed('evcc' + d.id)) return;
+    if (await run(sb.rpc('event_chat_close', { p_event: d.id }), 'Discussion fermée : elle se lit encore, plus personne n’y écrit.')) await refresh();
+  },
   evchatjoin: async (el, d) => { const g = await run(sb.rpc('event_chat_join', { p_event: d.id }), 'Tu as rejoint la discussion.'); if (g) await refresh(); },
 });
 

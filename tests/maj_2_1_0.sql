@@ -145,7 +145,7 @@ insert into event_infos(event_id, author, body) values ('00000000-0000-0000-0000
 select pg_temp.ok('C · le coach publie une info sur son match', exists(select 1 from event_infos where body like 'Parking plein%'));
 reset role;
 select pg_temp.ok('C · l''info part en notification au parent et à la joueuse, pas au coach qui l''écrit',
-  exists(select 1 from push_queue where user_id = '00000000-0000-0000-0000-0000000210a3' and title like 'Info · Match U17%')
+  exists(select 1 from push_queue where user_id = '00000000-0000-0000-0000-0000000210a3' and (title like 'Info · Match U17%' or title like 'Annonce · Match U17%'))
   and exists(select 1 from push_queue where user_id = '00000000-0000-0000-0000-0000000210a4' and dedupe_key like 'evinfo:%')
   and not exists(select 1 from push_queue where user_id = '00000000-0000-0000-0000-0000000210a2'));
 select pg_temp.ok('C · rien au parent d''une autre équipe', not exists(select 1 from push_queue where user_id = '00000000-0000-0000-0000-0000000210a9'));
