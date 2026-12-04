@@ -558,6 +558,16 @@ body[data-t=blue] .top{background:linear-gradient(#2F5BFF 72%,rgba(47,91,255,0))
 .tiers b{font-family:var(--T);font-size:clamp(24px,2.4vw,34px);letter-spacing:-.03em;color:var(--encre)}.tiers span{font-size:12.5px;font-weight:700;color:var(--doux);line-height:1.2}
 .px4 .of:nth-child(1){grid-row:span 1}
 @media (max-width:860px),(max-aspect-ratio:1/1){.px4{grid-template-columns:1fr}.spx{width:342px;height:600px}.spx .lapx{display:none}.sppdf{left:40px;right:auto;top:0;bottom:auto;width:280px}.spstat{left:auto;right:6px;bottom:20px}}
+/* bêta 2.0 · 4 décembre : barre d'état au-dessus des captures, pour que l'encoche ne cache plus le haut de l'écran */
+.phone.cap .scr{background:var(--sbc,#2F5BFF);transition:background .45s}
+.phone.cap .shots{inset:46px 0 0 0}
+.phone.cap .cbar{position:absolute;top:0;left:0;right:0;height:46px;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:4px 30px 0;font-weight:700;font-size:13px;color:var(--sbx,#fff);transition:color .45s}
+.phone.cap .cbar i{display:inline-block;width:22px;height:11px;border:1.5px solid currentColor;border-radius:3px;position:relative;opacity:.8}
+.phone.cap .cbar i:after{content:"";position:absolute;inset:1.5px 4px 1.5px 1.5px;background:currentColor;border-radius:1px}
+.phone.sm.cap .shots{inset:23px 0 0 0}
+.phone.sm.cap .cbar{height:23px;padding:2px 15px 0;font-size:7px}
+.phone.sm.cap .cbar i{width:11px;height:6px;border-width:1px;border-radius:2px}
+.phone.sm.cap .cbar i:after{inset:1px 2px 1px 1px}
 </style>
 </head>
 <body data-t="dark">
@@ -1182,11 +1192,20 @@ function confetti(n=70){if(RM)return;const box=document.createElement('div');box
 
 
 /* ----- bêta 1.6.1 : vrais écrans, joués étape par étape (doigt jaune, fondu) ----- */
-function seqSet(sh,i){$$('.sh',sh).forEach((x,k)=>x.classList.toggle('on',k===i))}
+function seqSet(sh,i){$$('.sh',sh).forEach((x,k)=>x.classList.toggle('on',k===i));capBar(sh)}
+/* barre d'état du téléphone : couleur reprise du haut de la capture affichée */
+function capBar(sh){const ph=sh.closest('.phone.cap');if(!ph)return;const im=$('.sh.on',sh);if(!im)return;
+ const go=()=>{try{const c=document.createElement('canvas'),w=24;c.width=w;c.height=2;const x=c.getContext('2d');x.drawImage(im,0,0,im.naturalWidth,Math.max(2,im.naturalHeight*0.004),0,0,w,2);
+  const d=x.getImageData(0,0,w,2).data;let r=0,g=0,b=0,n=0;for(let k=0;k<d.length;k+=4){r+=d[k];g+=d[k+1];b+=d[k+2];n++}r=r/n|0;g=g/n|0;b=b/n|0;
+  const s=$('.scr',ph);s.style.setProperty('--sbc',`rgb(${r},${g},${b})`);s.style.setProperty('--sbx',(0.299*r+0.587*g+0.114*b)>150?'#11162E':'#fff')}catch(e){}};
+ im.complete&&im.naturalWidth?go():im.addEventListener('load',go,{once:true})}
+/* position verticale du doigt : en points de la capture (la boîte est un peu plus basse que l'image, sous la barre d'état) */
+function fy(sh,y){const im=$('.sh',sh);if(!sh.closest('.phone.cap')||!im||!im.naturalWidth)return y*100+'%';return y*sh.offsetWidth*im.naturalHeight/im.naturalWidth+'px'}
+$$('.phone').forEach(ph=>{const sh=$('.scr>.shots',ph);if(!sh)return;ph.classList.add('cap');const b=document.createElement('div');b.className='cbar';b.innerHTML='<span>18:30</span><i></i>';$('.scr',ph).prepend(b);capBar(sh)});
 function seqRun(slide,lim){const D=RM?700:1900;
  $$('.shots',slide).forEach(sh=>{const n=$$('.sh',sh).length,taps=JSON.parse(sh.dataset.taps||'[]'),f=$('.finger',sh);seqSet(sh,0);if(f)f.style.opacity=0;
   for(let i=0;i<(lim!=null?Math.min(lim,n-1):n-1);i++){const t0=900+i*D,tp=taps[i];
-   if(tp&&f){T(()=>{f.style.left=tp[0]*100+'%';f.style.top=tp[1]*100+'%';f.style.opacity=1},t0);T(()=>tap(f),t0+650)}
+   if(tp&&f){T(()=>{f.style.left=tp[0]*100+'%';f.style.top=fy(sh,tp[1]);f.style.opacity=1},t0);T(()=>tap(f),t0+650)}
    T(()=>seqSet(sh,i+1),t0+(tp&&f?950:600));
    if(f)T(()=>{f.style.opacity=0},t0+1250)}})}
 ['lundi','notif','appel','conv','msg','pres','bureau','resultats','ecrans','guide'].forEach(id=>{INIT[id]=()=>{};ENTER[id]=()=>seqRun(SL.find(x=>x.dataset.id===id))});
@@ -1196,7 +1215,7 @@ function exSh(){return $('.shots',SL.find(x=>x.dataset.id==='exo'))}
 function exLab(){$('#exStep').textContent=EXS[Math.min(exI-8,5)]}
 INIT.exo=()=>{$('#exStep').addEventListener('click',()=>{const sh=exSh(),f=$('.finger',sh),taps=JSON.parse(sh.dataset.taps||'[]');clearT();
  if(exI>=13){exI=8;seqSet(sh,8);exLab();return}
- const tp=taps[exI];if(tp&&f){f.style.left=tp[0]*100+'%';f.style.top=tp[1]*100+'%';f.style.opacity=1;T(()=>tap(f),RM?0:300)}
+ const tp=taps[exI];if(tp&&f){f.style.left=tp[0]*100+'%';f.style.top=fy(sh,tp[1]);f.style.opacity=1;T(()=>tap(f),RM?0:300)}
  T(()=>{exI++;seqSet(sh,exI);exLab()},RM?0:700);T(()=>{if(f)f.style.opacity=0},RM?0:1100)})};
 ENTER.exo=()=>{const sl=SL.find(x=>x.dataset.id==='exo');exI=8;$('#exStep').hidden=true;exLab();seqRun(sl,8);
  T(()=>{$('#exStep').hidden=false},(RM?700:1900)*8+1500)};
