@@ -42,7 +42,7 @@ function grqPage() {
     h += `<div class="card">${par.map((x) => `<label class="check" style="padding:6px 0"><input type="radio" name="grqpar" data-grqpar="${x.user_id}" ${f.parent === x.user_id ? 'checked' : ''}><span>${esc(x.name || 'Parent')}</span></label>`).join('')}
     <button class="btn main" data-act="grqsend">Demander l'accord de ce parent</button></div>`;
   } else {
-    h += `<div class="card">${field('grqm', `E-mail d'un parent de ${first}`, `<input id="grqm" type="email" data-grqm="1" value="${esc(f.email || '')}" autocomplete="off" placeholder="parent@exemple.fr">`)}
+    h += `<div class="card">${field('grqm', `E-mail d'un parent de ${first}`, `<input id="grqm" type="email" data-grqm="1" value="${esc(f.email || '')}" autocomplete="off" placeholder="parent@exemple.fr" spellcheck="false" autocapitalize="off">`)}
     <p class="note">Le parent reçoit un lien pour créer son compte ; le président valide son lien avec ${first}, puis le parent accepte ou refuse la conversation. L'adresse ne sert qu'à cette invitation et elle est effacée après 30 jours sans inscription. Ne la demande pas à l'enfant.</p>
     <button class="btn main" data-act="grqsend">Envoyer l'invitation</button></div>`;
   }

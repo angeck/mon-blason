@@ -33,7 +33,7 @@ hooks.accountEmergency = () => {
   return `<div class="sec" id="myem"><h2>Mon contact d'urgence</h2>${empty ? '<span class="pill wait">À compléter</span>' : ''}</div><form id="myemf" class="card">
   <p class="note" style="margin:0">Facultatif. La personne à prévenir si tu te blesses au club. Vue par le bureau de tes clubs et par le coach de tes équipes. Jamais d'information médicale.</p>
   <div class="grid2">${field('mye1', 'Prénom', `<input id="mye1" name="em_first" value="${esc(em[0] || '')}" maxlength="40" autocomplete="off">`)}${field('mye2', 'Nom', `<input id="mye2" name="em_last" value="${esc(em.slice(1).join(' '))}" maxlength="40" autocomplete="off">`)}</div>
-  ${field('mye3', "Téléphone d'urgence", `<input id="mye3" name="em_phone" type="tel" value="${esc(e?.phone || '')}" maxlength="30">`)}
+  ${field('mye3', "Téléphone d'urgence", `<input id="mye3" autocomplete="off" name="em_phone" type="tel" value="${esc(e?.phone || '')}" maxlength="30">`)}
   <button class="btn main" type="submit">Enregistrer mon contact d'urgence</button></form>`;
 };
 FORMS.myemf = async (v) => {

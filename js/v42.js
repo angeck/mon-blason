@@ -136,7 +136,7 @@ function destCard(x, i, n, d) {
     }
   } else if (x.mode === 'email') {
     const f = (id, lab, inp) => field(id + i, lab, inp);
-    h += `<div class="grid2">${f('cvciv', 'Madame ou Monsieur', `<select id="cvciv${i}" data-cvf="civ" data-i="${i}"><option ${x.civ === 'Madame' ? 'selected' : ''}>Madame</option><option ${x.civ === 'Monsieur' ? 'selected' : ''}>Monsieur</option></select>`)}${f('cvmail', 'E-mail du contact', `<input id="cvmail${i}" type="email" value="${esc(x.email)}" maxlength="120" data-cvf="email" data-i="${i}" autocomplete="off">`)}</div>
+    h += `<div class="grid2">${f('cvciv', 'Madame ou Monsieur', `<select id="cvciv${i}" data-cvf="civ" data-i="${i}"><option ${x.civ === 'Madame' ? 'selected' : ''}>Madame</option><option ${x.civ === 'Monsieur' ? 'selected' : ''}>Monsieur</option></select>`)}${f('cvmail', 'E-mail du contact', `<input id="cvmail${i}" type="email" value="${esc(x.email)}" maxlength="120" data-cvf="email" data-i="${i}" autocomplete="off" spellcheck="false" autocapitalize="off">`)}</div>
       <div class="grid2">${f('cvfirst', 'Prénom', `<input id="cvfirst${i}" value="${esc(x.first)}" maxlength="60" data-cvf="first" data-i="${i}" autocomplete="off">`)}${f('cvlast', 'Nom', `<input id="cvlast${i}" value="${esc(x.last)}" maxlength="60" data-cvf="last" data-i="${i}" autocomplete="off">`)}</div>`;
   } else h += `<p class="note" style="margin:0">Le PDF se télécharge : tu l’envoies toi-même (ta messagerie, WhatsApp…). L’envoi est noté « envoyé à la main » dans le suivi.</p>`;
   if (x.err) h += `<p class="note" style="margin:0;color:var(--pc-non-texte)"><b>${esc(x.err)}</b></p>`;

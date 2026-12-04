@@ -51,7 +51,7 @@ hooks.attestSettings = () => {
     ${field('asid', 'Numéro SIRET ou RNA de l’association', `<input id="asid" name="legal_id" maxlength="30" value="${esc(s.legal_id || '')}" placeholder="14 chiffres (SIRET) ou W + 9 chiffres (RNA)">`)}
     ${k === '?' ? '<p class="note" style="color:var(--pc-attente-texte)">Format inhabituel : un SIRET a 14 chiffres, un RNA commence par W suivi de 9 chiffres.</p>' : ''}
     ${field('asad', 'Adresse du club', `<textarea id="asad" name="address" rows="2" maxlength="200">${esc(s.address || '')}</textarea>`)}
-    <div class="grid2">${field('asph', 'Téléphone', `<input id="asph" name="phone" type="tel" maxlength="30" value="${esc(s.phone || '')}">`)}${field('asem', 'E-mail', `<input id="asem" name="email" type="email" maxlength="120" value="${esc(s.email || '')}">`)}</div>
+    <div class="grid2">${field('asph', 'Téléphone', `<input id="asph" autocomplete="off" name="phone" type="tel" maxlength="30" value="${esc(s.phone || '')}">`)}${field('asem', 'E-mail', `<input id="asem" autocomplete="off" name="email" type="email" maxlength="120" value="${esc(s.email || '')}" spellcheck="false" autocapitalize="off">`)}</div>
     ${field('asft', 'Bas de page (facultatif)', `<textarea id="asft" name="footer" rows="3" maxlength="400" placeholder="Association loi 1901 · reconnue d’utilité publique…">${esc(s.footer || '')}</textarea>`)}
     <button class="btn main" type="submit">${icon('check', 20)}Enregistrer</button>
     <div class="kick" style="margin-top:6px">Cachet du club</div>

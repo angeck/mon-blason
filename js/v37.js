@@ -45,7 +45,7 @@ function recoScreen() {
   if (has === 'oui') {
     h += `<p class="note" style="margin:0">Nous lui envoyons <b>un seul e-mail</b> de présentation, sans passer par nous.</p>
     ${field('rcc', 'Nom de ton club', `<input id="rcc" name="club" required maxlength="80" value="${recoField(F, 'club')}">`)}
-    ${field('rce', 'E-mail du contact', `<input id="rce" name="email" type="email" required maxlength="160" autocomplete="off" value="${recoField(F, 'email')}">`)}
+    ${field('rce', 'E-mail du contact', `<input id="rce" name="email" type="email" required maxlength="160" autocomplete="off" value="${recoField(F, 'email')}" spellcheck="false" autocapitalize="off">`)}
     <label class="check"><input type="checkbox" name="knows" ${F.knows ? 'checked' : ''}><span><b>Je connais cette personne</b><br><span class="det">et je lui fais cette recommandation en mon nom. Une adresse ne reçoit qu’une recommandation, jamais deux.</span></span></label>`;
   } else if (has === 'non') {
     h += `<p class="note" style="margin:0">Nous cherchons l’adresse publiée du club (site, fédération), puis nous lui écrivons nous-mêmes.</p>
@@ -58,7 +58,7 @@ function recoScreen() {
     h += `<div class="field"><span class="lab">Veux-tu donner tes coordonnées, pour que le club sache qui fait la demande ?</span><div class="chips" role="group" aria-label="Tes coordonnées">${chip('recoshare', 'oui', share, 'Oui, avec mon nom')}${chip('recoshare', 'non', share, 'Non, je reste anonyme')}</div></div>`;
     if (share === 'oui') {
       h += `<div class="grid2">${field('rcf', 'Ton prénom', `<input id="rcf" name="first" required maxlength="60" autocomplete="given-name" value="${recoField(F, 'first', me.first_name)}">`)}${has === 'non' ? field('rcn', 'Ton nom', `<input id="rcn" name="last" required maxlength="60" autocomplete="family-name" value="${recoField(F, 'last', me.last_name)}">`) : ''}</div>`;
-      if (has === 'non') h += `${field('rcm', 'Ton adresse e-mail', `<input id="rcm" name="pemail" type="email" required maxlength="160" autocomplete="email" value="${recoField(F, 'pemail', S.session?.user?.email)}">`)}<p class="note" style="margin:0">Ton nom est transmis au club ; ton e-mail sert seulement à te prévenir quand ton club arrive sur ${esc(BRAND.name)}.</p>`;
+      if (has === 'non') h += `${field('rcm', 'Ton adresse e-mail', `<input id="rcm" name="pemail" type="email" required maxlength="160" autocomplete="email" value="${recoField(F, 'pemail', S.session?.user?.email)}" spellcheck="false" autocapitalize="off">`)}<p class="note" style="margin:0">Ton nom est transmis au club ; ton e-mail sert seulement à te prévenir quand ton club arrive sur ${esc(BRAND.name)}.</p>`;
       else h += `<p class="note" style="margin:0">Ton prénom apparaît dans l’e-mail du contact.</p>`;
     } else if (share === 'non') h += `<p class="note" style="margin:0">Le club saura seulement « un membre de ton club ». Nous ne gardons rien sur toi.</p>`;
     if (has === 'oui' && TURNSTILE_SITEKEY) h += '<div id="ts" class="ts"></div>';
@@ -167,7 +167,7 @@ function creqMailScreen(v) {
   if (!r || !S.isAdmin) return head + '<main class="bd"><p class="empty">Demande introuvable.</p></main>';
   const m = mailText(r, relance), o = outOf(r), on = S.creqArm === r.id, kv = S.creqVals || {};
   const form = relance ? `<form id="creqsend" class="card" data-id="${r.id}" data-relance="1"><div class="det">À : <b>${esc(o?.email || '')}</b> (même adresse que le premier envoi)</div>`
-    : `<form id="creqsend" class="card" data-id="${r.id}">${field('cqem', 'Adresse publiée du club', `<input id="cqem" name="email" type="email" required maxlength="160" placeholder="contact@club.fr" autocomplete="off" value="${esc(kv.email || '')}">`)}
+    : `<form id="creqsend" class="card" data-id="${r.id}">${field('cqem', 'Adresse publiée du club', `<input id="cqem" name="email" type="email" required maxlength="160" placeholder="contact@club.fr" autocomplete="off" value="${esc(kv.email || '')}" spellcheck="false" autocapitalize="off">`)}
     <p class="note" style="margin:0">L’adresse générale du club d’abord. Jamais une adresse reçue avec une convocation.</p>
     ${field('cqsrc', 'D’où vient l’adresse', `<select id="cqsrc" name="source" required><option value="">Choisir…</option>${SOURCES.map((x) => `<option ${kv.source === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`)}
     ${field('cqurl', 'Lien de la page (facultatif)', `<input id="cqurl" name="url" type="url" maxlength="300" placeholder="https://…" value="${esc(kv.url || '')}">`)}`;

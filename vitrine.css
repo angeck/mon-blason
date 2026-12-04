@@ -91,6 +91,7 @@ button{font:inherit}
 .gym{overflow:hidden}
 .gym .map{height:120px;background:#E9EDFB;display:flex;align-items:center;justify-content:center;color:var(--pc-bleu);font-size:13px;font-weight:700;gap:6px;text-decoration:none}
 .gym .in{padding:16px 20px;display:flex;align-items:center;gap:12px}
+.gym .itin{display:inline-flex;align-items:center;min-height:48px;padding:0 4px;margin:-12px -4px}
 .acc{overflow:hidden;border:2px solid transparent}
 .acc.on{border-color:var(--club)}
 .acc>button{width:100%;text-align:left;background:transparent;border:0;padding:20px;display:flex;gap:12px;align-items:flex-start;cursor:pointer;color:inherit}

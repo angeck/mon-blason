@@ -147,7 +147,7 @@ export function authScreen() {
   <div class="chips" role="tablist"><button class="chip" data-act="authmode" data-v="login" aria-pressed="${L}">J'ai un compte</button><button class="chip" data-act="authmode" data-v="signup" aria-pressed="${!L}">Créer un compte</button></div>
   <form id="authf" class="card lift">
   ${L ? '' : `<div class="grid2">${field('an', 'Prénom', '<input id="an" name="first_name" required autocomplete="given-name">')}${field('an2', 'Nom', '<input id="an2" name="last_name" required autocomplete="family-name">')}</div>`}
-  ${field('ae', 'Adresse e-mail', `<input id="ae" name="email" type="email" required autocomplete="email" value="${esc(S.authEmail || '')}" data-authmail="1">`)}
+  ${field('ae', 'Adresse e-mail', `<input id="ae" name="email" type="email" required autocomplete="email" value="${esc(S.authEmail || '')}" data-authmail="1" spellcheck="false" autocapitalize="off">`)}
   ${L ? pwdInput('ap', 'password', 'Mot de passe', 'current-password') : newPwdFields('ap')}
   <label class="check"><input type="checkbox" name="remember" ${remember.get() ? 'checked' : ''}><span><b>Rester connecté</b><br><span class="det">Décoche sur un téléphone ou un ordinateur partagé.</span></span></label>
   ${L ? '' : signupExtras()}

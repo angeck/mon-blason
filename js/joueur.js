@@ -68,7 +68,7 @@ const tel = (n) => String(n || '').replace(/\s/g, '');
 const age = (p) => { if (!p.birth_date) return null; const b = new Date(p.birth_date), n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a; };
 const inviteBlock = (p) => {
   const a = age(p); if (p.user_id !== S.me.id || a === null || a < 15 || a > 17 || parentsOf(p.id).length) return '';
-  return `<div class="sec"><h2>Invite un parent</h2></div><form id="pinvf" class="card stack" data-id="${p.id}"><p class="note" style="margin:0">Tu as moins de 18 ans : demande à un parent de rejoindre mypocketclub. Il reçoit un e-mail avec un lien ; le président du club valide ensuite sa demande.</p>${field('pinv1', 'E-mail d’un parent', '<input id="pinv1" name="email" type="email" required autocomplete="off" inputmode="email">')}<button class="btn main" type="submit">Envoyer l’invitation</button>${S.invSent ? '<p class="note" style="margin:0">Invitation envoyée. Tu peux en renvoyer une autre (3 par jour au maximum).</p>' : ''}</form>`;
+  return `<div class="sec"><h2>Invite un parent</h2></div><form id="pinvf" class="card stack" data-id="${p.id}"><p class="note" style="margin:0">Tu as moins de 18 ans : demande à un parent de rejoindre mypocketclub. Il reçoit un e-mail avec un lien ; le président du club valide ensuite sa demande.</p>${field('pinv1', 'E-mail d’un parent', '<input id="pinv1" name="email" type="email" required autocomplete="off" inputmode="email" spellcheck="false" autocapitalize="off">')}<button class="btn main" type="submit">Envoyer l’invitation</button>${S.invSent ? '<p class="note" style="margin:0">Invitation envoyée. Tu peux en renvoyer une autre (3 par jour au maximum).</p>' : ''}</form>`;
 };
 const TOKEN_KEY = 'pc_parent_invite';
 export function captureParentToken() {
@@ -110,7 +110,7 @@ export function playerPage(pid, fam = false) {
   if (ed) {
     const em = (p.emergency_name || '').split(' ');
     const emb = hid ? '' : `<div class="kick">Contact d'urgence</div>${fam && !p.emergency_phone ? '<p class="note" style="margin:0">À compléter : il sert le jour d’un accident.</p>' : ''}<div class="grid2">${field('f4', 'Prénom', `<input id="f4" name="em_first" value="${esc(em[0] || '')}">`)}${field('f4b', 'Nom', `<input id="f4b" name="em_last" value="${esc(em.slice(1).join(' '))}">`)}</div>
-    ${field('f5', "Téléphone d'urgence", `<input id="f5" name="emergency_phone" type="tel" value="${esc(p.emergency_phone || '')}">`)}`;
+    ${field('f5', "Téléphone d'urgence", `<input id="f5" autocomplete="off" name="emergency_phone" type="tel" value="${esc(p.emergency_phone || '')}">`)}`;
     h += `<form id="plf" data-id="${pid}" class="card">${fam ? emb + '<div class="kick">Informations</div>' : ''}<div class="grid2">${field('f1', 'Prénom', `<input id="f1" name="first_name" value="${esc(p.first_name)}" required>`)}${field('f2', 'Nom', `<input id="f2" name="last_name" value="${esc(p.last_name || '')}" required>`)}</div>
     ${field('f3', 'Date de naissance', `<input id="f3" name="birth_date" type="date" value="${esc(p.birth_date || '')}">`)}
     ${canManagePlayer(p) && !fam ? field('f6', 'Équipe principale', `<select id="f6" name="team_id">${S.teams.map((t) => `<option value="${t.id}" ${t.id === p.team_id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`) : ''}

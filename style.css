@@ -1151,3 +1151,19 @@ html.ouv:has(.ouvert.web),html.ouv:has(.ouvert.web) body{background:var(--pc-fon
 /* bêta 1.12.1 · n° 330 et 331 : haut de Président › Équipes */
 .eqtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .ev[data-act=clubmatch]{cursor:pointer} /* bêta 1.16.0 : un match du club ouvre la page de son équipe */
+
+/* ---------- bêta 2.0.1 · claude/77 (règles « web-design-guidelines ») ---------- */
+/* 1. Le bouton réagit au toucher : il pâlit tant que le doigt est posé ; à la souris, un halo au survol */
+html{-webkit-tap-highlight-color:transparent}
+button:not(:disabled):active,a.btn:active,[role=button]:active{opacity:.72}
+@media (hover:hover) and (pointer:fine){
+  .btn:not(:disabled):hover,.chip:not(:disabled):hover,button.pill:not(:disabled):hover,.idchip.idgo:hover{box-shadow:0 0 0 3px var(--pc-bleu-pale)}
+  .klink:hover,.linkbtn:hover,.tlink:hover,.btn.link:hover{text-decoration:underline}
+  :is(.tb nav,.tb .roles,.rsub2,.ttabs) button:not([aria-current]):not([aria-selected=true]):hover{opacity:1;background:rgba(127,140,180,.12)}
+}
+/* 2. Zones à toucher d'au moins 48 px (charte), sans changer le dessin : la zone dépasse en transparence */
+.clubsw::after{inset:-10px}
+/* (les liens dans une phrase, comme « conditions d'utilisation » à côté d'une case à cocher, ne sont pas agrandis : ils prendraient le toucher de la case) */
+.klink{position:relative}
+.klink::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+.idchip{min-height:36px}

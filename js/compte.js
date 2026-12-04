@@ -39,7 +39,7 @@ export function accountScreen() {
   h += `<div class="sec"><h2>Mon profil</h2></div><form id="proff" class="card"><div class="grid2">${field('pn', 'Prénom', `<input id="pn" name="first_name" value="${esc(me.first_name || '')}" required>`)}${field('pn2', 'Nom', `<input id="pn2" name="last_name" value="${esc(me.last_name || '')}" required>`)}</div>
   ${field('pp', 'Pseudo (affiché dans les groupes)', `<input id="pp" name="nickname" value="${esc(me.nickname || '')}" maxlength="30">`)}
   ${field('pm', 'Adresse e-mail', `<input id="pm" value="${esc(S.session.user.email)}" readonly>`)}
-  ${field('pt', "Téléphone (visible de l'encadrement et des familles concernées)", `<input id="pt" name="phone" type="tel" value="${esc(me.phone || '')}">`)}
+  ${field('pt', "Téléphone (visible de l'encadrement et des familles concernées)", `<input id="pt" name="phone" type="tel" autocomplete="tel" value="${esc(me.phone || '')}">`)}
   <button class="btn main" type="submit">Enregistrer mon profil</button></form>`;
   if (hooks.accountEmergency) h += hooks.accountEmergency(); // bêta 1.14.0 · n° 329 : contact d'urgence de l'adulte
   h += themeCard(); // 5.0.0 : n° 168
