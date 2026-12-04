@@ -65,7 +65,8 @@ hooks.evHero = (e) => {
 hooks.evBand = (e) => {
   if (!e?.image_path) return '';
   const u = imgUrl(e.image_path);
-  return u ? `<button type="button" class="evband" data-act="event" data-id="${e.id}" style="background-image:url('${esc(u)}')" aria-label="${esc(e.title)}"></button>` : '<span class="evband wait" aria-hidden="true"></span>';
+  // bêta 2.1.1 : l'image entière, sans la couper (sa forme est gardée ; fond flou de ses couleurs sur les côtés)
+  return u ? `<button type="button" class="evband" data-act="event" data-id="${e.id}" aria-label="${esc(e.title)}"><span class="bg" style="background-image:url('${esc(u)}')"></span><img src="${esc(u)}" alt=""></button>` : '<span class="evband wait" aria-hidden="true"></span>';
 };
 // réduite sur l'appareil : 1 600 px au plus, JPEG, moins de 1 Mo
 async function shrink(file) {

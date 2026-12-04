@@ -21,14 +21,20 @@ export const plNone = (k) => `<p class="empty">Aucun joueur ne correspond à « 
 
 // ---------- n° 329 · contact d'urgence de l'adulte ----------
 const readsAdultEm = () => isBoard() || coachTeams().length > 0; // la base ne répond que pour les membres de ses équipes
-export async function loadMyEm() {
-  if (S.myEmLoading) return; S.myEmLoading = true;
-  try { const r = await sb.from('user_emergency').select('name, phone').maybeSingle(); S.myEm = r && !r.error && r.data && typeof r.data === 'object' ? r.data : {}; }
-  catch { S.myEm = {}; }
-  S.myEmLoading = false;
+// bêta 2.1.1 · n° 338 : une seule lecture à la fois ; un second dessin de Mon compte attend la même lecture
+// (avant : il recevait une promesse déjà tenue, redessinait aussitôt, et ainsi de suite : l'application se figeait tant que la réponse n'était pas là)
+let myEmP = null;
+export function loadMyEm() {
+  if (myEmP) return myEmP;
+  myEmP = (async () => {
+    try { const r = await sb.from('user_emergency').select('name, phone').maybeSingle(); S.myEm = r && !r.error && r.data && typeof r.data === 'object' ? r.data : {}; }
+    catch { S.myEm = {}; }
+    myEmP = null;
+  })();
+  return myEmP;
 }
 hooks.accountEmergency = () => {
-  const e = S.myEm; if (e === undefined) { loadMyEm().then(() => { if (S.view?.type === 'account') render(true); }); }
+  const e = S.myEm; if (e === undefined && !myEmP) { loadMyEm().then(() => { if (S.view?.type === 'account') render(true); }); } // n° 338 : pas de second appel pendant la lecture
   const em = String(e?.name || '').split(' '), empty = !e?.phone;
   return `<div class="sec" id="myem"><h2>Mon contact d'urgence</h2>${empty ? '<span class="pill wait">À compléter</span>' : ''}</div><form id="myemf" class="card">
   <p class="note" style="margin:0">Facultatif. La personne à prévenir si tu te blesses au club. Vue par le bureau de tes clubs et par le coach de tes équipes. Jamais d'information médicale.</p>
