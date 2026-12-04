@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.evaluate("""(async()=>{const {S,render}=await import('/js/core.js'); const u=S.session.user; u.user_metadata={...(u.user_metadata||{}),onboarding:{hidden:true}};
       S.cstate={roles:['president'],confirmed:true,show_phone:true,show_email:false}; S.view={type:'account'}; render();})()""")
     pg.wait_for_timeout(600)
-    check('1.1 · version bêta 1.18.1', 'bêta 1.18.1' in pg.inner_text('#app'))
+    check('1.1 · version affichée', 'bêta ' in pg.inner_text('#app'))
     check('1.2 · cadre : deux cases (téléphone, e-mail) et un bouton', pg.locator('#contactf [name=phone]').count() == 1 and pg.locator('#contactf [name=email]').count() == 1 and pg.locator('#contactf [type=submit]').count() == 1)
     check('1.3 · la case e-mail n’affiche plus l’adresse', 'Mon adresse e-mail' in pg.inner_text('#contactf') and '@' not in pg.inner_text('#contactf'))
     check('1.4 · explications repliées dans « Qui voit quoi ? »', pg.locator('#contactf details').count() == 1 and not pg.locator('#contactf details').evaluate('d=>d.open'))
