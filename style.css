@@ -1167,3 +1167,41 @@ button:not(:disabled):active,a.btn:active,[role=button]:active{opacity:.72}
 .klink{position:relative}
 .klink::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 .idchip{min-height:36px}
+
+/* ---------- bêta 2.1.0 · chantier claude/78 : image, infos, discussion et stats par équipe d'un rendez-vous ---------- */
+.evhero{position:relative;display:block;width:100%;padding:0;border:0;border-radius:var(--pc-rayon-carte);overflow:hidden;background:#11162E;box-shadow:var(--pc-ombre);cursor:zoom-in}
+.evhero.wait{min-height:220px;cursor:default;background:var(--pc-bleu-pale);box-shadow:none}
+.evhero .bg{position:absolute;inset:-30px;background:center/cover no-repeat;filter:blur(26px) brightness(.5);transform:scale(1.1)}
+.evhero img{position:relative;display:block;margin:0 auto;width:100%;height:auto;max-height:78vh;object-fit:contain}
+.evhero .zoom{position:absolute;right:12px;bottom:12px;background:rgba(17,22,46,.78);color:#fff;border-radius:20px;padding:6px 12px;font-size:13px;font-weight:700}
+@media (min-width:600px) and (max-width:959px){.evhero img{width:auto;max-width:100%;max-height:520px}}
+@media (min-width:960px){
+  main.bd:has(> .evhero){display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
+  main.bd:has(> .evhero) > .evhero{grid-column:1;grid-row:1 / span 40;position:sticky;top:16px}
+  main.bd:has(> .evhero) > .evhero img{max-height:none;width:100%}
+  main.bd:has(> .evhero) > :not(.evhero){grid-column:2}
+}
+.evband{display:block;width:100%;height:120px;border:0;padding:0;border-radius:18px;background:var(--pc-bleu-pale) center 18%/cover no-repeat;margin-bottom:8px;cursor:pointer}
+.evband.wait{cursor:default}
+@media (min-width:600px){.evband{height:160px}}
+.evimgpick{display:flex;gap:14px;align-items:center;padding:10px;border:2px solid var(--pc-trait);border-radius:20px;background:var(--pc-papier)}
+.evimgpick img,.evimgpick .ph{width:84px;height:105px;object-fit:cover;border-radius:12px;flex:none;background:var(--pc-bleu-pale)}
+.evimgpick b{display:block;font-size:15px;overflow-wrap:anywhere}.evimgpick small{display:block;color:var(--pc-texte-doux);font-size:13px;margin:2px 0 8px}
+.evinfo .it{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:18px;background:var(--pc-attente-fond);color:var(--pc-texte-ecran)}
+.evinfo .it .ico{flex:none;width:34px;height:34px;border-radius:17px;background:var(--pc-jaune);display:grid;place-items:center}
+.evinfo .it p{margin:0;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.evinfo .it small{display:block;margin-top:3px;color:var(--pc-texte-doux);font-size:13px}
+.evinfo .add,.evchat .compose{display:flex;gap:8px;position:static;background:none;padding:0}
+.evinfo .add input,.evchat .compose input{flex:1;min-width:0;min-height:var(--pc-cible-min);padding:10px 16px;border:2px solid var(--pc-trait);border-radius:24px;font-size:16px;background:var(--pc-papier);color:var(--pc-texte-ecran)}
+.evchat .msgs .bub{box-shadow:none;background:var(--pc-bleu-pale)}
+.evchat .msgs .bub.me{background:var(--pc-action)}
+.newtag{background:var(--pc-jaune);color:#11162E;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:800}
+.stcard{gap:8px}
+.strow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 10px;width:100%;text-align:left;background:none;border:0;border-top:2px solid var(--pc-trait);padding:14px 2px;font:inherit;color:inherit;cursor:pointer;min-height:var(--pc-cible-min)}
+.strow .nm{font-weight:700;font-size:17px}
+.strow .bar,.strow .chips{grid-column:1 / -1}
+.strow.total{background:var(--pc-bleu-pale);border:0;border-radius:18px;padding:14px 16px}
+.strow.total .nm{font-family:var(--pc-titre);font-weight:800;font-size:19px}
+.stchev{font-size:16px;color:var(--pc-texte-doux)}
+.stdet{display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:-4px 0 4px;border-radius:16px;background:var(--pc-fond);font-size:15px;line-height:1.45}
+.stdet .btn{align-self:flex-start}

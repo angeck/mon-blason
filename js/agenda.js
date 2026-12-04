@@ -286,7 +286,7 @@ export function evCard(e, o = {}) {
   const sub = [timeRange(e), e.place, e.audience !== 'club' && e.audience !== 'team' ? '' : teamsLabel(evTeams(e)), myMissionLabel(e)].filter(Boolean).join(' · ');
   const sel = o.select && canManageEvent(e), checked = S.sel?.has(e.id);
   const badgeCls = new Date(e.starts_at) < Date.now() ? 'past' : needsAnswer(e) ? 'wait' : '';
-  return `<div class="ev ${e.cancelled ? 'cancel' : ''}${hooks.evThemeClass ? hooks.evThemeClass(e) : ''}">${sel
+  return `<div class="ev ${e.cancelled ? 'cancel' : ''}${hooks.evThemeClass ? hooks.evThemeClass(e) : ''}">${!sel && hooks.evBand ? hooks.evBand(e) : ''}${sel
     ? `<label class="head" style="cursor:pointer"><input type="checkbox" class="sel" data-evsel="${e.id}" ${checked ? 'checked' : ''} aria-label="Sélectionner ${esc(e.title)}">${dayBadge(e.starts_at, badgeCls)}<span class="info"><span class="t">${esc(e.title)}</span><span class="s">${esc(sub)}</span></span></label>`
     : `<button class="head" data-act="event" data-id="${e.id}">${dayBadge(e.starts_at, badgeCls)}<span class="info"><span class="t">${esc(e.title)}</span><span class="s">${esc(e.type)} · ${esc(sub)}</span></span>${statusPill(e)}</button>`}${o.answer && !o.select && needsAnswer(e) ? answerBlock(e) : ''}${!o.select ? cancelBtn(e) : ''}</div>`;
 }
@@ -451,6 +451,7 @@ export function eventForm() {
   ${reinfField(f)}
   ${!f.id && matchy && f.at_home !== false && f.aud === 'team' && hasArea('evenements') ? `<label class="check"><input type="checkbox" name="mkconv" ${f.mkconv ? 'checked' : ''}><span>Préparer la convocation des clubs reçus après l'enregistrement</span></label>` : ''}
   ${!f.id && matchy && f.at_home !== false && f.aud === 'team' && !hasArea('evenements') ? '<p class="note">Le contact rencontres du club sera prévenu pour préparer la convocation des clubs reçus.</p>' : ''}
+  ${hooks.evFormExtra ? hooks.evFormExtra(f) : ''}
   ${hooks.themeField ? hooks.themeField(f) : ''}
   <button class="btn main" type="submit">${f.id ? 'Enregistrer les changements' : 'Enregistrer'}</button></form>`;
 }
@@ -459,16 +460,18 @@ export function keepForm() {
   if (fm.querySelector('[data-evhome]')) S.form.at_home = !!v.at_home;
   S.form.mkconv = !!v.mkconv;
   if (fm.querySelector('[name=evtheme]')) S.form.evtheme = !!v.evtheme; // bêta 1.8.0 · n° 296
+  if (fm.querySelector('[name=evchat]')) S.form.evchat = !!v.evchat; // bêta 2.1.0 · n° 340
 }
 
 // ---------- page d'un rendez-vous ----------
 export function eventPage(id) {
   const e = S.events.find((x) => x.id === id); if (!e) return '<p class="empty">Rendez-vous introuvable (supprimé ?).</p>';
   const R = respOf(id), list = (a) => (a.length ? a.map(respName).join(', ') : '—'), man = canManageEvent(e);
-  let h = `<div class="card lift">${e.cancelled ? '<span class="pill ko">Rendez-vous annulé</span>' : ''}<div>${forLabel(e)}</div>${e.opponents ? `<div class="det">Contre : ${esc(e.opponents)}</div>` : ''}${man ? `<div class="det">${plural(invitedCount(e), 'personne prévenue', 'personnes prévenues')}${isTeamType(e) ? ' · ' + plural(playersOf(e).length, 'joueur concerné', 'joueurs concernés') : ''}</div>` : ''}
+  let h = (hooks.evHero ? hooks.evHero(e) : '') + `<div class="card lift">${e.cancelled ? '<span class="pill ko">Rendez-vous annulé</span>' : ''}<div>${forLabel(e)}</div>${e.opponents ? `<div class="det">Contre : ${esc(e.opponents)}</div>` : ''}${man ? `<div class="det">${plural(invitedCount(e), 'personne prévenue', 'personnes prévenues')}${isTeamType(e) ? ' · ' + plural(playersOf(e).length, 'joueur concerné', 'joueurs concernés') : ''}</div>` : ''}
   ${e.cancelled ? '' : `<b style="font-family:var(--pc-titre);font-size:22px">${coachOnly(e) && !myKidsIn(evTeams(e)).length ? 'Ton équipe' : outsider(e) || noAnswerRole(e) ? 'Ce rendez-vous' : 'Tu viens ?'}</b>${answerBlock(e)}${!isOpen(e) && !coachOnly(e) && !followOnly(e) && !outsider(e) && !noAnswerRole(e) ? `<p class="note">Tu peux répondre dès maintenant. Sinon, cette séance arrivera dans « À répondre » le ${esc(fmtDay(opensOn(e)))}.</p>` : ''}`}</div>`;
-  const tot = R.oui.length + R.non.length, base = Math.max(tot, isTeamType(e) ? playersOf(e).length : invitedCount(e));
-  h += `<div class="card"><div class="sec"><h2>Qui vient ?</h2><span class="det">${plural(R.all.length, 'réponse')}</span></div>${base ? `<div class="bar"><span style="width:${(100 * R.oui.length) / base}%"></span><span style="width:${(100 * R.non.length) / base}%"></span></div>` : ''}
+  if (hooks.evAfterAnswer) h += hooks.evAfterAnswer(e); // bêta 2.1.0 · n° 340 : infos de l'organisation et discussion
+  const tot = R.oui.length + R.non.length, base = Math.max(tot, isTeamType(e) ? playersOf(e).length : invitedCount(e)), byTeam = hooks.evStats ? hooks.evStats(e) : null; // bêta 2.1.0 · n° 341
+  if (byTeam) h += byTeam; else h += `<div class="card"><div class="sec"><h2>Qui vient ?</h2><span class="det">${plural(R.all.length, 'réponse')}</span></div>${base ? `<div class="bar"><span style="width:${(100 * R.oui.length) / base}%"></span><span style="width:${(100 * R.non.length) / base}%"></span></div>` : ''}
   <div class="chips"><span class="pill ok">${R.oui.length} oui</span><span class="pill ko">${R.non.length} non</span>${base > tot && isOpen(e) ? `<span class="pill">${base - tot} sans réponse</span>` : ''}</div>${!isTeamType(e) && (R.oui.some((x) => x.player_id) || guestsOf(e)) ? `<div class="det">${plural(R.oui.length + guestsOf(e), 'participant')} · ${plural(R.oui.filter((x) => !x.player_id).length, 'adulte')}, ${plural(R.oui.filter((x) => x.player_id).length, 'enfant')}${guestsOf(e) ? ', ' + plural(guestsOf(e), 'accompagnant') + ' sans compte' : ''}</div>` : ''}<div><b>Viennent :</b> ${list(R.oui)}</div><div><b>Ne viennent pas :</b> ${list(R.non)}</div></div>`;
   if (e.place && hooks.placeLine) h += hooks.placeLine(e.place);   // 5.17.0 · n° 254 : le lieu, et son adresse qui ouvre le GPS
   h += `<div class="btns"><button class="btn" data-act="ics" data-id="${id}">${icon('calplus', 20)}Ajouter à mon agenda</button>${e.place ? (hooks.goBtn ? hooks.goBtn(e.place) : `<a class="btn small" style="flex:none;width:52px;padding:0" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.place)}" target="_blank" rel="noopener" aria-label="Itinéraire">${icon('pin', 22)}</a>`) : ''}</div>`;
@@ -663,6 +666,7 @@ Object.assign(ACTIONS, {
     const mode = d.m || 'one', key = (mode === 'one' ? 'ev1' : 'evs') + d.id;
     if (!isArmed(key) && mode === 'series') { const n = await run(sb.rpc('delete_events', { p_event: d.id, p_mode: 'series', p_dry: true })); if (n === null) return; S.delCount = n; }
     if (!armed(key)) return;
+    if (mode === 'one' && hooks.evBeforeDelete) await hooks.evBeforeDelete(d.id); // bêta 2.1.0 · n° 339 : l'image part avec le rendez-vous
     const n = await run(sb.rpc('delete_events', { p_event: d.id, p_mode: mode, p_dry: false }));
     if (n !== null) { toast(mode === 'one' ? 'Rendez-vous supprimé.' : plural(n, 'séance supprimée', 'séances supprimées') + '.'); backAfterDelete('event', d.id); await refresh(); }
   },
@@ -741,6 +745,7 @@ FORMS.evf = async (v) => {
     if (await run(sb.from('events').update({ ...base, starts_at: start.toISOString() }).eq('id', f.id), 'Rendez-vous modifié.')) {
       // Une série garde la même durée : les séances à venir suivent
       if (e0?.series_id && (e0.duration_min !== base.duration_min || !!e0.all_day !== allDay)) await run(sb.from('events').update({ duration_min: base.duration_min, all_day: allDay }).eq('series_id', e0.series_id).gte('starts_at', new Date().toISOString()).neq('id', f.id), 'Durée appliquée aux séances à venir de la série.');
+      if (hooks.evAfterSave) { if (e0) Object.assign(e0, base); f.evchat = !!v.evchat; await hooks.evAfterSave(f.id, f); } // bêta 2.1.0 · n° 339, 340 : image et discussion
       S.view = { type: 'event', id: f.id }; S.form = null; await refresh();
     }
     return;
@@ -763,6 +768,8 @@ FORMS.evf = async (v) => {
     toast(n > 1 ? plural(n, 'séance créée', 'séances créées') + ', une par semaine.' : 'Rendez-vous ajouté.'); S.view = null; S.form = null; S.tab = 1; await refresh();
     // n° 84 : on relie le rendez-vous créé au match du document reçu
     if (fc) { const e = S.events.filter((x) => x.created_by === S.me.id && x.title === base.title && Math.abs(new Date(x.starts_at) - start) < 6e4).pop(); if (e && await run(sb.rpc('link_convocation', { p_send: fc.send, p_source: fc.src, p_event: e.id }))) S.cvev = null; }
+    // bêta 2.1.0 · n° 339, 340 : l'image et la discussion suivent le rendez-vous qu'on vient de créer
+    if (hooks.evAfterSave && !series && (f.imgBlob || v.evchat)) { f.evchat = !!v.evchat; const e = S.events.filter((x) => x.created_by === S.me.id && x.title === base.title && Math.abs(new Date(x.starts_at) - start) < 6e4).pop(); if (e && await hooks.evAfterSave(e.id, f)) await refresh(); }
     // Convocation demandée à la création : on retrouve le rendez-vous qu'on vient de créer
     if (v.mkconv && base.at_home && ACTIONS.convoc) { const e = S.events.filter((x) => x.created_by === S.me.id && x.title === base.title && Math.abs(new Date(x.starts_at) - start) < 6e4).pop(); if (e) await ACTIONS.convoc(null, { id: e.id, v: 'P' }); }
   }

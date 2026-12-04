@@ -16,7 +16,7 @@ const now = Date.now(), at = (d, h = 18) => { const x = new Date(now + d * 864e5
 const ME = 'u-me', C = 'c-1', T9 = 't-u9', T11 = 't-u11', T13 = 't-u13';
 const people = { 'u-me': ['Gaël', 'Test'], 'u-pres': ['Céline', 'Présidente'], 'u-c11': ['Karim', 'Coach'], 'u-p1': ['Nina', 'Parent'], 'u-p2': ['Hugo', 'Parent'], 'u-s1': ['Léa', 'Supportrice'] };
 const D = {
-  profiles: Object.entries(people).map(([id, [f, l]]) => ({ id, first_name: f, last_name: l, full_name: f + ' ' + l, nickname: null, phone: id === ME ? '06 00 00 00 00' : '06 11 22 33 44', cgu_version: '1.7-2026-11-28', optin_emails: false, show_all_club: false, deleted_at: null })),
+  profiles: Object.entries(people).map(([id, [f, l]]) => ({ id, first_name: f, last_name: l, full_name: f + ' ' + l, nickname: null, phone: id === ME ? '06 00 00 00 00' : '06 11 22 33 44', cgu_version: '1.8-2026-12-04', optin_emails: false, show_all_club: false, deleted_at: null })),
   clubs: [{ id: 'c-3', name: 'Palaiseau Basket', city: 'Palaiseau', sport: 'Basket-ball', color1: '#123A7A', color2: '#E2001A', crest_bg: null, logo: null, custom_header: false, join_code: 'PP3CD4EF', public_listed: true, created_at: at(-90) }, { id: 'c-2', name: 'Volley Ailleurs', city: 'Ailleurs', sport: 'Volley-ball', color1: '#0F1A3A', color2: '#FF5B14', crest_bg: null, logo: null, custom_header: false, join_code: 'ZZ3CD4EF', created_at: at(-60) }, { id: C, default_missions: [{ label: 'Arbitre', slots: 2 }, { label: 'Table de marque', slots: 2 }, { label: 'Aide', slots: 2 }, { label: 'Buvette', slots: 2 }], coach_sees_fees: true, public_listed: true, name: 'BC Testville', city: 'Testville', sport: 'Basket-ball', color1: '#C2410C', color2: '#FFC93C', crest_bg: null, logo: null, custom_header: false, join_code: 'AB3CD4EF', created_at: at(-60) }],
   teams: [
     { id: T9, club_id: C, name: 'U9', category: 'U9', gender: 'Mixte', state: 'Visible', season: '2026-2027', slots: 'Mercredi 17 h 30, gymnase', deleted_at: null },
@@ -121,6 +121,11 @@ class Q {
 const roster = () => D.memberships.filter((m) => m.status === 'active' && ['president', 'bureau', 'coach'].includes(m.role)).map((m) => { const p = D.profiles.find((x) => x.id === m.user_id); return { kind: 'membre', ref: m.id, user_id: m.user_id, first_name: p.first_name, last_name: p.last_name, role: m.role, team_id: m.team_id, assistant: !!m.assistant, since: m.created_at }; })
   .concat(D.players.filter((x) => !x.deleted_at).map((x) => ({ kind: 'joueur', ref: x.id, user_id: x.user_id || null, first_name: x.first_name, last_name: x.last_name, role: 'joueur', team_id: x.team_id, assistant: false, since: x.created_at })));
 const RPC = {
+  // bêta 2.1.0 · chantier 78 : discussions des rendez-vous (window.__EVCHATS), relances par équipe
+  event_chats: () => window.__EVCHATS || [],
+  event_team_reminded: () => window.__EVTREM || [],
+  remind_event_team: () => 2,
+  reported_messages: () => [],
   my_profile: () => D.profiles.find((p) => p.id === ME),
   club_roster: roster, phones_for: () => D.profiles.map((p) => ({ id: p.id, phone: p.phone })),
   purge_trash: () => 0, remove_my_device: ({ p_device }) => { D.user_devices = (D.user_devices || []).filter((d) => d.device_id !== p_device); return null; }, club_trash: () => D.players.filter((p) => p.deleted_at).map((p) => ({ kind: 'player', id: p.id, label: p.first_name + ' ' + p.last_name, deleted_at: p.deleted_at, deleted_by: 'Gaël Test', purge_at: new Date(Date.parse(p.deleted_at) + 30 * 864e5).toISOString() })),

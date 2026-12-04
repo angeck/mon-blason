@@ -34,7 +34,7 @@ export function messagesTab() {
   h += `<div class="card"><div class="list">${S.groups.length ? sortedGroups().map((g) => {
     const p = S.previews[g.id], n = S.unread[g.id] || 0;
     const line = p ? (p.kind === 'sondage' ? 'Sondage : ' : (p.user_id === S.me.id ? 'Toi' : esc(nick(p.user_id)).split(' ')[0]) + ' : ') + esc(String(p.body).slice(0, 70)) : 'Pas encore de message';
-    return `<button class="row" data-act="group" data-id="${g.id}"><span class="avatar">${icon('msg', 20)}</span><span class="g"><span style="display:flex;gap:8px;align-items:baseline"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap${n ? ';font-weight:800' : ''}">${esc(g.name)}</span><small style="flex:none">${esc(when(lastAt(g)))}</small></span><small style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${line}</small></span>${n ? `<span class="unread" aria-label="${n} non lus">${n}</span>` : '<span class="chev"></span>'}</button>`;
+    return `<button class="row" data-act="group" data-id="${g.id}"><span class="avatar">${icon(g.event_id ? 'cal' : 'msg', 20)}</span><span class="g"><span style="display:flex;gap:8px;align-items:baseline"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap${n ? ';font-weight:800' : ''}">${esc(g.name)}</span><small style="flex:none">${esc(when(lastAt(g)))}</small></span><small style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${line}</small></span>${n ? `<span class="unread" aria-label="${n} non lus">${n}</span>` : '<span class="chev"></span>'}</button>`;
   }).join('') : '<p class="empty">Tu ne fais partie d’aucun groupe pour l’instant.</p>'}</div></div>`;
   return h + '<p class="note">Les groupes remplacent WhatsApp : covoiturage, organisation, sondages. Seuls les membres invités les voient.</p>';
 }
@@ -109,12 +109,15 @@ export function forwardPage() {
 export function groupPage(id) {
   const g = grp(id); if (!g) return '<p class="empty">Groupe introuvable.</p>';
   const mine = S.gmembers.find((x) => x.user_id === S.me.id);
-  let h = `<details class="card"><summary>${plural(S.gmembers.length, 'membre')}</summary><div class="det">${S.gmembers.map((x) => esc(name(x.user_id))).join(', ')}</div></details>`;
+  // bêta 2.1.0 · n° 340 : discussion d'un rendez-vous : lien vers le rendez-vous ; lecture seule 2 jours après
+  const ev = g.event_id && hooks.groupEvent ? hooks.groupEvent(g) : null, closed = !!g.event_id && (!ev || (hooks.chatClosed && hooks.chatClosed(ev)));
+  let h = g.event_id ? `${ev ? `<button class="row card" data-act="event" data-id="${ev.id}"><span class="avatar">${icon('cal', 20)}</span><span class="g">Discussion du rendez-vous<small>${esc(ev.title)} · ${esc(fmtShort(ev.starts_at))}</small></span><span class="chev"></span></button>` : ''}${closed ? '<p class="note">Discussion fermée 2 jours après le rendez-vous : elle se lit encore, on n’y écrit plus.</p>' : ''}` : '';
+  h += `<details class="card"><summary>${plural(S.gmembers.length, 'membre')}</summary><div class="det">${S.gmembers.map((x) => esc(name(x.user_id))).join(', ')}</div></details>`;
   h += S.polls.map(pollCard).join('');
   h += '<div class="msgs">' + (S.msgs.length ? S.msgs.map(bubble).join('') : '<p class="empty">Écris le premier message.</p>') + '</div>';
   h += (S.msgatt || []).length ? `<div class="chips attlist">${S.msgatt.map((f, i) => `<span class="pill">📎 ${esc(f.name)} <button type="button" class="linkbtn" data-act="attrm" data-i="${i}" aria-label="Retirer ${esc(f.name)}">✕</button></span>`).join('')}</div>` : '';
-  h += `<form id="msgf" class="compose"><label class="roundbtn attbtn" aria-label="Joindre un fichier">📎<input type="file" multiple accept="${ATT_ACCEPT}" data-att="1" hidden></label><input name="body" placeholder="Ton message" autocomplete="off" maxlength="2000" aria-label="Message"><button class="btn main small" type="submit">Envoyer</button></form>`;
-  h += `<div class="chips"><button class="chip" data-act="pollnew">${icon('plus', 16)} Sondage</button><button class="chip" data-act="gmute" aria-pressed="${!!mine?.muted}">${mine?.muted ? 'Notifications coupées' : 'Couper les notifications'}</button>${g.created_by === S.me.id ? '' : '<button class="chip" data-act="gleave">Quitter le groupe</button>'}</div>`;
+  if (!closed) h += `<form id="msgf" class="compose"><label class="roundbtn attbtn" aria-label="Joindre un fichier">📎<input type="file" multiple accept="${ATT_ACCEPT}" data-att="1" hidden></label><input name="body" placeholder="Ton message" autocomplete="off" maxlength="2000" aria-label="Message"><button class="btn main small" type="submit">Envoyer</button></form>`;
+  h += `<div class="chips">${closed ? '' : `<button class="chip" data-act="pollnew">${icon('plus', 16)} Sondage</button>`}<button class="chip" data-act="gmute" aria-pressed="${!!mine?.muted}">${mine?.muted ? 'Notifications coupées' : 'Couper les notifications'}</button>${g.created_by === S.me.id ? '' : '<button class="chip" data-act="gleave">Quitter le groupe</button>'}</div>`;
   if (g.created_by === S.me.id || isBoard()) h += delBtn('gdel', id, 'Supprimer le groupe', 'Confirmer : supprimer le groupe et ses messages', isArmed('g' + id));
   return h;
 }
