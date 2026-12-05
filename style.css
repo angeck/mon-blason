@@ -1264,3 +1264,26 @@ button:not(:disabled):active,a.btn:active,[role=button]:active{opacity:.72}
 .cpt .bkprev td,.cpt .bkprev th{font-size:13px;white-space:nowrap}
 .cpt .bkprev tr.hd td{font-weight:700;background:var(--pc-bleu-pale)}
 .cpt .ptable td .klink{font-size:13px;margin-left:6px}
+
+/* bêta 2.6.0 · n° 348 (chantier claude/80, lot 3) : vues Budget et Bilan */
+.cpt .cptviews{display:flex;flex-wrap:wrap;gap:8px}
+.cpt .bdhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:6px 0 12px}
+.cpt .cptfy,.cpt .bilset select{min-height:44px;border-radius:14px;border:2px solid var(--pc-trait);padding:0 12px;font:inherit;font-weight:700;background:var(--pc-papier);color:var(--pc-texte-ecran)}
+.cpt .bdsum{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.cpt .bdsum .card{padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.cpt .bdsum .amt{font-size:20px}
+.cpt .bdt,.cpt .bilt{width:100%;border-collapse:collapse;margin-bottom:12px}
+.cpt .bdt th[scope=row],.cpt .bilt th[scope=row]{text-align:left;font-weight:500;padding:8px 10px;border-bottom:1px solid var(--pc-trait);font-size:15px}
+.cpt .bilt th[scope=row] small{display:block;font-size:12px;color:var(--pc-texte-doux)}
+.cpt .bdt td,.cpt .bilt td{padding:8px 10px;border-bottom:1px solid var(--pc-trait);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cpt td.r,.cpt th.r{text-align:right}
+.cpt tr.tot th,.cpt tr.tot td{font-weight:700;border-top:2px solid var(--pc-texte-ecran)}
+.cpt tr.sub td{white-space:normal;background:var(--pc-bleu-pale)}
+.cpt .bdin{width:110px;min-height:44px;border-radius:12px;border:2px solid var(--pc-trait);padding:0 10px;font:inherit;text-align:right;background:var(--pc-papier);color:var(--pc-texte-ecran)}
+.cpt .neg{color:var(--pc-non-texte);font-weight:700}
+.cpt .pos{color:var(--pc-oui-texte)}
+.cpt .cbar > span.over{background:var(--pc-non-texte)}
+.cpt .bilh{margin:18px 0 6px;font-size:16px}
+.cpt .bilchk{margin-top:10px;padding:10px 14px;border:3px solid var(--pc-jaune);border-radius:18px;background:var(--pc-attente-fond)}
+.cpt .bilset{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:15px}
+@media (max-width:599px){.cpt .bdin{width:84px}.cpt .bdt td,.cpt .bilt td,.cpt .bdt th[scope=row],.cpt .bilt th[scope=row]{padding:8px 6px;font-size:14px}}

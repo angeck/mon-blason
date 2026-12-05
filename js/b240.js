@@ -3,6 +3,7 @@
 //   le téléphone ajoute, modifie et supprime une ligne et note le paiement des heures ; comptes et virements restent sur tablette et ordinateur ;
 //   catégorie « Frais bancaires ».
 //   2.5.0 (lot 2, n° 347) : relevé de banque, pointage et justificatifs : js/b250.js.
+//   2.6.0 (lot 3, n° 348) : exercice, budget, bilan, actions, export, clôture : js/b260.js ; la « saison » des comptes devient l'exercice du club.
 //   Comptes du club « en direct » : onglet « Comptes » de l'espace Trésorier (et de la page de la fonction chez le président).
 //   Comptes (banque, caisse, livret) avec un solde de départ ; lignes de recettes et de dépenses ; virement entre deux comptes.
 //   Arrive tout seul : chaque versement de cotisation noté dans l'application est une recette (rien n'est recopié, tout est additionné
@@ -13,6 +14,7 @@ import { S, sb, esc, run, toast, render, hooks, ACTIONS, FORMS, armed, isArmed, 
 import { icon, field } from './ui.js';
 import { todoTiles, klink } from './b110.js';
 import { analyse, bankBlock, importPanel, receiptField, attachReceipt, dropReceipts } from './b250.js';
+import { fyStartOf, isClosedDay, closedUntil, budgetView, bilanView } from './b260.js';
 
 const REC = ['Cotisations', 'Subventions', 'Buvette et événements', 'Sponsors et dons', 'Autres recettes'];
 const DEP = ['Licences et fédération', 'Heures des coachs', 'Arbitrage', 'Matériel', 'Déplacements', 'Salles et assurances', 'Frais bancaires', 'Autres dépenses'];
@@ -20,7 +22,7 @@ const TRANSFER = 'Virement entre comptes';
 const KINDS = { banque: 'Banque', caisse: 'Caisse', livret: 'Livret' };
 const iso = (d) => new Date(d).toLocaleDateString('sv-SE');
 const today = () => iso(new Date());
-const seasonStart = () => (+String(SEASON).split('-')[0] || new Date().getFullYear()) + '-07-01';
+const seasonStart = () => fyStartOf(today()); // 2.6.0 : début de l'exercice du club (1er juillet par défaut)
 const r2 = (n) => Math.round((+n || 0) * 100) / 100;
 const fmt = (n) => r2(Math.abs(n)).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const money = (n) => (n < 0 ? '− ' : '') + fmt(n);
@@ -34,18 +36,20 @@ const ui = () => (S.cptUI = S.cptUI || { form: null, edit: null, acc: null, more
 let pending = null;
 async function load() {
   const c = S.clubId;
-  const [a, l, st, rt, w, bk] = await Promise.all([
+  const [a, l, st, rt, w, bk, bo, bu] = await Promise.all([
     sb.from('club_accounts').select('*').eq('club_id', c),
     sb.from('club_ledger').select('*').eq('club_id', c).order('day', { ascending: false }).limit(3000),
-    sb.from('coach_statements').select('id,user_id,month,total_minutes').eq('club_id', c).eq('status', 'validated').gte('month', seasonStart()),
+    sb.from('coach_statements').select('id,user_id,month,total_minutes').eq('club_id', c).eq('status', 'validated').gte('month', iso(Date.now() - 548 * 864e5)), // 18 mois : un relevé validé non payé reste à payer d'un exercice à l'autre
     sb.from('coach_rates').select('user_id,rate').eq('club_id', c),
     sb.rpc('accounts_can_write', { p_club: c }),
     sb.from('club_bank_lines').select('*').eq('club_id', c).order('day', { ascending: false }).limit(5000),
+    sb.from('club_books').select('*').eq('club_id', c).maybeSingle(),
+    sb.from('club_budget').select('*').eq('club_id', c),
   ]);
   S.cpt = { club: c, err: !!(a.error || l.error), accounts: a.data || [], lines: l.data || [], statements: st.data || [],
-    rates: Object.fromEntries((rt.data || []).map((x) => [x.user_id, +x.rate])), write: w.data === true, bank: bk.data || [] };
+    rates: Object.fromEntries((rt.data || []).map((x) => [x.user_id, +x.rate])), write: w.data === true, bank: bk.data || [], books: bo.data || null, budget: bu.data || [] };
 }
-const empty = (c) => ({ club: c, err: true, accounts: [], lines: [], statements: [], rates: {}, write: false, bank: [] });
+const empty = (c) => ({ club: c, err: true, accounts: [], lines: [], statements: [], rates: {}, write: false, bank: [], books: null, budget: [] });
 function ready() {
   if (S.cpt && S.cpt.club === S.clubId) return true;
   if (!pending) { const c = S.clubId; pending = load().catch((e) => { console.error(e); S.cpt = empty(c); }).finally(() => { pending = null; render(true); }); }
@@ -97,6 +101,7 @@ function lineForm(m, id, sens) {
     ${field('cl4', 'Libellé', `<input id="cl4" name="label" type="text" maxlength="80" autocomplete="off" required placeholder="${dep ? 'ex. 12 ballons taille 5' : 'ex. Subvention de la mairie'}" value="${esc(l?.label || '')}">`)}
     ${field('cl1', 'Date', `<input id="cl1" name="day" type="date" required value="${l?.day || today()}">`)}
     ${m.acc.length > 1 ? field('cl5', 'Compte', `<select id="cl5" name="account">${accOpts(m.acc, l?.account_id || m.def?.id)}</select>`) : `<input type="hidden" name="account" value="${m.def?.id || ''}">`}
+    ${field('cl7', 'Action (facultatif, pour une subvention)', `<input id="cl7" name="action" type="text" maxlength="40" autocomplete="off" list="cptacts" placeholder="ex. École de basket" value="${esc(l?.action || '')}"><datalist id="cptacts">${[...new Set(S.cpt.lines.map((x) => x.action).filter(Boolean))].sort().map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>`)}
     ${receiptField(l)}
   </div>${dep ? '' : '<p class="note">Les cotisations se notent dans l’onglet Cotisations : elles arrivent ici toutes seules.</p>'}
   <div class="btns"><button class="btn main small" type="submit">${l ? 'Enregistrer' : dep ? 'Ajouter la dépense' : 'Ajouter la recette'}</button><button class="btn ghost small" type="button" data-act="cptform" data-v="">Annuler</button>${del}</div></form>`;
@@ -145,11 +150,11 @@ function linesBlock(m, w) {
   const flt = u.filter === 'norcpt', src = flt ? m.noRcpt : m.all, l = src.slice(0, u.more);
   const st = (x) => (x.bank === 'ok' ? ' <span class="pill ok">Pointé</span>' : x.bank === 'wait' ? ' <span class="pill wait">À pointer</span>' : '');
   const rc = (x) => (x.receipt_path ? ` <button class="klink" data-act="cptrcptview" data-p="${esc(x.receipt_path)}">Justificatif</button>` : '');
-  const acts = (x) => (!w || x.auto === 'cotis' ? '' : `<span class="btns">${x.auto || x.pair ? '' : `<button class="btn ghost small" data-act="cptedit" data-id="${x.id}">Modifier</button>`}<button class="btn small danger ${isArmed('cptdel' + x.id) ? 'armed' : ''}" data-act="cptdel" data-id="${x.id}">${isArmed('cptdel' + x.id) ? 'Confirmer' : 'Supprimer'}</button></span>`);
+  const acts = (x) => (!w || x.auto === 'cotis' || isClosedDay(x.day) ? (isClosedDay(x.day) && !x.auto ? '<span class="pill">Clos</span>' : '') : `<span class="btns">${x.auto || x.pair ? '' : `<button class="btn ghost small" data-act="cptedit" data-id="${x.id}">Modifier</button>`}<button class="btn small danger ${isArmed('cptdel' + x.id) ? 'armed' : ''}" data-act="cptdel" data-id="${x.id}">${isArmed('cptdel' + x.id) ? 'Confirmer' : 'Supprimer'}</button></span>`);
   const amt = (x) => `<span class="amt ${x.amount > 0 ? 'pos' : ''}">${signed(x.amount)}</span>`;
-  const tb = `<div class="cpt-pc" style="overflow-x:auto"><table class="ptable"><thead><tr><th scope="col">Date</th><th scope="col">Ligne</th><th scope="col" class="cwide">Catégorie</th><th scope="col" class="cwide">Compte</th><th scope="col" class="r">Montant</th>${w ? '<th scope="col"><span class="sr">Actions</span></th>' : ''}</tr></thead><tbody>${l.map((x) => `<tr><td>${dshort(x.day)}</td><td><b>${esc(x.label)}</b>${autoPill(x)}${st(x)}${rc(x)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}<small class="cnarrow">${esc(x.category)} · ${esc(accName(x.account_id))}</small></td><td class="cwide">${esc(x.category)}</td><td class="cwide">${esc(accName(x.account_id))}</td><td class="r">${amt(x)}</td>${w ? `<td class="r">${acts(x)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  const tb = `<div class="cpt-pc" style="overflow-x:auto"><table class="ptable"><thead><tr><th scope="col">Date</th><th scope="col">Ligne</th><th scope="col" class="cwide">Catégorie</th><th scope="col" class="cwide">Compte</th><th scope="col" class="r">Montant</th>${w ? '<th scope="col"><span class="sr">Actions</span></th>' : ''}</tr></thead><tbody>${l.map((x) => `<tr><td>${dshort(x.day)}</td><td><b>${esc(x.label)}</b>${autoPill(x)}${st(x)}${rc(x)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}${x.action ? `<small>Action : ${esc(x.action)}</small>` : ''}<small class="cnarrow">${esc(x.category)} · ${esc(accName(x.account_id))}</small></td><td class="cwide">${esc(x.category)}</td><td class="cwide">${esc(accName(x.account_id))}</td><td class="r">${amt(x)}</td>${w ? `<td class="r">${acts(x)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
   const inner = (x) => `<span class="g"><span>${esc(x.label)}${autoPill(x)}${st(x)}</span><small>${dshort(x.day)} · ${esc(x.category)} · ${esc(accName(x.account_id))}${x.receipt_path ? ' · justificatif joint' : ''}</small></span>${amt(x)}`;
-  const li = `<div class="list cpt-tel">${l.map((x) => (w && !x.auto && !x.pair ? `<button type="button" class="row" data-act="cptedit" data-id="${x.id}" aria-label="Modifier : ${esc(x.label)}">${inner(x)}</button>` : `<div class="row static">${inner(x)}</div>`)).join('')}</div>`;
+  const li = `<div class="list cpt-tel">${l.map((x) => (w && !x.auto && !x.pair && !isClosedDay(x.day) ? `<button type="button" class="row" data-act="cptedit" data-id="${x.id}" aria-label="Modifier : ${esc(x.label)}">${inner(x)}</button>` : `<div class="row static">${inner(x)}</div>`)).join('')}</div>`;
   const more = src.length > u.more ? `<button class="btn ghost small" data-act="cptmore">Voir plus (${src.length - u.more})</button>` : '';
   if (flt && !src.length) { u.filter = null; return linesBlock(m, w); }
   return `<section class="card" id="cptlines"><div class="kh"><h3>${flt ? 'Dépenses sans justificatif' : 'Dernières lignes'}</h3>${flt ? '<button class="klink" data-act="cptall">Tout afficher</button>' : `<span class="kcap">${plural(m.all.length, 'ligne', 'lignes')}</span>`}</div>${tb}${li}${more}<p class="note">« Auto » : la ligne vient d’ailleurs dans l’application (un versement de cotisation, un relevé d’heures payé). Un versement se corrige dans l’onglet Cotisations.${w ? '<span class="cpt-tel"> Touche une ligne pour la modifier.</span>' : ''}</p></section>`;
@@ -177,14 +182,18 @@ function body(key, mine) {
   const todo = tiles.length ? `<div class="dsec"><div class="kick">À traiter</div>${todoTiles(tiles)}</div>` : '';
   const caisse = `<section class="card kcard" data-k="caisse"><div class="kh"><h3>En caisse aujourd’hui</h3></div><div class="khero">${money(m.total)}</div><div class="kcap">${plural(m.acc.length, 'compte', 'comptes')}</div>${m.acc.map((a) => `<div class="arow"><span>${esc(a.name)}</span><b class="amt">${money(m.bal[a.id])}</b></div>`).join('')}</section>`;
   const mx = Math.max(m.rec, m.dep, 1);
-  const res = `<section class="card kcard" data-k="resultat"><div class="kh"><h3>Résultat de la saison</h3></div><div class="khero ${m.res >= 0 ? 'pos' : ''}">${signed(m.res)}</div><div class="kcap">depuis le ${dlong(seasonStart())}</div>
+  const res = `<section class="card kcard" data-k="resultat"><div class="kh"><h3>Résultat de l’exercice</h3></div><div class="khero ${m.res >= 0 ? 'pos' : ''}">${signed(m.res)}</div><div class="kcap">depuis le ${dlong(seasonStart())}</div>
     <div class="arow"><span>Recettes</span><b class="amt">${fmt(m.rec)}</b></div><div class="cbar"><span class="rec" style="width:${((100 * m.rec) / mx).toFixed(1)}%"></span></div>
     <div class="arow nob"><span>Dépenses</span><b class="amt">${fmt(m.dep)}</b></div><div class="cbar"><span style="width:${((100 * m.dep) / mx).toFixed(1)}%"></span></div></section>`;
   const autoc = `<section class="card kcard" data-k="auto"><div class="kh"><h3>Arrive tout seul</h3><span class="pill blue">Auto</span></div><div class="kcap">Ce que tu notes ailleurs dans l’appli entre ici sans ressaisie.</div>
     <div class="arow"><span><b>Cotisations</b><br><span class="det">${fmt(m.cotis)} encaissés cette saison</span></span>${klink('Cotisations', 'ftab', go('cotis'))}</div>
     <div class="arow"><span><b>Heures des coachs</b><br><span class="det">${fmt(m.hpaid)} payés${m.toPay.length ? ' · ' + fmt(m.toPaySum) + ' à payer' : ''}</span></span>${klink('Heures', 'ftab', go('heures'))}</div></section>`;
   const cat = (t, items, rec) => `<section class="card"><div class="kh"><h3>${t}</h3></div>${items.length ? `<div class="cbars">${items.map((x) => `<div class="cb"><span class="cl">${esc(x.l)}${x.l === 'Cotisations' || x.l === 'Heures des coachs' ? ' <span class="pill blue">Auto</span>' : ''}</span><span class="cbar"><span class="${rec ? 'rec' : ''}" style="width:${((100 * x.n) / Math.max(1, items[0].n)).toFixed(1)}%"></span></span><b class="amt">${fmt(x.n)}</b></div>`).join('')}</div>` : '<p class="empty">Rien pour l’instant.</p>'}</section>`;
-  return `<div class="cpt" data-cpt="ok">${ro}${bar}${form}${todo}<div class="kgrid">${caisse}${res}${autoc}</div>${payBlock(m, w)}${bankBlock(m, w)}<div class="cgrid cpt-pc grid">${cat('Recettes par catégorie', m.recBy, true)}${cat('Dépenses par catégorie', m.depBy)}</div>${linesBlock(m, w)}${tel}<p class="note">L’argent ne passe jamais par mypocketclub : ici, on note et on suit.</p><span data-pro="1" hidden></span></div>`;
+  const view = u.view || 'live', chip = (v, t) => `<button class="chip ${view === v ? 'on' : ''}" data-act="cptview" data-v="${v}" aria-pressed="${view === v}">${t}</button>`;
+  const views = `<div class="cptviews" role="group" aria-label="Vue des comptes">${chip('live', 'En direct')}${chip('budget', 'Budget')}${chip('bilan', 'Bilan')}</div>`;
+  if (view === 'budget') return `<div class="cpt" data-cpt="budget">${ro}${views}${budgetView(m, w)}<span data-pro="1" hidden></span></div>`;
+  if (view === 'bilan') return `<div class="cpt" data-cpt="bilan">${ro}${views}${bilanView(m, w)}<span data-pro="1" hidden></span></div>`;
+  return `<div class="cpt" data-cpt="ok">${ro}${views}${bar}${form}${todo}<div class="kgrid">${caisse}${res}${autoc}</div>${payBlock(m, w)}${bankBlock(m, w)}<div class="cgrid cpt-pc grid">${cat('Recettes par catégorie', m.recBy, true)}${cat('Dépenses par catégorie', m.depBy)}</div>${linesBlock(m, w)}${tel}<p class="note">L’argent ne passe jamais par mypocketclub : ici, on note et on suit.</p><span data-pro="1" hidden></span></div>`;
 }
 hooks.comptesBody = body;
 hooks.cptReload = () => reload();
@@ -236,7 +245,8 @@ Object.assign(FORMS, {
     if (!label) return toast('Indique un libellé.');
     const a = S.cpt.accounts.find((x) => x.id === v.account); if (!a) return toast('Choisis un compte.');
     if (!v.day || v.day < a.opening_day) return toast('Cette date est avant le solde de départ du compte (' + dlong(a.opening_day) + ').');
-    const row = { account_id: a.id, day: v.day, label: label.slice(0, 80), category: cat, amount: r2(dep ? -amount : amount) };
+    if (isClosedDay(v.day)) return toast('Cette date est dans un exercice clos (jusqu’au ' + dlong(closedUntil()) + ').');
+    const row = { account_id: a.id, day: v.day, label: label.slice(0, 80), category: cat, amount: r2(dep ? -amount : amount), action: (v.action || '').trim().slice(0, 40) || null };
     const id = f.dataset.id, file = f.querySelector('#cl6')?.files?.[0], old = id ? S.cpt.lines.find((x) => x.id === id) : null;
     const saved = id ? await run(sb.from('club_ledger').update(row).eq('id', id).select('id,club_id,receipt_path').single(), dep ? 'Dépense modifiée.' : 'Recette modifiée.')
       : await run(sb.from('club_ledger').insert({ club_id: S.clubId, ...row }).select('id,club_id,receipt_path').single(), dep ? 'Dépense ajoutée.' : 'Recette ajoutée.');
@@ -251,6 +261,7 @@ Object.assign(FORMS, {
     if (!from || !to || from.id === to.id) return toast('Choisis deux comptes différents.');
     if (!amount || amount <= 0) return toast('Indique un montant.');
     if (!v.day || v.day < from.opening_day || v.day < to.opening_day) return toast('Cette date est avant le solde de départ d’un des deux comptes.');
+    if (isClosedDay(v.day)) return toast('Cette date est dans un exercice clos.');
     const pair = crypto.randomUUID(), label = ((v.label || '').trim() || `Virement ${from.name} → ${to.name}`).slice(0, 80), base = { club_id: S.clubId, day: v.day, label, category: TRANSFER, pair };
     if (await run(sb.from('club_ledger').insert([{ ...base, account_id: from.id, amount: -r2(amount) }, { ...base, account_id: to.id, amount: r2(amount) }]), 'Virement noté.')) { ui().form = null; await reload(); }
   },
