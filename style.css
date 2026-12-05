@@ -1248,3 +1248,19 @@ button:not(:disabled):active,a.btn:active,[role=button]:active{opacity:.72}
 }
 .cpt .ptable .cwide{display:none}
 @media (min-width:960px){.cpt .cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.cpt .ptable .cwide{display:table-cell}.cpt .ptable td small.cnarrow{display:none}}
+
+/* bêta 2.5.0 · n° 347 (chantier claude/80, lot 2) : relevé de banque */
+.cpt .bksub{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.cpt .bksub h4{margin:6px 0 0;font-size:15px;color:var(--pc-texte-doux)}
+.cpt .bk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--pc-trait)}
+.cpt .bk .g{display:flex;flex-direction:column;min-width:0}
+.cpt .bk .g b{overflow-wrap:anywhere}
+.cpt .bk .g small,.cpt .bk .bkg{font-size:13px;color:var(--pc-texte-doux)}
+.cpt .bk .bkf,.cpt .bk .bka,.cpt .bk .bkg{grid-column:1 / -1}
+.cpt .bk .bkf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:14px;color:var(--pc-oui-texte)}
+.cpt .bk .bka{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cpt .bk .bka select{flex:1 1 220px;min-height:44px;border-radius:14px;border:2px solid var(--pc-trait);padding:0 12px;font:inherit;background:var(--pc-papier);color:var(--pc-texte-ecran);max-width:100%}
+.cpt .bk .bka .btn{flex:none}
+.cpt .bkprev td,.cpt .bkprev th{font-size:13px;white-space:nowrap}
+.cpt .bkprev tr.hd td{font-weight:700;background:var(--pc-bleu-pale)}
+.cpt .ptable td .klink{font-size:13px;margin-left:6px}
