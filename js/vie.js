@@ -8,7 +8,7 @@ import {
 } from './core.js';
 import { backAfterDelete } from './core.js';
 import { icon, crest, delBtn, field, header, dayBadge, casqIcon, clubSeason } from './ui.js';
-import { upcoming, teamTabs } from './agenda.js';
+import { upcoming, teamTabs, needsAnswer } from './agenda.js';
 import { pendRows, licencesBlock, namesToCheck, feesBlock, teamsBlock, brandBlock, contactsBlock, trashBlock, membersBlock, effectifsBlock } from './club.js';
 import { ensureExos, plansForEvent, planForEvent, fmtMin } from './coach.js';
 import { searchBlock } from './auth.js';
@@ -299,11 +299,16 @@ function missionsHomeAdults() {
 // ---------- annonces ----------
 const KIND = { relance: ['Rappel', 'wait'], missions: ['Bénévoles', 'wait'], cotisation: ['Cotisation', 'ko'], annonce: ['Annonce', 'blue'] };
 const kindOf = (a) => KIND[a.kind] || KIND.annonce;
-const unread = (a) => !S.annRead.has(a.id) && a.created_by !== S.me.id;
+// bêta 2.2.0 · n° 344 : un rappel dont le rendez-vous est annulé, passé, supprimé ou déjà répondu (soi et ses enfants) ne demande plus rien :
+// il quitte l'Accueil et ne compte plus parmi les non lues ; dans la liste des annonces, il reste lisible avec son état
+const evOf = (a) => (a.event_id ? S.events.find((e) => e.id === a.event_id) : null);
+export const staleRelance = (a) => { if (a.kind !== 'relance' || !a.event_id) return false; const e = evOf(a); return !e || !needsAnswer(e); };
+const relanceState = (a) => { const e = evOf(a); return !e ? 'Rendez-vous supprimé' : e.cancelled ? 'Rendez-vous annulé' : new Date(e.starts_at) < Date.now() ? 'Rendez-vous passé' : 'Réponse donnée'; };
+const unread = (a) => !S.annRead.has(a.id) && a.created_by !== S.me.id && !staleRelance(a);
 export const canAnnounce = () => hasArea('communication') || isBoard() || coachTeams().length > 0;
 export function annList(list, withAll) {
   if (!list.length) return '<p class="empty">Aucune annonce pour l’instant.</p>';
-  return `<div class="card"><div class="list">${list.map((a) => `<button class="ann" data-act="annopen" data-id="${a.id}"><span class="dot ${unread(a) ? '' : 'read'}" aria-hidden="true"></span><span style="display:flex;flex-direction:column;flex:1;min-width:0"><b style="${unread(a) ? '' : 'font-weight:500'}">${esc(a.title)}</b><span class="det">${esc(nick(a.created_by))} · ${esc(fmtShort(a.created_at))}</span></span><span class="pill ${kindOf(a)[1]}">${kindOf(a)[0]}</span></button>`).join('')}</div></div>${withAll && S.annonces.length > list.length ? '<button class="btn ghost small" data-act="annlist">Toutes les annonces</button>' : ''}`;
+  return `<div class="card"><div class="list">${list.map((a) => `<button class="ann" data-act="annopen" data-id="${a.id}"><span class="dot ${unread(a) ? '' : 'read'}" aria-hidden="true"></span><span style="display:flex;flex-direction:column;flex:1;min-width:0"><b style="${unread(a) ? '' : 'font-weight:500'}">${esc(a.title)}</b><span class="det">${esc(nick(a.created_by))} · ${esc(fmtShort(a.created_at))}</span></span><span class="pill ${staleRelance(a) ? '' : kindOf(a)[1]}">${staleRelance(a) ? relanceState(a) : kindOf(a)[0]}</span></button>`).join('')}</div></div>${withAll && S.annonces.length > list.length ? '<button class="btn ghost small" data-act="annlist">Toutes les annonces</button>' : ''}`;
 }
 export function annoncesBlock() {
   const l = S.annonces.slice(0, 4), n = S.annonces.filter(unread).length;
@@ -322,7 +327,7 @@ function annonceView(id) {
   const a = S.annonces.find((x) => x.id === id);
   if (!a) return { head: header({ back: true, title: 'Annonce' }), body: '<p class="empty">Annonce introuvable (supprimée ?).</p>' };
   const mine = a.created_by === S.me.id || hasArea('communication'), dest = a.audience === 'club' ? 'Tout le club' : a.audience === 'team' ? teamsLabelSafe(a.team_ids) : a.audience === 'people' ? plural(a.people.length, 'personne') : { board: 'Bureau', board_coaches: 'Bureau et coachs', coaches: 'Tous les coachs' }[a.audience];
-  let b = `<div class="card lift"><div class="chips"><span class="pill ${kindOf(a)[1]}">${kindOf(a)[0]}</span><span class="pill">Pour : ${esc(dest)}</span></div><div style="white-space:pre-wrap;font-size:17px">${esc((a.body || '').replace(/ Réf\. [0-9a-f-]{36}$/, ''))}</div><p class="note">${esc(name(a.created_by))} · ${esc(fmtShort(a.created_at))}</p></div>`;
+  let b = `<div class="card lift"><div class="chips"><span class="pill ${kindOf(a)[1]}">${kindOf(a)[0]}</span>${staleRelance(a) ? `<span class="pill ${evOf(a)?.cancelled ? 'ko' : ''}">${relanceState(a)}</span>` : ''}<span class="pill">Pour : ${esc(dest)}</span></div><div style="white-space:pre-wrap;font-size:17px">${esc((a.body || '').replace(/ Réf\. [0-9a-f-]{36}$/, ''))}</div><p class="note">${esc(name(a.created_by))} · ${esc(fmtShort(a.created_at))}</p></div>`;
   if (a.event_id) b += `<button class="btn main" data-act="event" data-id="${a.event_id}">Ouvrir le rendez-vous</button>`;
   if (mine) b += `<p class="det">${S.annReads?.[id] == null ? 'Lectures : …' : 'Lu par ' + plural(S.annReads[id], 'personne')}</p>` + delBtn('anndel', id, 'Supprimer l’annonce', 'Confirmer la suppression', isArmed('an' + id));
   return { head: header({ back: true, kicker: 'Annonce', title: esc(a.title) }), body: b };

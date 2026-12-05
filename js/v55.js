@@ -420,7 +420,7 @@ function menuBlock(b, d) {
   return `<div class="obblk" data-obmenu="1"><b>${esc(b.title)}</b><p class="note" style="margin:0">Pour aider les membres du bureau et les coachs : leurs lignes comptent dans ta progression.</p>
   <div class="obrole"><label class="sr" for="obrole">Rôle</label><select id="obrole" data-obrole="1">${b.groups.map((x) => `<option value="${x.k}" ${x.k === g.k ? 'selected' : ''}>${esc(x.l)} · ${x.ids.filter((id) => isDone(id, d)).length} sur ${x.ids.length}</option>`).join('')}</select>
   ${all ? '<span class="obok">✓ C’est fait</span>' : `<button class="btn small ghost" data-act="obroledone" data-v="${g.k}">C’est fait</button>`}${undo}</div>
-  <div class="list">${l.map((id) => line(id, d)).join('')}</div>${g.ids.length > 5 && !more ? `<button class="linkbtn" data-act="obmore" data-v="menu:${g.k}">${g.ids.length === 6 ? 'Voir la dernière ligne' : `Voir les ${g.ids.length - 5} autres`}</button>` : ''}</div>`;
+  <div class="list">${l.map((id) => line(id, d)).join('')}</div>${g.ids.length > 5 && !more ? `<button class="linkbtn" data-act="obmore" data-v="menu:${g.k}">${g.ids.length === 6 ? 'Voir la dernière ligne' : `Voir les ${g.ids.length - 5} autres`}</button>` : ''}${vidLink(g.k).replace('de ton rôle', 'de ce rôle')}</div>`;
 }
 // 5.15.0 · n° 240 : l'onboarding devient un panneau qui monte du bas, le site flouté derrière (remplace l'encart de l'Accueil).
 // Petit d'abord (« Bienvenue », « De nouvelles missions »), puis « C'est parti » l'agrandit : rubriques repliables,
@@ -431,12 +431,22 @@ function panelBlocks() {
   const rest = bl.filter((b) => b.key !== 'tel' && b.key !== 'moi');
   return [...(compte.length ? [{ key: 'compte', title: 'Mon compte', ids: compte }] : []), ...rest];
 }
+// bêta 2.2.0 (chantier claude/76, lot 4) : sous les lignes d'un rôle, un lien vers la vidéo de ce rôle (tuto.html, nouvel onglet).
+// Ce n'est pas une fiche : il ne compte pas dans la progression. Vice-président → vidéo du président ; communication et événements → gestionnaire.
+const VID_OF = { president: 'president', coach: 'coach', parent: 'famille', joueur: 'joueur', supporteur: 'supporteur', tres: 'tresorier', sec: 'secretariat', dt: 'dt', gest: 'gestionnaire', vp: 'president', com: 'gestionnaire', evt: 'gestionnaire', sup: 'supporteur' };
+export function videoOf(key) {
+  const [r, f = ''] = String(key || '').split(':');
+  if (r !== 'bureau') return VID_OF[r] || null;
+  return /^Trésorier/.test(f) ? 'tresorier' : /^Secrétaire/.test(f) || f === 'Correspondant licences' ? 'secretariat' : f === 'Directeur technique' ? 'dt' : f === 'Vice-président' ? 'president'
+    : ['Gestionnaire de l\'appli', 'Chargé de communication', 'Responsable événements'].includes(f) ? 'gestionnaire' : null;
+}
+const vidLink = (key) => { const v = videoOf(key); return v ? `<a class="btn small ghost obvid" href="tuto.html#${v}" target="_blank" rel="noopener" data-obvid="${v}">▶ Voir la vidéo de ton rôle</a>` : ''; };
 function rubrique(b, d, open) {
   const all = b.ids.every((id) => isDone(id, d)), n = b.ids.filter((id) => isDone(id, d)).length;
   const lead = all ? `<span class="obrk ok" aria-hidden="true">✓</span>` : `<span class="obrk" aria-hidden="true">${n}/${b.ids.length}</span>`;
   const head = `<button class="obrh" data-act="obrub" data-k="${esc(b.key)}" aria-expanded="${open}">${lead}<span class="obrt">${esc(b.title)}${b.isNew ? ' <span class="pill wait">Nouveau</span>' : ''}</span>${all ? '<span class="pill ok">Fait</span>' : ''}<span class="obchev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>`;
   if (!open) return `<div class="obrub${all ? ' done' : ''}">${head}</div>`;
-  const body = b.menu ? menuBlock(b, d) : `<div class="list">${b.ids.map((id) => line(id, d)).join('')}</div>`;
+  const body = b.menu ? menuBlock(b, d) : `<div class="list">${b.ids.map((id) => line(id, d)).join('')}</div>${vidLink(b.key)}`;
   return `<div class="obrub open">${head}<div class="obrb">${body}</div></div>`;
 }
 hooks.obHome = () => {

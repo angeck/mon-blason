@@ -1,11 +1,13 @@
 // mypocketclub · connexion, inscription, conditions, premier club (créer ou rejoindre), textes légaux.
 import { contactCardHtml } from './club.js'; // n° 122
-import { BRAND, VERSION, CGU_VERSION, TURNSTILE_SITEKEY } from '../config.js';
+import { BRAND, VERSION, CGU_VERSION, TURNSTILE_SITEKEY, IS_PROD } from '../config.js';
 import { notListedLine } from './v37.js';
 import { S, sb, esc, run, toast, render, refresh, store, remember, fl, ROLES, JOIN_ROLES, SPORTS, FONCTIONS, niceFirst, niceLast, lum, onColor, isActive, club, ACTIONS, FORMS, INPUTS, CHANGES, hooks } from './core.js';
 import { header, wordmark, crest, field, icon } from './ui.js';
 import { unlinkPush, standalone } from './notif.js';
 import { legalBody, legalTitle, legalLinks, LEGAL } from './legal.js';
+// bêta 2.2.0 · n° 343 : sur mypocketclub.fr, le pied dit « mypocketclub bêta 2.x » sans « version de test » (le site de test la garde)
+const TESTMARK = IS_PROD ? '' : ' · version de test';
 
 // ---------- Textes légaux (n° 175, alpha 4.9.0) : js/legal.js ; ici, les écrans et les accords ----------
 export const legalScreen = () => { const id = S.view?.id; return header({ back: true, kicker: id ? 'Mentions et données' : 'Informations', title: esc(legalTitle(id)), brand: true }) + `<main class="bd legal">${legalBody(id)}</main>`; };
@@ -115,7 +117,7 @@ function webHome() {
   <div class="wsearch"><h2>Trouve ton club</h2>${searchBlock('form')}${searchBlock('results')}<button class="btn link" data-act="reco">Recommander ${esc(BRAND.name)} à mon club</button></div></main>
   <section class="wpitch"><div class="win"><h2>${esc(BRAND.name)}, en quatre gestes</h2><div class="wcards">${PITCH.map(([k, t, d]) => `<div class="card"><span class="wtag">${esc(k)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('')}</div>
   <div class="wband"><p><b>Président, coach, bénévole ?</b> Vois tout ce que ${esc(BRAND.name)} fait pour ton club.</p>${disc}</div></div></section>
-  <footer class="wfoot">${legalFoot()}<p class="note">${esc(BRAND.name)} ${esc(VERSION)} · version de test · Contact : <a href="mailto:${esc(BRAND.contact)}">${esc(BRAND.contact)}</a></p></footer></div>`;
+  <footer class="wfoot">${legalFoot()}<p class="note">${esc(BRAND.name)} ${esc(VERSION)}${TESTMARK} · Contact : <a href="mailto:${esc(BRAND.contact)}">${esc(BRAND.contact)}</a></p></footer></div>`;
 }
 export function publicHome() {
   if (!standalone()) return webHome();
@@ -125,7 +127,7 @@ export function publicHome() {
   <button class="btn link jaune" data-act="auth" data-v="signup">Je n'ai pas encore de compte</button>
   ${searchBlock('results')}
   <button class="btn link" data-act="reco" style="align-self:center">Recommander ${esc(BRAND.name)} à mon club</button>
-  ${legalFoot()}<p class="note" style="text-align:center">${esc(BRAND.name)} ${esc(VERSION)} · version de test</p><p class="note" style="text-align:center">Contact : <a href="mailto:${esc(BRAND.contact)}">${esc(BRAND.contact)}</a> · Site : <a href="${esc(BRAND.siteUrl)}" target="_blank" rel="noopener">${esc(BRAND.site)}</a></p></main></div>`;
+  ${legalFoot()}<p class="note" style="text-align:center">${esc(BRAND.name)} ${esc(VERSION)}${TESTMARK}</p><p class="note" style="text-align:center">Contact : <a href="mailto:${esc(BRAND.contact)}">${esc(BRAND.contact)}</a> · Site : <a href="${esc(BRAND.siteUrl)}" target="_blank" rel="noopener">${esc(BRAND.site)}</a></p></main></div>`;
 }
 export function publicClubScreen(id) {
   const c = (S.pclubs || {})[id];

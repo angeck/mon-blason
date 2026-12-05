@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <!-- mypocketclub · bêta 1.9.4 (Gaël, 30 novembre 2026) : page des tutos en vidéo (mypocketclub.fr/tuto.html).
      bêta 1.18.0 (chantier claude/76) : quatre vidéos ; les trois nouvelles sont fabriquées par tools/fabriquer_videos.py (chapitres : videos/chapitres.json).
-     Une vidéo = un bloc <article class="vid"> (copier le dernier bloc pour en ajouter une ; fichiers dans videos/).
+     bêta 2.2.0 (lot 4) : dix vidéos en quatre groupes ; la liste est fabriquée par tools/tuto_page.py (ajouter une vidéo : dans ce script, puis le relancer).
      Même look et même thème que accueil.html. Caché des moteurs jusqu'au vrai lancement : retirer la ligne « robots » ce jour-là. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="light dark">
 <title>Tutos en vidéo · mypocketclub</title>
-<meta name="description" content="mypocketclub en vidéo : la découverte en 1 minute, la partie famille, la partie coach et la partie président, sur téléphone.">
+<meta name="description" content="mypocketclub en vidéo : une vidéo courte par rôle, pour les familles, les joueurs, les supporteurs, les coachs, le président et chaque fonction du bureau.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="mypocketclub en vidéo">
-<meta property="og:description" content="Quatre vidéos courtes : en 1 minute, pour les familles, pour les coachs, pour le président et le bureau.">
+<meta property="og:description" content="Une vidéo courte par rôle : familles, joueurs, supporteurs, coachs, président, trésorier, secrétariat, directeur technique, gestionnaire.">
 <meta property="og:image" content="https://mypocketclub.fr/videos/tuto-decouverte.jpg">
 <meta name="theme-color" content="#11162E">
 <script>
@@ -73,6 +73,10 @@ p{margin:0}
 .chap button:hover,.chap button.on{border-color:var(--action)}
 .chap time{font-weight:700;color:var(--action);min-width:44px;font-variant-numeric:tabular-nums}
 .note{font-size:14px;color:var(--doux)}
+/* bêta 2.2.0 : groupes de vidéos */
+.ghead{margin-bottom:36px}
+.grp article+article{margin-top:48px;padding-top:48px;border-top:1px solid var(--trait)}
+.vid{scroll-margin-top:16px}
 /* demande de test */
 .test{background:#2F5BFF;color:#FFF}
 .test .in{display:flex;flex-direction:column;gap:18px;align-items:flex-start}
@@ -111,20 +115,26 @@ footer a{color:var(--doux)}
 <div class="wrap hero stack">
   <span class="pill p">Tutos en vidéo</span>
   <h1>mypocketclub en <span class="poche">vidéo</span>.</h1>
-  <p class="lead">Des vidéos courtes, sur téléphone, avec un club et des noms inventés. Chaque vidéo montre une partie de l'application, du début à la fin.</p>
-  <div class="btns"><a class="btn c s" href="#decouverte">En 1 minute</a><a class="btn c s" href="#famille">Familles</a><a class="btn c s" href="#coach">Coachs</a><a class="btn c s" href="#president">Président et bureau</a></div>
+  <p class="lead">Des vidéos courtes, sur téléphone, avec un club et des noms inventés. Une vidéo par rôle : choisis la tienne.</p>
+  <div class="btns"><a class="btn c s" href="#tous">En 1 minute</a><a class="btn c s" href="#familles">Familles, joueurs, supporteurs</a><a class="btn c s" href="#coachs">Coachs</a><a class="btn c s" href="#bureau">Président et bureau</a></div>
 </div>
 
-<!-- Pour ajouter une vidéo : copier le bloc <section> ci-dessous, changer l'id, les fichiers de videos/, le titre, la durée et les chapitres (data-t en secondes). -->
-<section id="decouverte" class="band">
-  <article class="wrap vid">
+<!-- VIDEOS -->
+<!-- Fabriqué par tools/tuto_page.py à partir de videos/chapitres.json : ne pas modifier à la main. -->
+<section id="tous" class="grp band">
+  <div class="wrap ghead stack">
+    <span class="pill p">1 / 4</span>
+    <h2>Pour tout le monde</h2>
+    <p class="lead">Une minute pour voir ce que fait mypocketclub.</p>
+  </div>
+  <article id="decouverte" class="wrap vid">
     <video controls playsinline preload="metadata" poster="videos/tuto-decouverte.jpg" width="1080" height="1920" aria-label="Vidéo : mypocketclub en 1 minute">
       <source src="videos/tuto-decouverte.mp4" type="video/mp4">
     </video>
     <div class="stack">
       <div class="meta"><span class="pill j">Pour tout le monde</span><span class="pill p">59 s</span><span class="pill p">Sans son</span></div>
       <h2>mypocketclub en 1 minute</h2>
-      <p class="lead">Les familles répondent, le coach fait l'appel, le bureau suit le club, et le club a sa vitrine avec son classement.</p>
+      <p class="lead">Les familles répondent, le coach fait l’appel, le bureau suit le club, et le club a sa vitrine avec son classement.</p>
       <ol class="chap" aria-label="Chapitres">
         <li><button type="button" data-t="0.1"><time>0:00</time><span>Les familles répondent en un geste</span></button></li>
         <li><button type="button" data-t="8.1"><time>0:08</time><span>Le coach fait l’appel en 10 secondes</span></button></li>
@@ -137,55 +147,109 @@ footer a{color:var(--doux)}
   </article>
 </section>
 
-<section id="famille">
-  <article class="wrap vid">
-    <video controls playsinline preload="metadata" poster="videos/tuto-famille.jpg" width="1080" height="1920" aria-label="Vidéo : la partie famille de mypocketclub">
+<section id="familles" class="grp">
+  <div class="wrap ghead stack">
+    <span class="pill p">2 / 4</span>
+    <h2>Familles, joueurs et supporteurs</h2>
+    <p class="lead">Répondre, remplir sa fiche, suivre son équipe et le club.</p>
+    <div class="btns"><a class="btn c s" href="#famille">Famille</a><a class="btn c s" href="#joueur">Joueur</a><a class="btn c s" href="#supporteur">Supporteur</a></div>
+  </div>
+  <article id="famille" class="wrap vid">
+    <video controls playsinline preload="metadata" poster="videos/tuto-famille.jpg" width="1080" height="1920" aria-label="Vidéo : La partie famille">
       <source src="videos/tuto-famille.mp4" type="video/mp4">
     </video>
     <div class="stack">
-      <div class="meta"><span class="pill j">Pour les familles</span><span class="pill p">1 min 15</span><span class="pill p">Sans son</span></div>
+      <div class="meta"><span class="pill j">Pour les parents</span><span class="pill p">1 min 15</span><span class="pill p">Sans son</span></div>
       <h2>La partie famille</h2>
-      <p class="lead">Dire si ton enfant vient, remplir sa fiche, suivre l'équipe et son classement, voir les résultats et les matchs de tout le club.</p>
+      <p class="lead">Dire si ton enfant vient, remplir sa fiche, suivre l’équipe et son classement, voir les résultats et les matchs de tout le club.</p>
       <ol class="chap" aria-label="Chapitres">
         <li><button type="button" data-t="0.1"><time>0:00</time><span>Dis si ton enfant vient</span></button></li>
         <li><button type="button" data-t="9.6"><time>0:09</time><span>Remplis la fiche de ton enfant</span></button></li>
-        <li><button type="button" data-t="26"><time>0:25</time><span>Suis l’équipe et son classement</span></button></li>
+        <li><button type="button" data-t="26.0"><time>0:25</time><span>Suis l’équipe et son classement</span></button></li>
         <li><button type="button" data-t="38.5"><time>0:38</time><span>Résultats et matchs du club</span></button></li>
         <li><button type="button" data-t="52.8"><time>0:52</time><span>Tout ce que fait mypocketclub</span></button></li>
       </ol>
       <p class="note">Club, enfants et chiffres inventés.</p>
     </div>
   </article>
-</section>
-
-<section id="coach" class="band">
-  <article class="wrap vid">
-    <video controls playsinline preload="metadata" poster="videos/tuto-coach.jpg" width="1080" height="1920" aria-label="Vidéo : la partie coach de mypocketclub">
-      <source src="videos/tuto-coach.mp4" type="video/mp4">
+  <article id="joueur" class="wrap vid">
+    <video controls playsinline preload="metadata" poster="videos/tuto-joueur.jpg" width="1080" height="1920" aria-label="Vidéo : La partie joueur">
+      <source src="videos/tuto-joueur.mp4" type="video/mp4">
     </video>
     <div class="stack">
-      <div class="meta"><span class="pill j">Pour les coachs</span><span class="pill p">1 min 36</span><span class="pill p">Sans son</span></div>
-      <h2>La partie coach</h2>
-      <p class="lead">Créer un entraînement, choisir les exercices de la séance, faire l'appel le jour J et montrer une tactique pendant la séance.</p>
+      <div class="meta"><span class="pill j">Pour les joueurs</span><span class="pill p">1 min 05</span><span class="pill p">Sans son</span></div>
+      <h2>La partie joueur</h2>
+      <p class="lead">Dire si tu viens, remplir ta fiche, suivre ton équipe et parler avec elle avant le match.</p>
       <ol class="chap" aria-label="Chapitres">
-        <li><button type="button" data-t="3.5"><time>0:03</time><span>Créer l'entraînement, qui revient chaque semaine</span></button></li>
-        <li><button type="button" data-t="21"><time>0:21</time><span>Choisir les exercices de la séance</span></button></li>
-        <li><button type="button" data-t="41"><time>0:41</time><span>Faire l'appel le jour J</span></button></li>
-        <li><button type="button" data-t="55.5"><time>0:55</time><span>Montrer une tactique pendant la séance</span></button></li>
-        <li><button type="button" data-t="74"><time>1:14</time><span>Tout ce que fait mypocketclub</span></button></li>
+        <li><button type="button" data-t="0.1"><time>0:00</time><span>Dis si tu viens</span></button></li>
+        <li><button type="button" data-t="7.6"><time>0:07</time><span>Ta fiche, au même endroit</span></button></li>
+        <li><button type="button" data-t="20.9"><time>0:20</time><span>Ton équipe et son classement</span></button></li>
+        <li><button type="button" data-t="31.4"><time>0:31</time><span>Parle avec l’équipe</span></button></li>
+        <li><button type="button" data-t="43.5"><time>0:43</time><span>Tout ce que fait mypocketclub</span></button></li>
+      </ol>
+      <p class="note">Club, enfants et chiffres inventés.</p>
+    </div>
+  </article>
+  <article id="supporteur" class="wrap vid">
+    <video controls playsinline preload="metadata" poster="videos/tuto-supporteur.jpg" width="1080" height="1920" aria-label="Vidéo : La partie supporteur">
+      <source src="videos/tuto-supporteur.mp4" type="video/mp4">
+    </video>
+    <div class="stack">
+      <div class="meta"><span class="pill j">Pour les supporteurs</span><span class="pill p">51 s</span><span class="pill p">Sans son</span></div>
+      <h2>La partie supporteur</h2>
+      <p class="lead">Suivre les équipes que tu aimes, voir tous les matchs du club, les résultats et les nouvelles.</p>
+      <ol class="chap" aria-label="Chapitres">
+        <li><button type="button" data-t="0.1"><time>0:00</time><span>Suis les équipes que tu aimes</span></button></li>
+        <li><button type="button" data-t="12.1"><time>0:12</time><span>Tous les matchs du club</span></button></li>
+        <li><button type="button" data-t="20.6"><time>0:20</time><span>Les résultats et les nouvelles</span></button></li>
+        <li><button type="button" data-t="29.2"><time>0:29</time><span>Tout ce que fait mypocketclub</span></button></li>
       </ol>
       <p class="note">Club, enfants et chiffres inventés.</p>
     </div>
   </article>
 </section>
 
-<section id="president">
-  <article class="wrap vid">
-    <video controls playsinline preload="metadata" poster="videos/tuto-president.jpg" width="1080" height="1920" aria-label="Vidéo : la partie président de mypocketclub">
+<section id="coachs" class="grp band">
+  <div class="wrap ghead stack">
+    <span class="pill p">3 / 4</span>
+    <h2>Coachs</h2>
+    <p class="lead">De l’entraînement au match, tout depuis le téléphone.</p>
+  </div>
+  <article id="coach" class="wrap vid">
+    <video controls playsinline preload="metadata" poster="videos/tuto-coach.jpg" width="1080" height="1920" aria-label="Vidéo : La partie coach">
+      <source src="videos/tuto-coach.mp4" type="video/mp4">
+    </video>
+    <div class="stack">
+      <div class="meta"><span class="pill j">Pour les coachs</span><span class="pill p">1 min 30</span><span class="pill p">Sans son</span></div>
+      <h2>La partie coach</h2>
+      <p class="lead">Créer l’entraînement, choisir les exercices, faire l’appel, montrer une tactique, remplir les fiches et prévenir tout le monde.</p>
+      <ol class="chap" aria-label="Chapitres">
+        <li><button type="button" data-t="0.1"><time>0:00</time><span>Crée ton entraînement</span></button></li>
+        <li><button type="button" data-t="12.8"><time>0:12</time><span>Choisis les exercices</span></button></li>
+        <li><button type="button" data-t="24.7"><time>0:24</time><span>Fais l’appel en 10 secondes</span></button></li>
+        <li><button type="button" data-t="34.7"><time>0:34</time><span>Montre une tactique</span></button></li>
+        <li><button type="button" data-t="48.2"><time>0:48</time><span>Remplis les fiches des joueurs</span></button></li>
+        <li><button type="button" data-t="57.7"><time>0:57</time><span>Préviens tout le monde</span></button></li>
+        <li><button type="button" data-t="67.8"><time>1:07</time><span>Tout ce que fait mypocketclub</span></button></li>
+      </ol>
+      <p class="note">Club, enfants et chiffres inventés.</p>
+    </div>
+  </article>
+</section>
+
+<section id="bureau" class="grp">
+  <div class="wrap ghead stack">
+    <span class="pill p">4 / 4</span>
+    <h2>Président et bureau</h2>
+    <p class="lead">Une vidéo par fonction : chacun regarde la sienne.</p>
+    <div class="btns"><a class="btn c s" href="#president">Président</a><a class="btn c s" href="#tresorier">Trésorier</a><a class="btn c s" href="#secretariat">Secrétariat</a><a class="btn c s" href="#dt">Directeur technique</a><a class="btn c s" href="#gestionnaire">Gestionnaire de l’appli</a></div>
+  </div>
+  <article id="president" class="wrap vid">
+    <video controls playsinline preload="metadata" poster="videos/tuto-president.jpg" width="1080" height="1920" aria-label="Vidéo : La partie président">
       <source src="videos/tuto-president.mp4" type="video/mp4">
     </video>
     <div class="stack">
-      <div class="meta"><span class="pill j">Pour le président et le bureau</span><span class="pill p">1 min 18</span><span class="pill p">Sans son</span></div>
+      <div class="meta"><span class="pill j">Pour le président et le vice-président</span><span class="pill p">1 min 18</span><span class="pill p">Sans son</span></div>
       <h2>La partie président</h2>
       <p class="lead">Voir tout le club sur une page, importer les équipes et les joueurs, donner les fonctions du bureau et mettre la vitrine en ligne.</p>
       <ol class="chap" aria-label="Chapitres">
@@ -198,7 +262,79 @@ footer a{color:var(--doux)}
       <p class="note">Club, enfants et chiffres inventés.</p>
     </div>
   </article>
+  <article id="tresorier" class="wrap vid">
+    <video controls playsinline preload="metadata" poster="videos/tuto-tresorier.jpg" width="1080" height="1920" aria-label="Vidéo : La partie trésorier">
+      <source src="videos/tuto-tresorier.mp4" type="video/mp4">
+    </video>
+    <div class="stack">
+      <div class="meta"><span class="pill j">Pour la trésorerie</span><span class="pill p">1 min 02</span><span class="pill p">Sans son</span></div>
+      <h2>La partie trésorier</h2>
+      <p class="lead">Fixer les tarifs, noter un versement et faire l’attestation, relancer les cotisations, valider les heures des coachs.</p>
+      <ol class="chap" aria-label="Chapitres">
+        <li><button type="button" data-t="0.1"><time>0:00</time><span>Fixe les tarifs une fois</span></button></li>
+        <li><button type="button" data-t="11.1"><time>0:11</time><span>Note un versement</span></button></li>
+        <li><button type="button" data-t="24.9"><time>0:24</time><span>Relance en une touche</span></button></li>
+        <li><button type="button" data-t="32.9"><time>0:32</time><span>Valide les heures des coachs</span></button></li>
+        <li><button type="button" data-t="40.5"><time>0:40</time><span>Tout ce que fait mypocketclub</span></button></li>
+      </ol>
+      <p class="note">Club, enfants et chiffres inventés.</p>
+    </div>
+  </article>
+  <article id="secretariat" class="wrap vid">
+    <video controls playsinline preload="metadata" poster="videos/tuto-secretariat.jpg" width="1080" height="1920" aria-label="Vidéo : La partie secrétariat">
+      <source src="videos/tuto-secretariat.mp4" type="video/mp4">
+    </video>
+    <div class="stack">
+      <div class="meta"><span class="pill j">Pour le secrétariat et les licences</span><span class="pill p">58 s</span><span class="pill p">Sans son</span></div>
+      <h2>La partie secrétariat</h2>
+      <p class="lead">Valider les nouveaux membres, importer la liste des joueurs, tenir les licences et les certificats à jour.</p>
+      <ol class="chap" aria-label="Chapitres">
+        <li><button type="button" data-t="0.1"><time>0:00</time><span>Valide les nouveaux membres</span></button></li>
+        <li><button type="button" data-t="12.7"><time>0:12</time><span>Importe la liste des joueurs</span></button></li>
+        <li><button type="button" data-t="23.2"><time>0:23</time><span>Tiens les licences à jour</span></button></li>
+        <li><button type="button" data-t="36.5"><time>0:36</time><span>Tout ce que fait mypocketclub</span></button></li>
+      </ol>
+      <p class="note">Club, enfants et chiffres inventés.</p>
+    </div>
+  </article>
+  <article id="dt" class="wrap vid">
+    <video controls playsinline preload="metadata" poster="videos/tuto-dt.jpg" width="1080" height="1920" aria-label="Vidéo : La partie directeur technique">
+      <source src="videos/tuto-dt.mp4" type="video/mp4">
+    </video>
+    <div class="stack">
+      <div class="meta"><span class="pill j">Pour le directeur technique</span><span class="pill p">56 s</span><span class="pill p">Sans son</span></div>
+      <h2>La partie directeur technique</h2>
+      <p class="lead">Voir où en sont les équipes, nommer les coachs, valider les exercices du club, gérer les ententes.</p>
+      <ol class="chap" aria-label="Chapitres">
+        <li><button type="button" data-t="0.1"><time>0:00</time><span>Vois où en sont les équipes</span></button></li>
+        <li><button type="button" data-t="7.6"><time>0:07</time><span>Nomme les coachs</span></button></li>
+        <li><button type="button" data-t="19.4"><time>0:19</time><span>Valide les exercices du club</span></button></li>
+        <li><button type="button" data-t="26.9"><time>0:26</time><span>Joue avec un autre club</span></button></li>
+        <li><button type="button" data-t="34.0"><time>0:33</time><span>Tout ce que fait mypocketclub</span></button></li>
+      </ol>
+      <p class="note">Club, enfants et chiffres inventés.</p>
+    </div>
+  </article>
+  <article id="gestionnaire" class="wrap vid">
+    <video controls playsinline preload="metadata" poster="videos/tuto-gestionnaire.jpg" width="1080" height="1920" aria-label="Vidéo : La partie gestionnaire de l’appli">
+      <source src="videos/tuto-gestionnaire.mp4" type="video/mp4">
+    </video>
+    <div class="stack">
+      <div class="meta"><span class="pill j">Pour le gestionnaire de l’appli</span><span class="pill p">1 min 05</span><span class="pill p">Sans son</span></div>
+      <h2>La partie gestionnaire de l’appli</h2>
+      <p class="lead">Créer les événements du club, publier une annonce, faire vivre la vitrine, retrouver les membres. Aussi pour la communication et les événements.</p>
+      <ol class="chap" aria-label="Chapitres">
+        <li><button type="button" data-t="0.1"><time>0:00</time><span>Crée les événements du club</span></button></li>
+        <li><button type="button" data-t="13.1"><time>0:13</time><span>Publie une annonce</span></button></li>
+        <li><button type="button" data-t="23.1"><time>0:23</time><span>Fais vivre la vitrine</span></button></li>
+        <li><button type="button" data-t="36.6"><time>0:36</time><span>Qui est qui dans le club</span></button></li>
+        <li><button type="button" data-t="43.2"><time>0:43</time><span>Tout ce que fait mypocketclub</span></button></li>
+      </ol>
+      <p class="note">Club, enfants et chiffres inventés.</p>
+    </div>
+  </article>
 </section>
+<!-- /VIDEOS -->
 
 <section class="test">
   <div class="wrap in">

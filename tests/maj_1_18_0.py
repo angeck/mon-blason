@@ -94,7 +94,7 @@ with sync_playwright() as p:
     for i in ('GE1', 'K14', 'K15', 'K16', 'R6', 'P5', 'PR7', 'PR8', 'VI1', 'VI2', 'C4', 'C5', 'S1'):
         check(f'captures · {i}', i in shots)
     ver = pg.evaluate("(async()=>{const m=await import('/config.js'); return m.VERSION;})()")
-    vn = ver.replace('bêta ', ''); check('version : la même dans config, sw.js et version.json', ver.startswith('bêta 1.18') and vn in open(os.path.join(ROOT, 'sw.js')).read() and vn in open(os.path.join(ROOT, 'version.json')).read())
+    vn = ver.replace('bêta ', ''); check('version : la même dans config, sw.js et version.json', ver.startswith('bêta ') and vn in open(os.path.join(ROOT, 'sw.js')).read() and vn in open(os.path.join(ROOT, 'version.json')).read())
     b.close()
 srv.shutdown()
 

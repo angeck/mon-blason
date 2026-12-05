@@ -29,7 +29,9 @@ function md(src) {
   close();
   return cards.map((c) => `<div class="card">${c.join('')}</div>`).join('');
 }
-const stamp = (t) => `<p class="note legal-v">${esc(t)} · version ${LEGAL.version} du ${LEGAL.date} · version de test, non relue par un juriste.</p>`;
+// bêta 2.2.0 · n° 343 : sur mypocketclub.fr, ni « version de test » ni « non relue par un juriste » au bas des textes (les textes eux-mêmes ne changent pas)
+const TESTNOTE = IS_PROD ? '' : ' · version de test, non relue par un juriste';
+const stamp = (t) => `<p class="note legal-v">${esc(t)} · version ${LEGAL.version} du ${LEGAL.date}${TESTNOTE}.</p>`;
 
 // ---------- 1. Mentions légales ----------
 const MENTIONS = `
@@ -345,6 +347,6 @@ export const legalLinks = (cls = 'btn ghost') => `<div class="stack legal-links"
 export function legalBody(id) {
   const p = LEGAL_PAGES[id];
   if (p) return p.body();
-  return `<p class="note">Version ${LEGAL.version} du ${LEGAL.date} · version de test, non relue par un juriste.</p>${legalLinks('btn')}<p class="note">Contact : <a href="mailto:${esc(C)}">${esc(C)}</a></p>`;
+  return `<p class="note">Version ${LEGAL.version} du ${LEGAL.date}${TESTNOTE}.</p>${legalLinks('btn')}<p class="note">Contact : <a href="mailto:${esc(C)}">${esc(C)}</a></p>`;
 }
 export const legalTitle = (id) => LEGAL_PAGES[id]?.title || 'Mentions et données';

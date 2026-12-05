@@ -19,6 +19,9 @@
     }
     // ce qui change d'un coup
     while (done < ops.length && ops[done].t <= tl) { const o = ops[done]; if (o.tap) { const p = center(o.tap); if (p) { pos = p; from = { ...p }; } } if (o.then) o.then(scr); done++; }
+    // bêta 2.2.0 : texte tapé lettre par lettre ({ t, type: 'k', text, dur }) et animation libre de la scène (tick)
+    for (const o of ops) if (o.type && tl >= o.t && tl < o.t + (o.dur || 1.2) + 0.1) { const e = scr.querySelector(`[data-k="${o.type}"]`); if (e) { const n = Math.round(o.text.length * clamp((tl - o.t) / (o.dur || 1.2))); e.textContent = o.text.slice(0, n) || '\u00a0'; e.classList.remove('e'); } }
+    if (s.tick) s.tick(scr, tl);
     // entrée de la scène, titre du chapitre
     const a = ease(tl / 0.35), pgEl = scr.querySelector('.pg');
     scr.style.opacity = a; scr.style.transform = `translateX(${(1 - a) * 22}px)`;

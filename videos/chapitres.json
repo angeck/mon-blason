@@ -73,5 +73,180 @@
    }
   ],
   "duree": 77.6
+ },
+ "tuto-joueur": {
+  "chapitres": [
+   {
+    "t": 0,
+    "titre": "Dis si tu viens"
+   },
+   {
+    "t": 7.5,
+    "titre": "Ta fiche, au même endroit"
+   },
+   {
+    "t": 20.8,
+    "titre": "Ton équipe et son classement"
+   },
+   {
+    "t": 31.3,
+    "titre": "Parle avec l’équipe"
+   },
+   {
+    "t": 43.4,
+    "titre": "Tout ce que fait mypocketclub"
+   }
+  ],
+  "duree": 65.4
+ },
+ "tuto-supporteur": {
+  "chapitres": [
+   {
+    "t": 0,
+    "titre": "Suis les équipes que tu aimes"
+   },
+   {
+    "t": 12,
+    "titre": "Tous les matchs du club"
+   },
+   {
+    "t": 20.5,
+    "titre": "Les résultats et les nouvelles"
+   },
+   {
+    "t": 29.1,
+    "titre": "Tout ce que fait mypocketclub"
+   }
+  ],
+  "duree": 51.1
+ },
+ "tuto-tresorier": {
+  "chapitres": [
+   {
+    "t": 0,
+    "titre": "Fixe les tarifs une fois"
+   },
+   {
+    "t": 11,
+    "titre": "Note un versement"
+   },
+   {
+    "t": 24.8,
+    "titre": "Relance en une touche"
+   },
+   {
+    "t": 32.8,
+    "titre": "Valide les heures des coachs"
+   },
+   {
+    "t": 40.4,
+    "titre": "Tout ce que fait mypocketclub"
+   }
+  ],
+  "duree": 62.4
+ },
+ "tuto-secretariat": {
+  "chapitres": [
+   {
+    "t": 0,
+    "titre": "Valide les nouveaux membres"
+   },
+   {
+    "t": 12.6,
+    "titre": "Importe la liste des joueurs"
+   },
+   {
+    "t": 23.1,
+    "titre": "Tiens les licences à jour"
+   },
+   {
+    "t": 36.4,
+    "titre": "Tout ce que fait mypocketclub"
+   }
+  ],
+  "duree": 58.4
+ },
+ "tuto-dt": {
+  "chapitres": [
+   {
+    "t": 0,
+    "titre": "Vois où en sont les équipes"
+   },
+   {
+    "t": 7.5,
+    "titre": "Nomme les coachs"
+   },
+   {
+    "t": 19.3,
+    "titre": "Valide les exercices du club"
+   },
+   {
+    "t": 26.8,
+    "titre": "Joue avec un autre club"
+   },
+   {
+    "t": 33.9,
+    "titre": "Tout ce que fait mypocketclub"
+   }
+  ],
+  "duree": 55.9
+ },
+ "tuto-gestionnaire": {
+  "chapitres": [
+   {
+    "t": 0,
+    "titre": "Crée les événements du club"
+   },
+   {
+    "t": 13,
+    "titre": "Publie une annonce"
+   },
+   {
+    "t": 23,
+    "titre": "Fais vivre la vitrine"
+   },
+   {
+    "t": 36.5,
+    "titre": "Qui est qui dans le club"
+   },
+   {
+    "t": 43.1,
+    "titre": "Tout ce que fait mypocketclub"
+   }
+  ],
+  "duree": 65.1
+ },
+ "tuto-coach": {
+  "chapitres": [
+   {
+    "t": 0,
+    "titre": "Crée ton entraînement"
+   },
+   {
+    "t": 12.7,
+    "titre": "Choisis les exercices"
+   },
+   {
+    "t": 24.6,
+    "titre": "Fais l’appel en 10 secondes"
+   },
+   {
+    "t": 34.6,
+    "titre": "Montre une tactique"
+   },
+   {
+    "t": 48.1,
+    "titre": "Remplis les fiches des joueurs"
+   },
+   {
+    "t": 57.6,
+    "titre": "Préviens tout le monde"
+   },
+   {
+    "t": 67.7,
+    "titre": "Tout ce que fait mypocketclub"
+   }
+  ],
+  "duree": 89.7
  }
 }

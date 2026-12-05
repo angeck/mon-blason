@@ -630,6 +630,7 @@ button.pill.armed{background:var(--pc-non-texte);color:var(--pc-papier)}
 .obrt{flex:1;font-family:var(--pc-titre);font-weight:800;font-size:18px}
 .obchev{color:var(--pc-texte-doux)}
 .obrb{padding:0 12px 12px}
+.obvid{margin-top:10px;text-decoration:none;display:inline-flex;align-items:center} /* bêta 2.2.0 : lien vers la vidéo du rôle */
 .obpill{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:7;background:var(--pc-jaune);color:var(--pc-encre);border:0;border-radius:24px;min-height:48px;padding:0 18px;font-weight:700;font-size:15px;box-shadow:0 8px 22px rgba(17,22,46,.2)}
 html:has(.obov) body{overflow:hidden}
 @media (min-width:600px){
