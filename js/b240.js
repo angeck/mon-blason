@@ -1,16 +1,19 @@
 // mypocketclub · bêta 2.4.0 (Gaël, 5 décembre 2026, 13 h 39 ; chantier claude/80, lot 1 ; n° 346)
+//   2.4.1 (Gaël, 16 h 19) : « + Dépense » et « + Recette » à la place de « Ajouter une ligne » (mot de comptable), sur tous les écrans ;
+//   le téléphone ajoute, modifie et supprime une ligne et note le paiement des heures ; comptes et virements restent sur tablette et ordinateur ;
+//   catégorie « Frais bancaires ».
 //   Comptes du club « en direct » : onglet « Comptes » de l'espace Trésorier (et de la page de la fonction chez le président).
 //   Comptes (banque, caisse, livret) avec un solde de départ ; lignes de recettes et de dépenses ; virement entre deux comptes.
 //   Arrive tout seul : chaque versement de cotisation noté dans l'application est une recette (rien n'est recopié, tout est additionné
 //   à l'affichage) ; un relevé d'heures validé devient une dépense quand la trésorerie note son paiement.
-//   Tablette et ordinateur : tout ; téléphone : consultation seule (Gaël). Qui écrit est décidé par la base (accounts_can_write).
+//   Qui écrit est décidé par la base (accounts_can_write).
 //   L'argent ne passe jamais par mypocketclub : ici, on note.
 import { S, sb, esc, run, toast, render, hooks, ACTIONS, FORMS, armed, isArmed, name, num, SEASON, teamName, plural } from './core.js';
 import { icon, field } from './ui.js';
 import { todoTiles, klink } from './b110.js';
 
 const REC = ['Cotisations', 'Subventions', 'Buvette et événements', 'Sponsors et dons', 'Autres recettes'];
-const DEP = ['Licences et fédération', 'Heures des coachs', 'Arbitrage', 'Matériel', 'Déplacements', 'Salles et assurances', 'Autres dépenses'];
+const DEP = ['Licences et fédération', 'Heures des coachs', 'Arbitrage', 'Matériel', 'Déplacements', 'Salles et assurances', 'Frais bancaires', 'Autres dépenses'];
 const TRANSFER = 'Virement entre comptes';
 const KINDS = { banque: 'Banque', caisse: 'Caisse', livret: 'Livret' };
 const iso = (d) => new Date(d).toLocaleDateString('sv-SE');
@@ -75,17 +78,20 @@ export function model() {
 
 // ---------- formulaires (tablette et ordinateur) ----------
 const accOpts = (acc, sel) => acc.map((a) => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
-function lineForm(m, id) {
+function lineForm(m, id, sens) {
   const l = id ? S.cpt.lines.find((x) => x.id === id) : null, cat = l?.category || '';
-  const opts = (list) => list.filter((c) => c !== 'Cotisations' || cat === c).map((c) => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('');
-  return `<form id="cptline" class="card" ${l ? `data-id="${l.id}"` : ''}><div class="kick">${l ? 'Modifier la ligne' : 'Ajouter une ligne'}</div><div class="fgrid">
+  const dep = l ? +l.amount < 0 : sens !== 'rec', list = dep ? DEP : REC.filter((c) => c !== 'Cotisations' || cat === c);
+  const opts = list.map((c) => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  const t = l ? (dep ? 'Modifier la dépense' : 'Modifier la recette') : dep ? 'Nouvelle dépense' : 'Nouvelle recette';
+  const del = l ? `<button class="btn small danger ${isArmed('cptdel' + l.id) ? 'armed' : ''}" type="button" data-act="cptdel" data-id="${l.id}">${isArmed('cptdel' + l.id) ? 'Confirmer la suppression' : 'Supprimer'}</button>` : '';
+  return `<form id="cptline" class="card" data-sens="${dep ? 'dep' : 'rec'}" ${l ? `data-id="${l.id}"` : ''}><div class="kick">${t}</div><div class="fgrid">
+    ${field('cl3', dep ? 'Montant payé (€)' : 'Montant reçu (€)', `<input id="cl3" name="amount" type="text" inputmode="decimal" autocomplete="off" required placeholder="0,00" value="${l ? String(Math.abs(+l.amount)).replace('.', ',') : ''}">`)}
+    ${field('cl2', 'Catégorie', `<select id="cl2" name="category" required><option value="">Choisir…</option>${opts}</select>`)}
+    ${field('cl4', 'Libellé', `<input id="cl4" name="label" type="text" maxlength="80" autocomplete="off" required placeholder="${dep ? 'ex. 12 ballons taille 5' : 'ex. Subvention de la mairie'}" value="${esc(l?.label || '')}">`)}
     ${field('cl1', 'Date', `<input id="cl1" name="day" type="date" required value="${l?.day || today()}">`)}
-    ${field('cl2', 'Catégorie', `<select id="cl2" name="category" required><option value="">Choisir…</option><optgroup label="Recettes">${opts(REC)}</optgroup><optgroup label="Dépenses">${opts(DEP)}</optgroup></select>`)}
-    ${field('cl3', 'Montant (€)', `<input id="cl3" name="amount" type="text" inputmode="decimal" autocomplete="off" required placeholder="0,00" value="${l ? String(Math.abs(+l.amount)).replace('.', ',') : ''}">`)}
-    ${field('cl4', 'Libellé', `<input id="cl4" name="label" type="text" maxlength="80" autocomplete="off" required placeholder="ex. 12 ballons taille 5" value="${esc(l?.label || '')}">`)}
-    ${field('cl5', 'Compte', `<select id="cl5" name="account">${accOpts(m.acc, l?.account_id || m.def?.id)}</select>`)}
-  </div><p class="note">Le sens vient de la catégorie : une recette s’ajoute, une dépense se retire. Les cotisations se notent dans l’onglet Cotisations : elles arrivent ici toutes seules.</p>
-  <div class="btns"><button class="btn main small" type="submit">${l ? 'Enregistrer' : 'Ajouter la ligne'}</button><button class="btn ghost small" type="button" data-act="cptform" data-v="">Annuler</button></div></form>`;
+    ${m.acc.length > 1 ? field('cl5', 'Compte', `<select id="cl5" name="account">${accOpts(m.acc, l?.account_id || m.def?.id)}</select>`) : `<input type="hidden" name="account" value="${m.def?.id || ''}">`}
+  </div>${dep ? '' : '<p class="note">Les cotisations se notent dans l’onglet Cotisations : elles arrivent ici toutes seules.</p>'}
+  <div class="btns"><button class="btn main small" type="submit">${l ? 'Enregistrer' : dep ? 'Ajouter la dépense' : 'Ajouter la recette'}</button><button class="btn ghost small" type="button" data-act="cptform" data-v="">Annuler</button>${del}</div></form>`;
 }
 function transferForm(m) {
   const other = m.acc.find((a) => a.id !== m.def?.id);
@@ -121,7 +127,7 @@ function payBlock(m, w) {
   if (!m.toPay.length && !m.noRate.length) return '';
   const mois = (s) => new Date(s.month + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'long' });
   const hh = (s) => (Math.round((+s.total_minutes || 0) / 6) / 10).toLocaleString('fr-FR') + ' h';
-  const rows = m.toPay.map((x) => `<div class="arow"><span><b>${esc(name(x.s.user_id))}</b> · ${esc(mois(x.s))}<br><span class="det">relevé validé · ${hh(x.s)} · ${fmt(x.amount)}</span></span>${w ? `<span class="cpt-pc"><button class="btn small ${isArmed('cptpay' + x.s.id) ? 'main' : 'ghost'}" data-act="cptpay" data-id="${x.s.id}">${isArmed('cptpay' + x.s.id) ? 'Confirmer : payé' : 'Noter le paiement'}</button></span>` : `<b class="amt">${fmt(x.amount)}</b>`}</div>`).join('');
+  const rows = m.toPay.map((x) => `<div class="arow"><span><b>${esc(name(x.s.user_id))}</b> · ${esc(mois(x.s))}<br><span class="det">relevé validé · ${hh(x.s)} · ${fmt(x.amount)}</span></span>${w ? `<button class="btn small ${isArmed('cptpay' + x.s.id) ? 'main' : 'ghost'}" data-act="cptpay" data-id="${x.s.id}">${isArmed('cptpay' + x.s.id) ? 'Confirmer : payé' : 'Noter le paiement'}</button>` : `<b class="amt">${fmt(x.amount)}</b>`}</div>`).join('');
   const nr = m.noRate.map((x) => `<div class="arow"><span><b>${esc(name(x.s.user_id))}</b> · ${esc(mois(x.s))}<br><span class="det">relevé validé · ${hh(x.s)} · pas de taux horaire</span></span><span class="pill wait">Taux manquant</span></div>`).join('');
   return `<section class="card" id="cptpayblk"><div class="kh"><h3>Heures des coachs à payer</h3><span class="pill blue">Auto</span></div>${rows}${nr}<p class="note">Un relevé validé est une dépense prévue. Elle entre dans les comptes quand tu notes son paiement${m.def ? ` (compte « ${esc(m.def.name)} », à la date du jour)` : ''}.${m.noRate.length ? ' Sans taux horaire, pas de montant : règle-le dans l’onglet Heures des coachs.' : ''}</p></section>`;
 }
@@ -132,9 +138,10 @@ function linesBlock(m, w) {
   const acts = (x) => (!w || x.auto === 'cotis' ? '' : `<span class="btns">${x.auto || x.pair ? '' : `<button class="btn ghost small" data-act="cptedit" data-id="${x.id}">Modifier</button>`}<button class="btn small danger ${isArmed('cptdel' + x.id) ? 'armed' : ''}" data-act="cptdel" data-id="${x.id}">${isArmed('cptdel' + x.id) ? 'Confirmer' : 'Supprimer'}</button></span>`);
   const amt = (x) => `<span class="amt ${x.amount > 0 ? 'pos' : ''}">${signed(x.amount)}</span>`;
   const tb = `<div class="cpt-pc" style="overflow-x:auto"><table class="ptable"><thead><tr><th scope="col">Date</th><th scope="col">Ligne</th><th scope="col" class="cwide">Catégorie</th><th scope="col" class="cwide">Compte</th><th scope="col" class="r">Montant</th>${w ? '<th scope="col"><span class="sr">Actions</span></th>' : ''}</tr></thead><tbody>${l.map((x) => `<tr><td>${dshort(x.day)}</td><td><b>${esc(x.label)}</b>${autoPill(x)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}<small class="cnarrow">${esc(x.category)} · ${esc(accName(x.account_id))}</small></td><td class="cwide">${esc(x.category)}</td><td class="cwide">${esc(accName(x.account_id))}</td><td class="r">${amt(x)}</td>${w ? `<td class="r">${acts(x)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
-  const li = `<div class="list cpt-tel">${l.map((x) => `<div class="row static"><span class="g"><span>${esc(x.label)}${autoPill(x)}</span><small>${dshort(x.day)} · ${esc(x.category)} · ${esc(accName(x.account_id))}</small></span>${amt(x)}</div>`).join('')}</div>`;
+  const inner = (x) => `<span class="g"><span>${esc(x.label)}${autoPill(x)}</span><small>${dshort(x.day)} · ${esc(x.category)} · ${esc(accName(x.account_id))}</small></span>${amt(x)}`;
+  const li = `<div class="list cpt-tel">${l.map((x) => (w && !x.auto && !x.pair ? `<button type="button" class="row" data-act="cptedit" data-id="${x.id}" aria-label="Modifier : ${esc(x.label)}">${inner(x)}</button>` : `<div class="row static">${inner(x)}</div>`)).join('')}</div>`;
   const more = m.all.length > u.more ? `<button class="btn ghost small" data-act="cptmore">Voir plus (${m.all.length - u.more})</button>` : '';
-  return `<section class="card"><div class="kh"><h3>Dernières lignes</h3><span class="kcap">${plural(m.all.length, 'ligne', 'lignes')}</span></div>${tb}${li}${more}<p class="note">« Auto » : la ligne vient d’ailleurs dans l’application (un versement de cotisation, un relevé d’heures payé). Un versement se corrige dans l’onglet Cotisations.</p></section>`;
+  return `<section class="card"><div class="kh"><h3>Dernières lignes</h3><span class="kcap">${plural(m.all.length, 'ligne', 'lignes')}</span></div>${tb}${li}${more}<p class="note">« Auto » : la ligne vient d’ailleurs dans l’application (un versement de cotisation, un relevé d’heures payé). Un versement se corrige dans l’onglet Cotisations.${w ? '<span class="cpt-tel"> Touche une ligne pour la modifier.</span>' : ''}</p></section>`;
 }
 
 // ---------- la page ----------
@@ -143,13 +150,13 @@ function body(key, mine) {
   const d = S.cpt, u = ui(), w = d.write, go = (id) => `data-k="${esc(key || '')}" data-v="${id}"`;
   if (d.err) return `<div class="card"><p class="note">Les comptes n’ont pas pu être lus. Vérifie ta connexion.</p><button class="btn ghost small" data-act="cptreload">Réessayer</button></div>`;
   const ro = w ? '' : `<p class="note">${icon('lock', 16)} Lecture seule : les comptes sont tenus par le trésorier.</p>`;
-  const tel = w ? '<p class="note cpt-tel">Sur téléphone, tu consultes. Pour ajouter ou modifier une ligne, ouvre mypocketclub sur une tablette ou un ordinateur.</p>' : '';
+  const tel = w ? '<p class="note cpt-tel">Les comptes et les virements entre comptes se gèrent sur tablette ou ordinateur.</p>' : '';
   if (!d.accounts.length) {
     return `<div class="cpt" data-cpt="vide"><section class="card"><div class="kh"><h3>Les comptes du club, en direct</h3></div><p>Note ce que le club a en banque et en caisse, puis ses recettes et ses dépenses. Les cotisations et les heures des coachs arrivent toutes seules.</p><p class="note">L’argent ne passe jamais par mypocketclub : ici, on note.</p>${w ? '<p class="note cpt-tel">Pour créer le premier compte, ouvre mypocketclub sur une tablette ou un ordinateur.</p>' : '<p class="note">Aucun compte n’est encore créé. C’est le trésorier qui les crée.</p>'}</section>${w ? `<div class="cpt-pc">${accForm(null)}</div>` : ''}<span data-pro="1" hidden></span></div>`;
   }
   const m = model();
-  const bar = w ? `<div class="btns cpt-pc flex"><button class="btn main small" data-act="cptform" data-v="line">${icon('plus', 18)}Ajouter une ligne</button>${m.acc.length > 1 ? '<button class="btn ghost small" data-act="cptform" data-v="transfer">Virement entre comptes</button>' : ''}<button class="btn ghost small" data-act="cptform" data-v="accounts">Gérer les comptes</button></div>` : '';
-  const form = !w ? '' : `<div class="cpt-pc">${u.form === 'line' ? lineForm(m, u.edit) : u.form === 'transfer' ? transferForm(m) : u.form === 'accounts' ? accountsPanel(m) : ''}</div>`;
+  const bar = w ? `<div class="btns cptbar"><button class="btn main small add" data-act="cptform" data-v="dep">${icon('plus', 18)}Dépense</button><button class="btn main small add" data-act="cptform" data-v="rec">${icon('plus', 18)}Recette</button>${m.acc.length > 1 ? '<button class="btn ghost small cpt-pc" data-act="cptform" data-v="transfer">Virement entre comptes</button>' : ''}<button class="btn ghost small cpt-pc" data-act="cptform" data-v="accounts">Gérer les comptes</button></div>` : '';
+  const form = !w ? '' : u.form === 'dep' || u.form === 'rec' || u.form === 'edit' ? lineForm(m, u.form === 'edit' ? u.edit : null, u.form) : `<div class="cpt-pc">${u.form === 'transfer' ? transferForm(m) : u.form === 'accounts' ? accountsPanel(m) : ''}</div>`;
   const todo = m.toPay.length || m.noRate.length ? `<div class="dsec"><div class="kick">À traiter</div>${todoTiles([
     { n: m.toPay.length, l: 'Heures des coachs à payer', s: fmt(m.toPaySum) + ' validés', act: 'cptgo', attrs: '' },
     { n: m.noRate.length, l: 'Relevés sans taux horaire', s: 'pas de montant', act: 'ftab', attrs: go('heures') }])}</div>` : '';
@@ -162,7 +169,7 @@ function body(key, mine) {
     <div class="arow"><span><b>Cotisations</b><br><span class="det">${fmt(m.cotis)} encaissés cette saison</span></span>${klink('Cotisations', 'ftab', go('cotis'))}</div>
     <div class="arow"><span><b>Heures des coachs</b><br><span class="det">${fmt(m.hpaid)} payés${m.toPay.length ? ' · ' + fmt(m.toPaySum) + ' à payer' : ''}</span></span>${klink('Heures', 'ftab', go('heures'))}</div></section>`;
   const cat = (t, items, rec) => `<section class="card"><div class="kh"><h3>${t}</h3></div>${items.length ? `<div class="cbars">${items.map((x) => `<div class="cb"><span class="cl">${esc(x.l)}${x.l === 'Cotisations' || x.l === 'Heures des coachs' ? ' <span class="pill blue">Auto</span>' : ''}</span><span class="cbar"><span class="${rec ? 'rec' : ''}" style="width:${((100 * x.n) / Math.max(1, items[0].n)).toFixed(1)}%"></span></span><b class="amt">${fmt(x.n)}</b></div>`).join('')}</div>` : '<p class="empty">Rien pour l’instant.</p>'}</section>`;
-  return `<div class="cpt" data-cpt="ok">${ro}${tel}${bar}${form}${todo}<div class="kgrid">${caisse}${res}${autoc}</div>${payBlock(m, w)}<div class="cgrid cpt-pc grid">${cat('Recettes par catégorie', m.recBy, true)}${cat('Dépenses par catégorie', m.depBy)}</div>${linesBlock(m, w)}<p class="note">L’argent ne passe jamais par mypocketclub : ici, on note et on suit.</p><span data-pro="1" hidden></span></div>`;
+  return `<div class="cpt" data-cpt="ok">${ro}${bar}${form}${todo}<div class="kgrid">${caisse}${res}${autoc}</div>${payBlock(m, w)}<div class="cgrid cpt-pc grid">${cat('Recettes par catégorie', m.recBy, true)}${cat('Dépenses par catégorie', m.depBy)}</div>${linesBlock(m, w)}${tel}<p class="note">L’argent ne passe jamais par mypocketclub : ici, on note et on suit.</p><span data-pro="1" hidden></span></div>`;
 }
 hooks.comptesBody = body;
 
@@ -171,8 +178,8 @@ const prevFtab = ACTIONS.ftab; // ouvrir l'onglet relit les comptes (un relevé 
 ACTIONS.ftab = (el, d) => { if (d.v === 'comptes' && !pending) S.cpt = null; return prevFtab(el, d); };
 const canWrite = () => !!S.cpt?.write;
 Object.assign(ACTIONS, {
-  cptform: (el, d) => { const u = ui(); u.form = d.v || null; u.edit = null; u.acc = null; render(true); },
-  cptedit: (el, d) => { const u = ui(); u.form = 'line'; u.edit = d.id; render(true); requestAnimationFrame(() => document.getElementById('cptline')?.scrollIntoView({ block: 'center' })); },
+  cptform: (el, d) => { const u = ui(); u.form = d.v || null; u.edit = null; u.acc = null; render(true); if (d.v === 'dep' || d.v === 'rec') requestAnimationFrame(() => { const f = document.getElementById('cptline'); f?.scrollIntoView({ block: 'center' }); f?.querySelector('#cl3')?.focus({ preventScroll: true }); }); },
+  cptedit: (el, d) => { const u = ui(); u.form = 'edit'; u.edit = d.id; render(true); requestAnimationFrame(() => document.getElementById('cptline')?.scrollIntoView({ block: 'center' })); },
   cptacc: (el, d) => { const u = ui(); u.form = 'accounts'; u.acc = d.id || null; render(true); },
   cptmore: () => { ui().more += 30; render(true); },
   cptgo: () => { requestAnimationFrame(() => document.getElementById('cptpayblk')?.scrollIntoView({ block: 'start' })); },
@@ -201,15 +208,15 @@ Object.assign(ACTIONS, {
 Object.assign(FORMS, {
   cptline: async (v, f) => {
     if (!canWrite()) return;
-    const amount = num(v.amount), cat = v.category, label = (v.label || '').trim();
-    if (!REC.includes(cat) && !DEP.includes(cat)) return toast('Choisis une catégorie.');
-    if (!amount || amount <= 0) return toast('Indique un montant, sans signe.');
+    const amount = num(v.amount), cat = v.category, label = (v.label || '').trim(), dep = f.dataset.sens !== 'rec';
+    if (!(dep ? DEP : REC).includes(cat)) return toast('Choisis une catégorie.');
+    if (!amount || amount <= 0) return toast('Indique un montant.');
     if (!label) return toast('Indique un libellé.');
     const a = S.cpt.accounts.find((x) => x.id === v.account); if (!a) return toast('Choisis un compte.');
     if (!v.day || v.day < a.opening_day) return toast('Cette date est avant le solde de départ du compte (' + dlong(a.opening_day) + ').');
-    const row = { account_id: a.id, day: v.day, label: label.slice(0, 80), category: cat, amount: r2(REC.includes(cat) ? amount : -amount) };
+    const row = { account_id: a.id, day: v.day, label: label.slice(0, 80), category: cat, amount: r2(dep ? -amount : amount) };
     const id = f.dataset.id;
-    const ok = id ? await run(sb.from('club_ledger').update(row).eq('id', id), 'Ligne modifiée.') : await run(sb.from('club_ledger').insert({ club_id: S.clubId, ...row }), 'Ligne ajoutée.');
+    const ok = id ? await run(sb.from('club_ledger').update(row).eq('id', id), dep ? 'Dépense modifiée.' : 'Recette modifiée.') : await run(sb.from('club_ledger').insert({ club_id: S.clubId, ...row }), dep ? 'Dépense ajoutée.' : 'Recette ajoutée.');
     if (ok) { const u = ui(); u.form = null; u.edit = null; await reload(); }
   },
   cpttr: async (v) => {

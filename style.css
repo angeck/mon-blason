@@ -1231,7 +1231,17 @@ button:not(:disabled):active,a.btn:active,[role=button]:active{opacity:.72}
 .cpt .ptable td:first-child{white-space:nowrap}
 .cpt .btns.cpt-pc .btn{flex:none}
 .cpt .list .row.static{gap:12px}
+.cpt .list button.row{width:100%;gap:12px;text-align:left}
+/* 2.4.1 : « + Dépense » et « + Recette » sur tous les écrans ; comptes et virements sur tablette et ordinateur */
+.cpt .cptbar{display:flex;flex-wrap:wrap;gap:10px}
+.cpt .cptbar .btn{flex:none}
+.cpt .cptbar .btn.add{flex:1 1 130px}
+.cpt .btn.cpt-pc{display:none}
+.cpt #cptline .btns{flex-wrap:wrap}
+.cpt #cptline .btns .btn{flex:1 1 150px;white-space:nowrap}
 @media (min-width:600px){
+  .cpt .cptbar .btn.add{flex:none}
+  .cpt .btn.cpt-pc{display:inline-flex}
   .cpt .cpt-pc{display:block}.cpt .cpt-pc.flex{display:flex}.cpt .cpt-pc.grid{display:grid}
   .cpt .cpt-tel{display:none!important}
   .cpt .kgrid{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}

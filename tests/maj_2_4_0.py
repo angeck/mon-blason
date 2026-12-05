@@ -66,7 +66,7 @@ with sync_playwright() as p:
     pg.fill('#ca1', 'Compte courant'); pg.fill('#ca3', '5 000,50'); pg.locator('#cptacc [type=submit]').click(); pg.wait_for_timeout(600)
     acc = pg.evaluate("window.__FAKE.club_accounts")
     check('Compte · créé, par défaut, solde lu avec la virgule', len(acc) == 1 and acc[0]['is_default'] and acc[0]['opening'] == 5000.5 and acc[0]['club_id'] == 'c-1')
-    check('Page · les trois cartes et la barre de boutons', pg.locator('.cpt[data-cpt=ok] .kcard').count() == 3 and pg.locator('[data-act=cptform][data-v=line]').is_visible())
+    check('Page · les trois cartes et la barre de boutons', pg.locator('.cpt[data-cpt=ok] .kcard').count() == 3 and pg.locator('[data-act=cptform][data-v=dep]').is_visible())
     pays = pg.evaluate("(async()=>{const c=await import('/js/core.js'); const ss=(+String(c.SEASON).split('-')[0])+'-07-01'; return c.S.payments.filter(x=>c.S.players.some(p=>p.id===x.player_id&&!p.from_partner)&&new Date(x.paid_at).toLocaleDateString('sv-SE')>=ss).reduce((s,x)=>s+ +x.amount,0);})()")
     t = txt(pg)
     fr = lambda n: f"{n:,.2f}".replace(',', ' ').replace('.', ',') + ' €'
@@ -74,10 +74,12 @@ with sync_playwright() as p:
     check('Cotisations · ligne « Auto » avec le nom du joueur, sans bouton', pg.locator('.cpt .ptable tbody tr', has_text='Cotisation ·').first.locator('.pill.blue').count() == 1 and pg.locator('.cpt .ptable tbody tr', has_text='Cotisation ·').first.locator('button').count() == 0)
     check('Un seul compte · pas de bouton « Virement entre comptes »', pg.locator('[data-act=cptform][data-v=transfer]').count() == 0)
     # une dépense, une recette
-    pg.locator('[data-act=cptform][data-v=line]').click(); pg.wait_for_timeout(250)
+    pg.locator('[data-act=cptform][data-v=rec]').click(); pg.wait_for_timeout(250)
     check('Ligne · « Cotisations » n’est pas proposée à la main', 'Cotisations' not in pg.locator('#cl2').inner_text() and 'Subventions' in pg.locator('#cl2').inner_text())
+    pg.locator('#cptline [data-act=cptform]').click(); pg.wait_for_timeout(200)
+    pg.locator('[data-act=cptform][data-v=dep]').click(); pg.wait_for_timeout(250)
     pg.select_option('#cl2', 'Matériel'); pg.fill('#cl3', '214,80'); pg.fill('#cl4', '12 ballons taille 5'); pg.locator('#cptline [type=submit]').click(); pg.wait_for_timeout(600)
-    pg.locator('[data-act=cptform][data-v=line]').click(); pg.wait_for_timeout(250)
+    pg.locator('[data-act=cptform][data-v=rec]').click(); pg.wait_for_timeout(250)
     pg.select_option('#cl2', 'Subventions'); pg.fill('#cl3', '1500'); pg.fill('#cl4', 'Subvention de la mairie'); pg.locator('#cptline [type=submit]').click(); pg.wait_for_timeout(600)
     led = pg.evaluate("window.__FAKE.club_ledger")
     check('Ligne · une dépense est négative, une recette positive', sorted(x['amount'] for x in led) == [-214.8, 1500])
@@ -86,7 +88,7 @@ with sync_playwright() as p:
     check('Résultat · recettes, dépenses et écart de la saison', fr(pays + 1500) in t and fr(214.8) in t and '+ ' + fr(pays + 1500 - 214.8) in t)
     check('Catégories · Matériel et Subventions affichées', pg.locator('.cpt .cbars').count() == 2 and 'Matériel' in txt(pg, '.cpt .cgrid') and 'Subventions' in txt(pg, '.cpt .cgrid'))
     # refus : date avant le solde de départ
-    pg.locator('[data-act=cptform][data-v=line]').click(); pg.wait_for_timeout(250)
+    pg.locator('[data-act=cptform][data-v=dep]').click(); pg.wait_for_timeout(250)
     pg.select_option('#cl2', 'Arbitrage'); pg.fill('#cl3', '38'); pg.fill('#cl4', 'Arbitre'); pg.fill('#cl1', '2020-01-01'); pg.locator('#cptline [type=submit]').click(); pg.wait_for_timeout(400)
     check('Ligne · date avant le solde de départ refusée', len(pg.evaluate("window.__FAKE.club_ledger")) == 2 and 'avant le solde de départ' in pg.locator('#toast').inner_text())
     pg.locator('#cptline [data-act=cptform]').click(); pg.wait_for_timeout(200)
@@ -132,7 +134,7 @@ with sync_playwright() as p:
     # ================= tablette : comme l'ordinateur =================
     tb = newpage(b, {'width': 820, 'height': 1180})
     tb.evaluate("(d)=>{window.__FAKE.club_accounts=d.a; window.__FAKE.club_ledger=d.l;}", data); go_comptes(tb)
-    check('Tablette · mêmes boutons et même tableau que l’ordinateur', tb.locator('[data-act=cptform][data-v=line]').is_visible() and tb.locator('.cpt .ptable').is_visible() and not tb.locator('.cpt .list.cpt-tel').is_visible())
+    check('Tablette · mêmes boutons et même tableau que l’ordinateur', tb.locator('[data-act=cptform][data-v=accounts]').is_visible() and tb.locator('.cpt .ptable').is_visible() and not tb.locator('.cpt .list.cpt-tel').is_visible())
     check('Tablette · rien ne dépasse en largeur', tb.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
     shot(tb, 'tablette-comptes')
 
@@ -140,8 +142,6 @@ with sync_playwright() as p:
     ph = newpage(b, {'width': 390, 'height': 844})
     ph.evaluate("(d)=>{window.__FAKE.club_accounts=d.a; window.__FAKE.club_ledger=d.l;}", data); go_comptes(ph)
     check('Téléphone · les soldes et les lignes se lisent', ph.locator('.cpt .kcard').first.is_visible() and ph.locator('.cpt .list.cpt-tel').is_visible() and 'Compte courant' in txt(ph))
-    check('Téléphone · aucun bouton pour ajouter, modifier ou supprimer', not ph.locator('[data-act=cptform][data-v=line]').is_visible() and ph.locator('[data-act=cptdel]:visible, [data-act=cptedit]:visible, [data-act=cptpay]:visible, #cptline:visible').count() == 0)
-    check('Téléphone · un mot explique où saisir', 'tablette ou un ordinateur' in txt(ph))
     check('Téléphone · rien ne dépasse en largeur', ph.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
     shot(ph, 'telephone-comptes')
 
