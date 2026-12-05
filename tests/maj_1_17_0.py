@@ -94,7 +94,7 @@ with sync_playwright() as p:
         r = pg3.evaluate("(async(id)=>{const v=await import('/js/v55.js'); const f=v.FICHES[id]; return f.steps.join(' ');})(%s)" % json.dumps(fid))
         check(f'2.8 · fiche {fid} : plus de chemin par l’ancien onglet Équipe ou le cadre « Équipes »', 'Onglet Équipe :' not in r and 'cadre « Équipes »' not in r)
 
-    pg.goto('http://127.0.0.1:8784/version.json'); check('version.json : une version bêta (numéro non figé, audit 21c 2.11)', 'bêta 1.' in pg.inner_text('body'))
+    pg.goto('http://127.0.0.1:8784/version.json'); check('version.json : une version bêta (numéro non figé, audit 21c 2.11)', 'bêta ' in pg.inner_text('body'))
     b.close()
 
 errs = [e for e in errors if 'favicon' not in e]

@@ -1210,3 +1210,31 @@ button:not(:disabled):active,a.btn:active,[role=button]:active{opacity:.72}
 .stdet{display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:-4px 0 4px;border-radius:16px;background:var(--pc-fond);font-size:15px;line-height:1.45}
 .stdet .btn{align-self:flex-start}
 .evpubc{border:2px solid var(--pc-jaune)} /* bêta 2.3.0 · n° 345 : rendez-vous public */
+
+/* bêta 2.4.0 · n° 346 (chantier claude/80) : comptes du club. Tablette et ordinateur : tout ; téléphone : consultation seule. */
+.cpt{display:flex;flex-direction:column;gap:16px}
+.cpt .kgrid{grid-template-columns:minmax(0,1fr)}
+.cpt .cpt-pc{display:none}
+.cpt .arow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--pc-trait);font-size:15px}
+.cpt .arow.nob{border-top:0}
+.cpt .amt{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.cpt .amt.pos,.cpt .khero.pos{color:var(--pc-oui-texte)}
+.cpt .cbar{display:block;height:12px;border-radius:6px;background:var(--pc-bleu-pale);overflow:hidden}
+.cpt .cbar > span{display:block;height:100%;border-radius:6px;background:var(--pc-texte-ecran)}
+.cpt .cbar > span.rec{background:var(--pc-oui-texte)}
+.cpt .cgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.cpt .cbars{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.cpt .cb{display:grid;grid-template-columns:minmax(120px,40%) minmax(40px,1fr) auto;align-items:center;gap:12px;font-size:15px}
+.cpt .ptable td small{display:block;font-size:13px;color:var(--pc-texte-doux)}
+.cpt .ptable td .btns{justify-content:flex-end;flex-wrap:nowrap}
+.cpt .ptable td .btns .btn{flex:none}
+.cpt .ptable td:first-child{white-space:nowrap}
+.cpt .btns.cpt-pc .btn{flex:none}
+.cpt .list .row.static{gap:12px}
+@media (min-width:600px){
+  .cpt .cpt-pc{display:block}.cpt .cpt-pc.flex{display:flex}.cpt .cpt-pc.grid{display:grid}
+  .cpt .cpt-tel{display:none!important}
+  .cpt .kgrid{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+}
+.cpt .ptable .cwide{display:none}
+@media (min-width:960px){.cpt .cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.cpt .ptable .cwide{display:table-cell}.cpt .ptable td small.cnarrow{display:none}}

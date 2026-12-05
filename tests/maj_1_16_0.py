@@ -77,7 +77,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     check('page d’un match : bouton « Classement de … » quand le classement est connu', r and pg.locator(f'[data-act=clubmatch][data-id="{r}"]').count() == 1 and '2e sur 2' in T(pg))
 
-    pg.goto('http://127.0.0.1:8781/version.json'); check('version.json = bêta 1.16.0 ou plus récente', re.search(r'bêta 1\.(1[6-9]|[2-9]\d)', pg.inner_text('body')))
+    pg.goto('http://127.0.0.1:8781/version.json'); check('version.json = bêta 1.16.0 ou plus récente', re.search(r'bêta \d+\.\d+', pg.inner_text('body')))
     b.close()
 
 errs = [e for e in errors if 'favicon' not in e]

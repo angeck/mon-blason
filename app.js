@@ -43,6 +43,7 @@ import './js/b1110.js'; import './js/b1120.js'; import './js/b1130.js'; import '
 import './js/b193.js'; // bêta 1.9.3 : quotas (n° 308) et audience (n° 309) dans l'espace admin
 import { captureJoin } from './js/b192.js'; // bêta 1.9.2 : demandes de test dans l'espace admin, « S'inscrire » depuis la vitrine
 import { loadB210 } from './js/b210.js'; // bêta 2.1.0 : image, discussion, infos et stats par équipe d'un rendez-vous (chantier claude/78, n° 339 à 341)
+import './js/b240.js'; // bêta 2.4.0 : comptes du club en direct, onglet « Comptes » du Trésorier (chantier claude/80, lot 1, n° 346)
 import './js/b230.js'; // bêta 2.3.0 : rendre public un rendez-vous et le partager (chantier claude/79, n° 345)
 import { loadB180 } from './js/b180.js'; // bêta 1.8.0 : n° 298 (e-mail de prêt), 300 (contact du coach), 296 (thèmes de fêtes) // bêta 1.7.0 : n° 292 (signaler un problème), 295 (contact du coach), 293 (prêt), 78 suites // bêta 1.1.0 : n° 244 (espace Président « pro », aperçu de chaque fonction au même modèle)
 import './js/v55.js'; // 5.5.0 : onboarding « Pour bien démarrer », FAQ (Aide), n° 164 justificatif d'adhésion

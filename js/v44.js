@@ -36,7 +36,7 @@ const COVERS = { secretariat: ['licences'], rencontres: ['evenements'] };
 // n° 152 et 153 (9 novembre 2026) : le premier onglet de chaque fonction est un « Aperçu » (bandeau, à faire, droits) ;
 // Directeur technique : Aperçu · Équipes (avec les coachs) · Exercices · Ententes (l'onglet Coachs faisait doublon)
 const SETS = {
-  tresorerie: [['ap_tresorerie', 'Aperçu'], ['cotis', 'Cotisations'], ['tarifs', 'Tarifs'], ['heures', 'Heures des coachs']],
+  tresorerie: [['ap_tresorerie', 'Aperçu'], ['comptes', 'Comptes'], ['cotis', 'Cotisations'], ['tarifs', 'Tarifs'], ['heures', 'Heures des coachs']],
   secretariat: [['ap_secretariat', 'Aperçu'], ['licences', 'Licences'], ['fiches', 'Fiches'], ['impexp', 'Import / export']],
   licences: [['ap_licences', 'Aperçu'], ['lic', 'Licences'], ['liccontact', 'Contact']],
   rencontres: [['ap_rencontres', 'Aperçu'], ['renc', 'Rencontres'], ['convoc', 'Convocations'], ['benev', 'Bénévoles'], ['rcontact', 'Contact']],
@@ -82,7 +82,7 @@ function fnSpace(f, mine) {
   const first = cur.set && cur.id === 'ap_' + cur.set; // le bandeau est dans l'Aperçu seulement
   // bêta 1.1.0 · n° 244 : l'Aperçu suit le modèle de la Vue d'ensemble du président (la même page chez le président et chez la personne)
   if (first && APERCU[cur.set]) return { tabs: nav, body: apercu(cur.set, key, f, mine) };
-  const band = first && BANDS[cur.set] ? BANDS[cur.set](key) : '', b = BODY[cur.id] ? BODY[cur.id]() : '';
+  const band = first && BANDS[cur.set] ? BANDS[cur.set](key) : '', b = BODY[cur.id] ? BODY[cur.id](key, mine) : '';
   // n° 131 : « Réorganiser » dans chaque onglet qui a plusieurs blocs (ordre propre à la personne, à la fonction et à l'onglet) ;
   // le bandeau reste en tête. 5.1.0 (n° 191) : plus de bouton « Gestion du club » en bas de chaque onglet (la page n'existe plus)
   const body = Array.isArray(b) ? arrange(key + ':' + cur.id, [{ id: 'bandeau', pin: true, html: band }, ...b]) : band + b;
@@ -205,6 +205,7 @@ const canExportMembers = () => isPresident() || myFonctions().some((f) => ['Secr
 const BODY = {
   vitrinep: () => (hooks.vitrineSpace ? hooks.vitrineSpace('fonction') : ''), // bêta 1.9.0 · n° 311
   // Trésorier
+  comptes: (key, mine) => (hooks.comptesBody ? hooks.comptesBody(key, mine) : ''), // bêta 2.4.0 · n° 346 (chantier claude/80) : comptes du club en direct
   cotis: () => {
     const late = lateFees();
     return [
@@ -295,7 +296,7 @@ const slotsOf = (e) => (S.missions || []).filter((m) => m.event_id === e.id).red
 const benevTag = (e) => { const t = slotsOf(e); if (!t) return '—'; const m = missing(e.id); return tag(`${t - m} / ${t}`, m ? 'wait' : 'ok'); };
 const RIGHT_ROW = (k) => { const c = club() || {}; return { k, l: RIGHTS[k][0], d: RIGHTS[k][1], on: RIGHTS[k][2] ? c[k] !== false : c[k] === true }; };
 const VOIT = {
-  tresorerie: ['Cotisations, versements et relances', 'Tarifs et réductions (motifs compris)', 'Heures des coachs et relevés', 'État des licences (modifiable)', 'Attestations de paiement', 'Coordonnées des familles'],
+  tresorerie: ['Comptes du club : soldes, recettes et dépenses', 'Cotisations, versements et relances', 'Tarifs et réductions (motifs compris)', 'Heures des coachs et relevés', 'État des licences (modifiable)', 'Attestations de paiement', 'Coordonnées des familles'],
   secretariat: ['Demandes à valider (joueurs, parents, supporteurs, coachs)', 'Licences et certificats (fourni ou non)', 'Fiches des joueurs et autorisations', 'Import et export (inscrits au journal)', 'Coordonnées des familles'],
   licences: ['Licences : état, numéro, certificat fourni', 'Contact licences du club', 'Coordonnées des familles'],
   rencontres: ['Rencontres, gymnases et convocations', 'Bénévoles et missions', 'Contact rencontres du club', 'Coordonnées des familles'],
