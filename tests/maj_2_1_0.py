@@ -133,7 +133,7 @@ with sync_playwright() as p:
 
     # --- textes légaux ---
     lv = pg.evaluate("(async()=>{const l=await import('/js/legal.js'); const c=await import('/config.js'); return [l.LEGAL.version, c.CGU_VERSION];})()")
-    check('légal · « Vos données » 1.27, conditions 1.8', lv == ['1.27', '1.8-2026-12-04'])
+    check('légal · « Vos données » 1.27 ou plus récente, conditions 1.8', float(lv[0]) >= 1.27 and lv[1] == '1.8-2026-12-04')
     pg.evaluate("(async()=>{const c=await import('/js/core.js'); c.S.view={type:'legal',id:'cgu'}; c.render();})()"); pg.wait_for_timeout(300)
     check('légal · conditions : la discussion d’un rendez-vous réunit tout un groupe', 'discussions de rendez-vous' in txt() or 'discussion d’un rendez-vous' in txt() or "discussion d'un rendez-vous" in txt())
 

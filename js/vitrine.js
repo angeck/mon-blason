@@ -60,7 +60,16 @@ function inkOn(hex) {
 // ---------- bêta 1.11.0 (Gaël, 1er décembre, claude/75 partie E) : page d'une équipe = la vitrine filtrée sur cette équipe ----------
 // la page a une balise <base> : un lien « #… » seul partirait vers l'accueil ; on garde l'adresse de la vitrine
 const here = (h) => location.pathname + location.search + h;
-const { eur, feeRows, ic, planning, teamsBlock, when, body, blocks, teamMatches, teamBlocks } = makeRender(V, { here, app: APP }); // bêta 1.11.0 : blocs partagés (js/vitrine_render.js)
+const { eur, feeRows, ic, planning, teamsBlock, when, body, blocks, teamMatches, teamBlocks, evOf, eventBlocks, evWhen } = makeRender(V, { here, app: APP }); // bêta 1.11.0 : blocs partagés (js/vitrine_render.js) ; 2.3.0 : rendez-vous publics
+// bêta 2.3.0 · n° 345 : fiche d'un rendez-vous rendu public (#ev=…), l'adresse partagée sur les réseaux
+const curEvent = () => { const m = /^#ev=([0-9a-f-]{36})$/i.exec(location.hash || ''); return m && V.d ? evOf(V.d, m[1]) : null; };
+// les affiches : liens signés lus sans compte (la base ne les ouvre que pour un rendez-vous public à venir)
+async function loadEvImages() {
+  const paths = arr(V.d?.events).map((e) => e.image).filter(Boolean); if (!paths.length) return;
+  try { const r = await sb.storage.from('event-images').createSignedUrls(paths, 3600); V.d.evimg = Object.fromEntries(arr(r.data).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl])); } catch (e) { return; }
+  if (!V.ed && !V.form) { const y = scrollY; page(); scrollTo(0, y); }
+}
+const evShareText = (e) => [e.title, evWhen(e), String(e.place || '').split(',')[0].trim()].filter(Boolean).join(' · ');
 const curTeam = () => { const m = /^#e=([0-9a-f-]{36})$/i.exec(location.hash || ''); return m && V.d ? arr(V.d.teams).find((t) => t.id === m[1]) || null : null; };
 addEventListener('hashchange', () => { if (V.d) { V.form = null; page(); scrollTo(0, 0); } });
 
@@ -79,17 +88,21 @@ function page() {
   const sub = [c.sport === 'Volley-ball' ? 'Volley' : 'Basket', c.city ? `${c.city}${c.postal_code ? ' (' + String(c.postal_code).slice(0, 2) + ')' : ''}` : ''].filter(Boolean).join(' · ');
   const edbar = V.ed ? `<div class="vedbar"><div class="wrap"><div class="t"><strong style="font-family:var(--titre)">Mode édition</strong><span> · ↑ ↓ pour l’ordre, l’œil pour cacher. L’en-tête et le bas de page restent fixes.</span></div><button class="btn contour petit" data-a="cancel">Annuler</button><button class="btn jaune petit" data-a="save" ${V.busy ? 'disabled' : ''}>Enregistrer</button></div></div>` : '';
   const tm = V.ed ? null : curTeam(); // bêta 1.11.0 : page d'une équipe
+  const ev = V.ed || tm ? null : curEvent(); // bêta 2.3.0 : page d'un rendez-vous public
+  if (ev) document.title = ev.title + ' · ' + c.name + ' · mypocketclub';
   if (tm) document.title = tm.name + ' · ' + c.name + ' · mypocketclub';
   const tnum = tm ? { pl: +tm.players || 0, sl: arr(d.slots).filter((x) => x.team === tm.id).length, ma: teamMatches(d, tm).filter((m) => new Date(m.at) >= Date.now()).length } : null;
+  const evHero = ev ? `<div class="vhero"><div class="txt"><div class="vid">${crest}<div style="font-size:15px;opacity:.9"><a href="${esc(here('#'))}" style="color:inherit">${esc(c.name)}</a><br>${esc(ev.type)} · ouvert à tous</div></div>
+    <h1 class="vh1">${esc(ev.title)}</h1><p class="vlead">${esc([evWhen(ev), String(ev.place || '').split(',')[0].trim()].filter(Boolean).join(' · '))}</p><div class="vbtns">${ev.place ? `<a class="btn jaune" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ev.place)}" target="_blank" rel="noopener">Itinéraire</a>` : ''}<a class="btn contour" href="${esc(here('#'))}">${ic('left', 18)}Tout le club</a></div></div></div>` : null;
   const hero = tm ? `<div class="vhero"><div class="txt"><div class="vid">${crest}<div style="font-size:15px;opacity:.9"><a href="${esc(here('#'))}" style="color:inherit">${esc(c.name)}</a><br>${esc(sub)}</div></div>
     <h1 class="vh1">${esc(tm.name)}</h1><p class="vlead">${esc([tm.category && tm.category !== tm.name ? tm.category : '', tm.status === 'complet' ? 'Équipe complète' : 'L’équipe recrute'].filter(Boolean).join(' · '))}</p><div class="vbtns">${tm.status === 'complet' ? '' : `<button class="btn jaune" data-a="form" data-k="essai" data-t="${tm.id}">Venir faire un essai</button>`}<a class="btn contour" href="${esc(here('#'))}">${ic('left', 18)}Tout le club</a></div></div>
     <div class="vnums"><div class="vnum"><b>${tnum.pl}</b><span>joueur${tnum.pl > 1 ? 's' : ''}</span></div><div class="vnum"><b>${tm.slots_hidden ? '–' : tnum.sl}</b><span>entraînement${tnum.sl > 1 ? 's' : ''} par semaine</span></div><div class="vnum"><b>${tnum.ma}</b><span>match${tnum.ma > 1 ? 's' : ''} à venir</span></div></div></div>` : null;
   const pre = !d.enabled ? '<div class="preview">Aperçu : la vitrine n’est pas encore activée, seuls le président et le responsable la voient.</div>' : '';
   $('#vit').innerHTML = `${edbar}${pre}<header class="vhd ${txtc === '#11162E' ? 'ink' : ''}"><div class="wrap"><div class="vtop"><a class="vmpc" href="${esc(APP)}" aria-label="my pocket club : accueil"><span class="wm" aria-hidden="true"><span class="my">my</span><span class="pocket">p<img class="ball" src="${ball}" alt="">cket</span><span class="club">club</span></span></a><span class="url">${esc(url)}</span>${d.can_edit && !V.ed ? '<button class="btn contour petit" data-a="edit" style="min-height:40px">Éditer la page</button>' : ''}${d.logged ? `<a href="${esc(APP)}">Ouvrir mypocketclub</a>` : `<a href="${esc(APP)}">Se connecter</a><a class="plein" href="${esc(APP)}#rejoindre=${esc(c.id)}">S’inscrire</a>`}</div>
-    ${hero || `<div class="vhero"><div class="txt"><div class="vid">${crest}<div style="font-size:15px;opacity:.9">${esc(sub)}${txt(cc.founded) ? `<br>Club fondé en ${esc(txt(cc.founded))}` : ''}</div></div>
+    ${evHero || hero || `<div class="vhero"><div class="txt"><div class="vid">${crest}<div style="font-size:15px;opacity:.9">${esc(sub)}${txt(cc.founded) ? `<br>Club fondé en ${esc(txt(cc.founded))}` : ''}</div></div>
     <h1 class="vh1">${esc(c.name)}</h1><p class="vlead">${esc(lead)}</p><div class="vbtns"><button class="btn jaune" data-a="form" data-k="essai">Venir faire un essai</button><button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button></div></div>
     <div class="vnums"><div class="vnum"><b>${+n.teams || 0}</b><span>équipe${+n.teams > 1 ? 's' : ''}</span></div><div class="vnum"><b>${+n.players || 0}</b><span>licencié${+n.players > 1 ? 's' : ''}</span></div><div class="vnum"><b>${+n.gyms || 0}</b><span>gymnase${+n.gyms > 1 ? 's' : ''}</span></div></div></div>`}</div></header>
-    <main class="wrap vmain">${tm ? teamBlocks(d, tm) : blocks(d)}</main>
+    <main class="wrap vmain">${ev ? eventBlocks(d, ev) : tm ? teamBlocks(d, tm) : blocks(d)}</main>
     <footer class="vft"><div class="wrap"><div class="by">Propulsé par <a href="https://mypocketclub.fr" aria-label="my pocket club" class="wm" style="color:#FFFFFF"><span class="my">my</span>p<img src="img/ballon-mypocketclub-etoile.svg" alt="">cket<span class="cl">club</span></a></div><a href="https://mypocketclub.fr">Teste gratuitement pour ton club</a><small><a href="${esc(APP)}" style="color:#A9AFC9;font-weight:400">Vos données · Mentions légales</a></small></div></footer>
     ${V.form ? formHtml() : ''}`;
   if (V.form) mountCaptcha();
@@ -159,6 +172,9 @@ document.addEventListener('click', (e) => {
   const a = b.dataset.a, k = b.dataset.k, id = b.dataset.id;
   if (a === 'form') { V.form = { k, s: b.dataset.s || '', t: b.dataset.t || '' }; V.captcha = null; tsW = null; page(); setTimeout(() => $('#vf select, #vf input')?.focus(), 30); return; }
   if (a === 'close') { V.form = null; page(); return; }
+  if (a === 'evshare') { const ev = evOf(V.d, id); if (!ev) return; const url = location.origin + here('#ev=' + ev.id);
+    if (navigator.share) { navigator.share({ title: ev.title, text: evShareText(ev), url }).catch(() => {}); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Lien copié : colle-le dans ta publication ou ton message.'), () => window.prompt('Copie ce lien :', url)); return; }
   if (a === 'acc') { V.open = V.open === id ? null : id; page(); return; }
   if (a === 'edit') { startEdit(); return; }
   if (a === 'cancel') { V.ed = false; V.draft = null; page(); return; }
@@ -188,6 +204,7 @@ async function load() {
   const { data, error } = await sb.rpc('vitrine_public', { p_slug: V.slug });
   if (error || !data) return notFound();
   V.d = data;
+  loadEvImages();
   if (new URLSearchParams(location.search).get('edit') === '1' && data.can_edit && !V.ed) { startEdit(); return; }
   page();
 }

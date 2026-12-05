@@ -66,6 +66,31 @@ export function makeRender(V, opts = {}) {
   }
   const when = (iso) => { const d = new Date(iso); const s = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', ' h ').replace(/ h 00$/, ' h'); return `${s.charAt(0).toUpperCase() + s.slice(1)} · ${h}`; };
 
+  // ---------- bêta 2.3.0 · n° 345 (chantier claude/79) : rendez-vous rendus publics ----------
+  // d.events = [{ id, at, type, title, place, opponents, home, audience, team_ids, teams, duration_min, all_day, image }] (à venir, déjà filtrés par la base)
+  // opts.evImg(path) ou d.evimg[path] = adresse lisible de l'affiche (lien signé), quand elle est arrivée
+  const today0 = () => { const x = new Date(); x.setHours(0, 0, 0, 0); return x; };
+  const upEvents = (d) => arr(d.events).filter((e) => new Date(e.at) >= today0());
+  const evImg = (d, e) => (e.image ? (opts.evImg ? opts.evImg(e.image) : (d.evimg || {})[e.image]) || null : null);
+  const evWhere = (e) => [e.place, e.home === false ? 'à l’extérieur' : ''].filter(Boolean).join(' · ');
+  const evWhen = (e) => (e.all_day ? when(e.at).split(' · ')[0] + ' · toute la journée' : when(e.at));
+  const evCover = (d, e, big) => { const u = evImg(d, e);
+    if (u) return `<div class="evimg${big ? ' big' : ''}"><span class="bg" style="background-image:url('${esc(u)}')"></span><img src="${esc(u)}" alt="Affiche : ${esc(e.title)}"></div>`;
+    return `<div class="evimg none${big ? ' big' : ''}" style="background:linear-gradient(150deg,var(--club,#2F5BFF),#11162E)"><b>${esc(e.title)}</b></div>`; };
+  const evCard = (d, e) => `<a class="carte evcard" href="${esc(here('#ev=' + e.id))}">${evCover(d, e)}<div class="evt"><span class="pill${e.type === 'Événement' ? ' ok' : ''}">${esc(e.type)}</span><b>${esc(e.title)}</b><span class="doux">${esc(evWhen(e))}${e.place ? ' · ' + esc(String(e.place).split(',')[0]) : ''}</span></div></a>`;
+  const evOf = (d, id) => upEvents(d).find((e) => e.id === id) || null;
+  function eventBlocks(d, e) {
+    const end = !e.all_day && e.duration_min ? new Date(new Date(e.at).getTime() + e.duration_min * 60e3) : null;
+    const endTxt = end ? ' à ' + end.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', ' h ').replace(/ h 00$/, ' h') : '';
+    const forWho = e.audience === 'club' || !e.teams ? 'Ouvert à tous : familles, amis, voisins' : `${esc(e.teams)}${e.opponents ? ' contre ' + esc(e.opponents) : ''} · ouvert au public`;
+    const q = e.place ? encodeURIComponent(e.place) : '';
+    return `<section class="blk" data-b="ev"><div class="grid2 evpage" style="align-items:start">${evCover(d, e, true)}<div style="display:flex;flex-direction:column;gap:16px">
+      <h2 class="h2" style="margin:0">${esc(e.title)}</h2>
+      <div class="carte rows"><div class="r"><div class="a">Quand</div><div class="b">${esc(evWhen(e))}${esc(endTxt)}</div></div>${e.place ? `<div class="r"><div class="a">Où</div><div class="b">${esc(evWhere(e))}</div></div>` : ''}<div class="r"><div class="a">Pour qui</div><div class="b">${forWho}</div></div></div>
+      <div class="vbtns">${q ? `<a class="btn jaune" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">${ic('pin', 18)}Itinéraire</a>` : ''}<button class="btn blanc" data-a="evshare" data-id="${esc(e.id)}">Partager</button><button class="btn blanc" data-a="form" data-k="essai">Venir faire un essai au club</button></div>
+    </div></div></section>`;
+  }
+
   // ---------- contenu de chaque bloc (vide = rien en public, « à remplir » en édition) ----------
   function body(k, d) {
     const c = d.content || {}, club = d.club;
@@ -76,7 +101,11 @@ export function makeRender(V, opts = {}) {
     }
     if (k === 'planning') return `<div class="vhead"><div><h2 class="h2" style="margin-bottom:4px">Planning de la semaine</h2><div class="doux" style="font-size:15px">Entraînements de la saison ${esc(d.season)}</div></div></div>${planning(d)}${teamsBlock(d)}`;
     if (k === 'matchs') {
-      const m = arr(d.matches); if (!m.length) return '';
+      // bêta 2.3.0 · n° 345 : les rendez-vous rendus publics (cartes avec affiche), puis les autres matchs à domicile
+      const evs = upEvents(d), same = (x) => evs.some((e) => +new Date(e.at) === +new Date(x.at) && String(arr(e.team_ids).sort()) === String(arr(x.team_ids).sort()));
+      const m = arr(d.matches).filter((x) => !same(x));
+      if (evs.length) return `<div class="vhead"><div><h2 class="h2" style="margin-bottom:4px">À venir au club</h2><div class="doux" style="font-size:15px">Matchs et événements ouverts à tous</div></div></div><div class="grid3 evcards">${evs.map((e) => evCard(d, e)).join('')}</div>${m.length ? `<div class="carte rows" style="margin-top:16px">${m.map((x) => `<div class="r"><div class="a">${esc(when(x.at))}</div><div class="b">${esc(x.teams || x.type)}${x.opponents ? ` reçoi${/·/.test(x.teams || '') ? 'vent' : 't'} ${esc(x.opponents)}` : ` · ${esc(x.type)}`}</div><div class="doux" style="font-size:14px">${esc(x.gym || '')}</div></div>`).join('')}</div>` : ''}`;
+      if (!m.length) return '';
       return `<h2 class="h2">Viens nous encourager</h2><div class="carte rows">${m.map((x) => `<div class="r"><div class="a">${esc(when(x.at))}</div><div class="b">${esc(x.teams || x.type)}${x.opponents ? ` reçoi${/·/.test(x.teams || '') ? 'vent' : 't'} ${esc(x.opponents)}` : ` · ${esc(x.type)}`}</div><div class="doux" style="font-size:14px">${esc(x.gym || '')}</div></div>`).join('')}</div>`;
     }
     if (k === 'resultats') {
@@ -179,5 +208,5 @@ export function makeRender(V, opts = {}) {
     out.push(`<div class="rejoindre"><div style="flex:1 1 260px"><h2 class="h2" style="margin-bottom:6px">${t.status === 'complet' ? 'L’équipe est complète' : 'Envie de jouer avec nous ?'}</h2><div style="opacity:.92">${t.status === 'complet' ? 'Écris au club : il te propose une autre équipe ou une liste d’attente.' : 'Ta demande arrive directement au club.'}</div></div>${t.status === 'complet' ? '' : `<button class="btn jaune" data-a="form" data-k="essai" data-t="${t.id}">Venir faire un essai</button>`}<button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button></div>`);
     return out.filter(Boolean).map((h, i) => `<section class="blk" data-b="t${i}">${h}</section>`).join('');
   }
-  return { eur, feeRows, ic, hmOf, planning, teamsBlock, when, body, blocks, teamMatches, teamBlocks, gymColors, standBlock, rankTxt, ord };
+  return { eur, feeRows, ic, hmOf, planning, teamsBlock, when, body, blocks, teamMatches, teamBlocks, gymColors, standBlock, rankTxt, ord, upEvents, evOf, eventBlocks, evWhen };
 }

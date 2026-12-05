@@ -81,7 +81,7 @@ with sync_playwright() as p:
     # ---------- F. tablette : la barre de côté s'appelle « Espace joueur » ----------
     pg = page(820, FAMILY)
     check('F · tablette, parent seulement : bloc « Espace joueur » dans la barre de côté', 'espace joueur' in T(pg) or 'espace joueur' in pg.inner_text('body').lower())
-    pg.goto('http://127.0.0.1:8771/version.json'); check('version.json = bêta 1.11.0 ou plus récente', 'bêta 1.1' in pg.inner_text('body'))
+    pg.goto('http://127.0.0.1:8771/version.json'); check('version.json = bêta 1.11.0 ou plus récente', __import__('re').search(r'bêta (1\.(1[1-9])|[2-9]\.)', pg.inner_text('body')))
     pg.context.close()
     b.close()
 srv.shutdown()

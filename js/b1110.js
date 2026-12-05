@@ -39,7 +39,7 @@ ACTIONS.kidsel = (el, d) => { S.kidSel = d.id; render(true); };
 const txt = (x) => (typeof x === 'string' ? x.trim() : '');
 const arr = (x) => (Array.isArray(x) ? x : []);
 const VA = { ed: false, draft: null, open: 'fees' };
-const R = makeRender(VA, { here: (h) => h, app: './' });
+const R = makeRender(VA, { here: (h) => h, app: './', evImg: (p) => (hooks.evImgUrl ? hooks.evImgUrl(p) : null) }); // bêta 2.3.0 : affiches des rendez-vous publics
 const vitData = () => {
   const cid = S.clubId; if (!cid) return null;
   if (S.vitInClub !== cid || (S.vitInAt && Date.now() - S.vitInAt > 5 * 60e3)) {
@@ -98,8 +98,10 @@ hooks.clubView = (priv) => {
 };
 // Clics dans la vitrine de l'application : « S'inscrire » (dépliant) et une équipe touchée (l'onglet Équipe sur cette équipe)
 document.addEventListener('click', (e) => {
-  const el = e.target.closest?.('.vitin [data-a], .vitin a.tlink'); if (!el) return;
+  const el = e.target.closest?.('.vitin [data-a], .vitin a.tlink, .vitin a.evcard'); if (!el) return;
   e.preventDefault();
+  // bêta 2.3.0 · n° 345 : un rendez-vous public touché dans le Club ouvre sa page dans l'application
+  if (el.matches('a.evcard')) { const m = /#ev=([\w-]{1,40})$/.exec(el.getAttribute('href') || ''); if (m) { if (S.events.some((x) => x.id === m[1])) { S.view = { type: 'event', id: m[1] }; render(); scrollTo(0, 0); } else if (vitBase()) window.open(vitBase() + '#ev=' + m[1], '_blank', 'noopener'); } return; }
   if (el.matches('a.tlink')) { const m = /#e=([\w-]{1,40})$/.exec(el.getAttribute('href') || ''); if (m) ACTIONS.clubteam(el, { id: m[1] }); return; }
   if (el.dataset.a === 'acc') { VA.open = VA.open === el.dataset.id ? null : el.dataset.id; render(true); }
 });

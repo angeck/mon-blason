@@ -45,10 +45,10 @@ with sync_playwright() as p:
         pg.goto(base + 'index.html'); pg.wait_for_timeout(1500)
         t = pg.inner_text('body'); lg = pg.evaluate(LEGAL)
         nom = 'vrai site' if prod else 'site de test'
-        check(f'343 · {nom} : le pied dit « mypocketclub bêta 2.2.0 »', 'bêta 2.2.0' in t)
+        check(f'343 · {nom} : le pied dit « mypocketclub bêta 2.x »', __import__('re').search(r'bêta 2\.\d+\.\d+', t))
         if prod:
             check('343 · vrai site : plus de « version de test » au pied de la page d’ouverture', 'version de test' not in t)
-            check('343 · vrai site : ni « version de test » ni « non relue par un juriste » au bas des textes légaux', 'non relue par un juriste' not in lg and 'version 1.27 du' in lg and not re.search(r'1\.27 du [^<]*version de test', lg))
+            check('343 · vrai site : ni « version de test » ni « non relue par un juriste » au bas des textes légaux', 'non relue par un juriste' not in lg and re.search(r'version 1\.\d+ du', lg) and not re.search(r'1\.\d+ du [^<]*version de test', lg))
         else:
             check('343 · site de test : « version de test » reste au pied', 'version de test' in t)
             check('343 · site de test : « non relue par un juriste » reste au bas des textes', 'non relue par un juriste' in lg)

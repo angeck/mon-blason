@@ -461,6 +461,7 @@ export function keepForm() {
   S.form.mkconv = !!v.mkconv;
   if (fm.querySelector('[name=evtheme]')) S.form.evtheme = !!v.evtheme; // bêta 1.8.0 · n° 296
   if (fm.querySelector('[name=evchat]')) S.form.evchat = !!v.evchat; // bêta 2.1.0 · n° 340
+  if (fm.querySelector('[name=evpublic]')) S.form.evpublic = !!v.evpublic; // bêta 2.3.0 · n° 345
 }
 
 // ---------- page d'un rendez-vous ----------
@@ -469,6 +470,7 @@ export function eventPage(id) {
   const R = respOf(id), list = (a) => (a.length ? a.map(respName).join(', ') : '—'), man = canManageEvent(e);
   let h = (hooks.evHero ? hooks.evHero(e) : '') + `<div class="card lift">${e.cancelled ? '<span class="pill ko">Rendez-vous annulé</span>' : ''}<div>${forLabel(e)}</div>${e.opponents ? `<div class="det">Contre : ${esc(e.opponents)}</div>` : ''}${man ? `<div class="det">${plural(invitedCount(e), 'personne prévenue', 'personnes prévenues')}${isTeamType(e) ? ' · ' + plural(playersOf(e).length, 'joueur concerné', 'joueurs concernés') : ''}</div>` : ''}
   ${e.cancelled ? '' : `<b style="font-family:var(--pc-titre);font-size:22px">${coachOnly(e) && !myKidsIn(evTeams(e)).length ? 'Ton équipe' : outsider(e) || noAnswerRole(e) ? 'Ce rendez-vous' : 'Tu viens ?'}</b>${answerBlock(e)}${!isOpen(e) && !coachOnly(e) && !followOnly(e) && !outsider(e) && !noAnswerRole(e) ? `<p class="note">Tu peux répondre dès maintenant. Sinon, cette séance arrivera dans « À répondre » le ${esc(fmtDay(opensOn(e)))}.</p>` : ''}`}</div>`;
+  if (hooks.evPublic) h += hooks.evPublic(e); // bêta 2.3.0 · n° 345 : rendez-vous public, partage
   if (hooks.evAfterAnswer) h += hooks.evAfterAnswer(e); // bêta 2.1.0 · n° 340 : infos de l'organisation et discussion
   const tot = R.oui.length + R.non.length, base = Math.max(tot, isTeamType(e) ? playersOf(e).length : invitedCount(e)), byTeam = hooks.evStats ? hooks.evStats(e) : null; // bêta 2.1.0 · n° 341
   if (byTeam) h += byTeam; else h += `<div class="card"><div class="sec"><h2>Qui vient ?</h2><span class="det">${plural(R.all.length, 'réponse')}</span></div>${base ? `<div class="bar"><span style="width:${(100 * R.oui.length) / base}%"></span><span style="width:${(100 * R.non.length) / base}%"></span></div>` : ''}
@@ -745,7 +747,7 @@ FORMS.evf = async (v) => {
     if (await run(sb.from('events').update({ ...base, starts_at: start.toISOString() }).eq('id', f.id), 'Rendez-vous modifié.')) {
       // Une série garde la même durée : les séances à venir suivent
       if (e0?.series_id && (e0.duration_min !== base.duration_min || !!e0.all_day !== allDay)) await run(sb.from('events').update({ duration_min: base.duration_min, all_day: allDay }).eq('series_id', e0.series_id).gte('starts_at', new Date().toISOString()).neq('id', f.id), 'Durée appliquée aux séances à venir de la série.');
-      if (hooks.evAfterSave) { if (e0) Object.assign(e0, base); f.evchat = !!v.evchat; f.evchatBox = !!v.evchatbox; await hooks.evAfterSave(f.id, f); } // bêta 2.1.0 · n° 339, 340 : image et discussion ; 2.1.2 · n° 342 : case décochée = discussion fermée
+      if (hooks.evAfterSave) { if (e0) Object.assign(e0, base); f.evchat = !!v.evchat; f.evchatBox = !!v.evchatbox; f.evpublic = !!v.evpublic; f.evpublicBox = !!v.evpublicbox; await hooks.evAfterSave(f.id, f); } // bêta 2.1.0 · n° 339, 340 : image et discussion ; 2.1.2 · n° 342 : case décochée = discussion fermée
       S.view = { type: 'event', id: f.id }; S.form = null; await refresh();
     }
     return;
@@ -769,7 +771,8 @@ FORMS.evf = async (v) => {
     // n° 84 : on relie le rendez-vous créé au match du document reçu
     if (fc) { const e = S.events.filter((x) => x.created_by === S.me.id && x.title === base.title && Math.abs(new Date(x.starts_at) - start) < 6e4).pop(); if (e && await run(sb.rpc('link_convocation', { p_send: fc.send, p_source: fc.src, p_event: e.id }))) S.cvev = null; }
     // bêta 2.1.0 · n° 339, 340 : l'image et la discussion suivent le rendez-vous qu'on vient de créer
-    if (hooks.evAfterSave && !series && (f.imgBlob || v.evchat)) { f.evchat = !!v.evchat; const e = S.events.filter((x) => x.created_by === S.me.id && x.title === base.title && Math.abs(new Date(x.starts_at) - start) < 6e4).pop(); if (e && await hooks.evAfterSave(e.id, f)) await refresh(); }
+    if (hooks.evAfterSave && !series && (f.imgBlob || v.evchat || v.evpublic)) { f.evchat = !!v.evchat; f.evpublic = !!v.evpublic; f.evpublicBox = !!v.evpublicbox; // bêta 2.3.0 · n° 345
+      const e = S.events.filter((x) => x.created_by === S.me.id && x.title === base.title && Math.abs(new Date(x.starts_at) - start) < 6e4).pop(); if (e && await hooks.evAfterSave(e.id, f)) await refresh(); }
     // Convocation demandée à la création : on retrouve le rendez-vous qu'on vient de créer
     if (v.mkconv && base.at_home && ACTIONS.convoc) { const e = S.events.filter((x) => x.created_by === S.me.id && x.title === base.title && Math.abs(new Date(x.starts_at) - start) < 6e4).pop(); if (e) await ACTIONS.convoc(null, { id: e.id, v: 'P' }); }
   }
