@@ -224,7 +224,7 @@ function clubScreen(id) {
   const c = (A().clubs || []).find((x) => x.id === id);
   if (!c) return head('Club') + `<main class="bd"><p class="empty">${A().clubs ? 'Club introuvable.' : 'Chargement…'}</p></main>`;
   let h = `<p class="note">${esc([c.sport, c.city].filter(Boolean).join(' · '))} · créé le ${esc(day(c.created_at))} · ${plural(+c.teams || 0, 'équipe')} · ${plural(+c.players || 0, 'joueur')} · ${plural(+c.members || 0, 'membre')}</p>`;
-  if (isTrash(c)) h += `<div class="card alert"><b>Dans la corbeille depuis le ${esc(day(c.deleted_at))}</b><span class="note" style="color:var(--pc-texte-ecran)">Effacé 90 jours après. Le président peut le restaurer depuis l’application.</span></div>`;
+  if (isTrash(c)) h += `<div class="card alert"><b>Dans la corbeille depuis le ${esc(day(c.deleted_at))}</b><span class="note" style="color:var(--pc-texte-ecran)">Effacé 90 jours après. Le président peut le restaurer depuis l’application.</span>${hooks.admRestoreBtn ? hooks.admRestoreBtn(c) : ''}</div>`; // bêta 2.7.0 · n° 202 : « Restaurer le club »
   else if (toValidate(c)) h += `<div class="card alert"><b>Président pas encore validé</b><span class="note" style="color:var(--pc-texte-ecran)">${c.valid_by ? 'Corbeille le ' + esc(day(c.valid_by)) + ' · rappel par e-mail 7 jours avant.' : 'Pas de date limite.'}</span><div class="btns"><button class="btn small ghost" data-act="admext" data-id="${esc(c.id)}">Prolonger de 30 jours</button></div></div>`;
   h += `<div class="sec"><h2>Président</h2></div><div class="card">${c.president_id ? `<div class="row static"><span class="g">${esc(c.president_name || 'Sans nom')}<small>${esc(c.president_email || 'e-mail inconnu')}</small></span>${c.president_email ? `<a class="btn small ghost" href="mailto:${esc(c.president_email)}">${icon('mail', 18)}Écrire</a>` : ''}</div>` : '<p class="empty">Aucun président actif : rien à valider.</p>'}</div>`;
   if (c.president_id && !isTrash(c)) {
@@ -282,10 +282,11 @@ function toolsTab() {
     ${nw ? `<button class="btn ${won ? 'danger armed' : ''}" data-act="admwarn" ${a.warning ? 'disabled' : ''}>${a.warning ? 'Envoi en cours…' : won ? `Confirmer : prévenir ${Math.min(nw, 40)} compte${Math.min(nw, 40) > 1 ? 's' : ''}` : 'Prévenir par e-mail'}</button><p class="note">40 au plus par passage (limite de Resend : 100 e-mails par jour). Inscrit au journal admin.</p>` : ''}
     ${a.warnDone ? `<div class="card pale" style="transform:none"><b>${plural(a.warnDone.envoye, 'e-mail parti', 'e-mails partis')}</b>${a.warnDone.echecs ? `<span class="det">${plural(a.warnDone.echecs, 'échec')}</span>` : ''}${a.warnDone.reste ? '<span class="det">Il en reste : relance demain.</span>' : ''}</div>` : ''}</section>`;
   if (hooks.admThemeCard) h += hooks.admThemeCard(); // bêta 1.8.0 · n° 296 (thème de fête) et n° 298 (e-mails de prêt)
+  if (hooks.admIssuerCard) h += hooks.admIssuerCard(); // bêta 2.7.0 · n° 202 : émetteur des devis
   h += `<div class="sec"><h2>E-mails</h2></div>${mailTestBlock()}`;
   h += `<div class="sec"><h2>Administrateurs</h2></div><div class="card">${adminsButton()}</div>`;
   h += `<div class="sec"><h2>Journal admin</h2><span class="det">40 dernières lignes</span></div><section class="card"><div class="list">${(a.log || []).map((x) => `<div class="row static" style="min-height:44px"><span class="g" style="font-weight:400"><b>${esc(x.action)}</b><small>${esc(new Date(x.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))} · ${esc(x.admin_name || '')}${x.club_name ? ' · ' + esc(x.club_name) : ''}</small></span></div>`).join('') || '<p class="empty">Rien pour l’instant.</p>'}</div></section>`;
-  h += `<div class="sec"><h2>Santé</h2></div><section class="card"><div class="row static"><span class="g">Version de l’application</span><span class="pill ok">${esc(VERSION)}</span></div><div class="row static"><span class="g">Double vérification</span><span class="pill ok">Active sur cette session</span></div></section>`;
+  h += `<div class="sec"><h2>Santé</h2></div><section class="card"><div class="row static"><span class="g">Version de l’application</span><span class="pill ok">${esc(VERSION)}</span></div>${hooks.admBaseRow ? hooks.admBaseRow() : ''}<div class="row static"><span class="g">Double vérification</span><span class="pill ok">Active sur cette session</span></div></section>`;
   return h;
 }
 
@@ -410,3 +411,4 @@ INPUTS.push((t) => {
   const n = document.getElementById('admq'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch { /* */ } }
   return true;
 });
+hooks.admLoad = load; // bêta 2.7.0 : relire l'espace admin depuis js/b270.js

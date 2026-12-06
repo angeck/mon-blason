@@ -22,12 +22,15 @@ export function vus() { const v = S.session?.user?.user_metadata?.[VK] || {}; re
 let vusTimer = 0;
 function saveVus(v) {
   const u = S.session?.user; if (!u) return;
-  const keepD = new Set(toValidate().map((m) => String(m.id)));
+  const keepD = new Set(toValidate().map((m) => String(m.id)).concat(attIds())); // bêta 2.7.0 · n° 263 : attestations demandées
   const keepE = new Set(homeEvents().filter(needsAnswer).map((e) => String(e.id)));
   const o = { d: v.d.filter((id) => keepD.has(String(id))).slice(-300), e: v.e.filter((id) => keepE.has(String(id))).slice(-300), g: v.g, x: v.x };
   u.user_metadata = { ...(u.user_metadata || {}), [VK]: o };
   clearTimeout(vusTimer); vusTimer = setTimeout(() => sb.auth.updateUser({ data: { [VK]: o } }).catch(() => {}), 800);
 }
+// bêta 2.7.0 · n° 263 : une attestation demandée suit la même chaîne qu'une demande (identifiant « att: »)
+const attIds = () => (S.attReqs || []).filter((x) => x.status === 'attente').map((x) => 'att:' + x.id);
+const demKey = (b) => (b.dataset.act === 'attopen' ? 'att:' + b.dataset.req : b.dataset.id);
 // ce que comptent les pastilles des onglets, sans ce qui a été vu
 hooks.toAnswerIds = () => { try { return homeEvents().filter(needsAnswer).map((e) => String(e.id)); } catch { return []; } };
 hooks.unseenAnswers = () => { const seen = new Set(vus().e); return hooks.toAnswerIds().filter((id) => !seen.has(id)).length; };
@@ -65,9 +68,9 @@ function paintTodo() {
   // Rôles : demandes à valider (par identifiant), puis ce que comptent les tuiles en attente (heures, exercices, attestations)
   if (S.view && ROLE_VIEWS.includes(S.view.type)) {
     const seenD = new Set(v.d.map(String));
-    const wait = toValidate().map((m) => String(m.id)).filter((id) => !seenD.has(id) || visit.has('d:' + id));
-    const rows = [...document.querySelectorAll('main [data-act=mok][data-id]')].filter((b) => wait.includes(b.dataset.id));
-    rows.forEach((b) => { const id = b.dataset.id; show(b.closest('.row') || b, 'd:' + id); if (!seenD.has(id)) { v.d.push(id); changed = true; } });
+    const wait = toValidate().map((m) => String(m.id)).concat(attIds()).filter((id) => !seenD.has(id) || visit.has('d:' + id));
+    const rows = [...document.querySelectorAll('main [data-act=mok][data-id], main [data-act=attopen][data-req]')].filter((b) => wait.includes(demKey(b)));
+    rows.forEach((b) => { const id = demKey(b); show(b.dataset.act === 'attopen' ? b : b.closest('.row') || b, 'd:' + id); if (!seenD.has(id)) { v.d.push(id); changed = true; } });
     const k = S.casq || '', cnt = k && hooks.roleRaw ? hooks.roleRaw(k) : null, x = (v.x[k] = v.x[k] || {});
     const numNew = cnt && ((cnt.exos > (x.exos || 0)) || (cnt.hours > (x.hours || 0)));
     if (!rows.length && (wait.length || numNew || visit.has('lead'))) {

@@ -45,7 +45,9 @@ const isVP = () => active().some((m) => m.role === 'bureau' && m.fonction === 'V
 // « À traiter » : tuiles qui mènent à la liste concernée ; rien à traiter : une seule carte verte.
 // items : { n, l, s, act, attrs, hot } ; hot (par défaut n > 0) = cadre jaune
 export function todoTiles(items, { all = false } = {}) {
-  const l = all ? items : items.filter((x) => x.n > 0 || x.keep);
+  // bêta 2.7.0 · n° 277 : la règle de la Vue d'ensemble vaut pour tous les Aperçus : tuiles à 0 cachées, urgentes (jaunes) en tête
+  const hotOf = (x) => (x.hot ?? x.n > 0) && x.n > 0;
+  const l = (all ? items : items.filter((x) => x.n > 0 || x.keep)).map((x, i) => ({ x, i })).sort((a, b) => hotOf(b.x) - hotOf(a.x) || a.i - b.i).map((o) => o.x);
   if (!l.length) return `<div class="card pdone"><span class="pdic">${icon('check', 20, 'var(--pc-oui-texte)')}</span><span><b>Rien à traiter</b><br><span class="det">Tout est à jour pour l’instant.</span></span></div>`;
   return `<div class="ptodo">${l.map((x) => {  const hot = x.hot ?? x.n > 0; return `<button class="tile ptile ${hot && x.n > 0 ? 'wait' : x.n > 0 ? 'neu' : 'ok'}" data-act="${x.act}" ${x.attrs || ''}><b>${esc(String(x.n))}</b><span class="pl">${esc(x.l)}</span>${x.s ? `<span class="ps">${esc(x.s)}</span>` : ''}</button>`; }).join('')}</div>`;
 }
@@ -209,12 +211,12 @@ function presTodo() {
   vp.forEach((m) => (byRole[m.role] = (byRole[m.role] || 0) + 1));
   const RL = { joueur: ['joueur', 'joueurs'], parent: ['parent', 'parents'], coach: ['coach', 'coachs'], bureau: ['membre du bureau', 'membres du bureau'], supporteur: ['supporteur', 'supporteurs'] };
   const vs = Object.entries(byRole).map(([r, n]) => plural(n, ...(RL[r] || ['demande', 'demandes']))).join(' · ');
-  const nv = hooks.vitReqNew ? hooks.vitReqNew() : 0;
+  const nv = hooks.vitReqNew ? hooks.vitReqNew() : 0, na = hooks.attestCount ? hooks.attestCount() : 0; // bêta 2.7.0 · n° 263 : attestations demandées
   const f = feeStats(), nc = live().filter(TFLT.nocoach[1]), gh = live().filter(TFLT.ghost[1]);
   const empty = ['Vice-président', 'Secrétaire', 'Trésorier'].filter((x) => !holderOf(x).length);
   const names = (l) => l.slice(0, 3).map((t) => t.name).join(' · ') + (l.length > 3 ? '…' : '');
   return todoTiles([
-    { n: vp.length + nv, l: 'Demandes à valider', s: [vs, nv ? plural(nv, 'demande de la vitrine', 'demandes de la vitrine') : ''].filter(Boolean).join(' · '), act: 'ptab', attrs: 'data-v="demandes"' }, // bêta 1.9.7 · n° 318
+    { n: vp.length + nv + na, l: 'Demandes à valider', s: [vs, nv ? plural(nv, 'demande de la vitrine', 'demandes de la vitrine') : '', na ? plural(na, 'attestation à délivrer', 'attestations à délivrer') : ''].filter(Boolean).join(' · '), act: 'ptab', attrs: 'data-v="demandes"' }, // bêta 1.9.7 · n° 318
     { n: f.late.length, l: 'Cotisations à relancer', s: f.late.length ? eur(f.rest) + ' restent dus' : '', act: 'fview', attrs: 'data-v="Trésorier" data-tab="cotis"' },
     { n: nc.length, l: nc.length > 1 ? 'Équipes sans coach' : 'Équipe sans coach', s: names(nc), act: 'tflt', attrs: 'data-v="nocoach"' },
     { n: gh.length, l: 'Équipes en mode fantôme', s: names(gh), act: 'tflt', attrs: 'data-v="ghost"', hot: false },

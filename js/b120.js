@@ -7,7 +7,7 @@
 //   Les clubs inscrits sans fiche apparaissent aussi (état déduit de l'abonnement) ; « Créer la fiche de suivi » les fait entrer dans le suivi.
 // Rappel : tout passe par des fonctions réservées à l'administrateur (is_app_admin(), session confirmée par le code à 6 chiffres) ;
 // les tables du CRM ne sont lisibles par aucun compte. Des personnes réelles seulement dans la base du VRAI site.
-import { S, sb, esc, run, render, toast, ACTIONS, FORMS, INPUTS, armed, isArmed, plural, fmtDay } from './core.js';
+import { S, sb, esc, run, render, toast, hooks, ACTIONS, FORMS, INPUTS, armed, isArmed, plural, fmtDay } from './core.js';
 import { header, icon, field } from './ui.js';
 import { V37_TOP } from './v37.js';
 import { kcard, hbars, listOrTable, tag } from './b110.js';
@@ -209,6 +209,7 @@ function ficheBody(k, pane) {
     ${field('ces', 'Ce qui s’est dit ou fait', `<textarea id="ces" name="summary" rows="2" maxlength="1000" placeholder="Ex. : présenté au président, veut tester l’équipe loisirs"></textarea>`)}${micBtn('ces', 'Dicter')}
     <div class="grid2">${field('cea', 'Prochaine action (facultatif)', `<input id="cea" name="next_action" maxlength="200">`)}${field('cen', 'Quand', `<input id="cen" name="next_at" type="date" value="">`)}</div>
     <button class="btn main" type="submit">${icon('check', 20)}Ajouter aux échanges</button></form></section>`;
+  if (hooks.crmQuotes) h += hooks.crmQuotes(k, p); // bêta 2.7.0 · n° 202 : devis
   // Personnes
   const others = Array.isArray(k.people) ? k.people : [];
   h += `<div class="sec"><h2>Personnes</h2><span class="det">${ppl.length + others.length}</span></div><section class="card"><div class="list">${ppl.map((x) => `<div class="row static"><span class="g">${esc(x.name)}<small>${esc([x.role, 'principal'].filter(Boolean).join(' · '))}${x.phone ? ' · ' + esc(x.phone) : ''}${x.email ? ' · ' + esc(x.email) : ''}</small></span></div>`).join('')}${others.map((x, i) => { const on = isArmed('crmpx' + k.id + i); return `<div class="row static"><span class="g">${esc(x.name)}<small>${esc([x.role, x.phone, x.email].filter(Boolean).join(' · ') || '—')}</small></span><button class="btn small ${on ? 'danger armed' : 'ghost'}" data-act="crmpx" data-id="${esc(k.id)}" data-i="${i}">${on ? 'Retirer ?' : 'Retirer'}</button></div>`; }).join('')}</div>
@@ -347,3 +348,4 @@ INPUTS.push((t) => {
   C().q = t.value; const pos = t.selectionStart; render(true); keepFocus('crmq', pos);
   return true;
 });
+hooks.crmReload = (id) => reload(id); // bêta 2.7.0 : relire la fiche après un devis (js/b270.js)

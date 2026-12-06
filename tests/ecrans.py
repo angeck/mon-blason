@@ -1135,7 +1135,7 @@ with sync_playwright() as p:
     tabs = lambda: pg.eval_on_selector_all('.hd .ttabs button', 'b => b.map(x => x.textContent)')
     # Trésorier
     fn('Trésorier', "['tresorerie']")
-    check('n° 114 et 153 · trésorier : onglets Aperçu, Cotisations, Tarifs, Heures des coachs dans l’en-tête', tabs() == ['Aperçu', 'Cotisations', 'Tarifs', 'Heures des coachs', 'Commun'])
+    check('n° 114 et 153 · trésorier : onglets Aperçu, Comptes, Cotisations, Tarifs, Heures des coachs dans l’en-tête', tabs() == ['Aperçu', 'Comptes', 'Cotisations', 'Tarifs', 'Heures des coachs', 'Commun'])
     check('n° 114 · n° 244 · trésorier : Aperçu : cotisations, encaissé par mois, heures des coachs (trois cartes de chiffres)', has('Encaissé') and has('Cotisations à relancer') and has('Heures des coachs') and pg.locator('main .kcard').count() == 3)
     shot('70-tresorier-onglets')
     act('[data-act=ftab][data-v=cotis]'); act('[data-act=feeremall]'); check('n° 114 · relance en un geste : confirmation demandée d’abord', pg.evaluate("!window.__FEEALL") and has('Confirmer : relancer'))

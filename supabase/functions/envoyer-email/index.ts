@@ -417,18 +417,25 @@ async function sendClubOutreach(env: Env, auth: string, doFetch: typeof fetch, c
 // et la limite du jour, puis RÉSERVE l'envoi (loan_mail_prepare) ; après Resend, « envoyé » ou « échec » (loan_mail_finish).
 // Contenu (Gaël, 24 novembre) : le texte de la demande, « Prénom N. » du joueur, jamais le nom du coach ; charte et slogan
 // seulement, aucune publicité. Réponses vers le contact des rencontres du club qui déclare s'il montre son e-mail, sinon contact@.
-export function loanMail(d: { first_name?: string; player?: string; dir?: string; season?: string; club?: string; other?: string; other_city?: string; mpc?: boolean; reply?: string | null }, link: string) {
+// bêta 2.7.0 · n° 293 et 298 : un prêt groupé (plusieurs joueurs prêtés au même club d'un coup) part dans un seul e-mail (d.players)
+const listFr = (l: string[]) => (l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1]);
+export function loanMail(d: { first_name?: string; player?: string; players?: string[]; dir?: string; season?: string; club?: string; other?: string; other_city?: string; mpc?: boolean; reply?: string | null }, link: string) {
   const first = String(d.first_name || '').trim(), hello = first ? `Bonjour ${first},` : 'Bonjour,';
-  const club = String(d.club || 'un club').trim(), other = String(d.other || 'ton club').trim(), who = String(d.player || 'un joueur').trim(), season = String(d.season || '').trim();
-  const out = d.dir === 'sortant';
+  const club = String(d.club || 'un club').trim(), other = String(d.other || 'ton club').trim(), season = String(d.season || '').trim();
+  const names = (Array.isArray(d.players) ? d.players : []).map((x) => String(x || '').trim()).filter(Boolean).slice(0, 20);
+  const many = names.length > 1, who = many ? listFr(names) : String(names[0] || d.player || 'un joueur').trim();
+  const out = d.dir === 'sortant', when = season ? ` pour la saison ${season}` : ' pour la saison';
   const p1 = out
-    ? `${club} prête ${who} à ${other}${season ? ` pour la saison ${season}` : ' pour la saison'}. Sa licence reste à ${club}.`
-    : `${who}, licencié à ${other}, joue${season ? ` pour la saison ${season}` : ' cette saison'} en prêt à ${club}. Sa licence reste à ${other}.`;
-  const p2 = d.reply ? `Une question sur ce prêt ? Réponds simplement à cet e-mail : ta réponse arrive au club ${club}.` : `Une question sur ce prêt ? Réponds simplement à cet e-mail : nous la transmettons au club ${club}.`;
+    ? `${club} prête ${who} à ${other}${when}. ${many ? 'Leurs licences restent' : 'Sa licence reste'} à ${club}.`
+    : `${who}, ${many ? 'licenciés' : 'licencié'} à ${other}, ${many ? 'jouent' : 'joue'}${season ? ` pour la saison ${season}` : ' cette saison'} en prêt à ${club}. ${many ? 'Leurs licences restent' : 'Sa licence reste'} à ${other}.`;
+  const q = many ? 'ces prêts' : 'ce prêt';
+  const p2 = d.reply ? `Une question sur ${q} ? Réponds simplement à cet e-mail : ta réponse arrive au club ${club}.` : `Une question sur ${q} ? Réponds simplement à cet e-mail : nous la transmettons au club ${club}.`;
   const why = d.mpc
     ? `Tu reçois cet e-mail parce que tu es président de ${other} sur mypocketclub, l'application que ${club} utilise pour ses prêts. Pour ne plus recevoir d'e-mail de mypocketclub : `
-    : `Tu reçois cet e-mail parce que ${club} t'a indiqué comme président de ${other} pour ce prêt. mypocketclub, l'application que ${club} utilise, garde ton adresse le temps du prêt, au plus jusqu'à la fin de la saison, puis l'efface. Pour ne plus recevoir d'e-mail de mypocketclub : `;
-  const subject = (out ? `Prêt de joueur : ${who} joue à ${other} cette saison` : `Prêt de joueur : ${who} joue à ${club} cette saison`).replace(/[\r\n]/g, ' ').slice(0, 120);
+    : `Tu reçois cet e-mail parce que ${club} t'a indiqué comme président de ${other} pour ${q}. mypocketclub, l'application que ${club} utilise, garde ton adresse le temps ${many ? 'des prêts' : 'du prêt'}, au plus jusqu'à la fin de la saison, puis l'efface. Pour ne plus recevoir d'e-mail de mypocketclub : `;
+  const subject = (many
+    ? (out ? `Prêt de ${names.length} joueurs : ils jouent à ${other} cette saison` : `Prêt de ${names.length} joueurs : ils jouent à ${club} cette saison`)
+    : (out ? `Prêt de joueur : ${who} joue à ${other} cette saison` : `Prêt de joueur : ${who} joue à ${club} cette saison`)).replace(/[\r\n]/g, ' ').slice(0, 120);
   const text = `${hello}\n\n${p1}\n\n${p2}\n\n--\n${why}${link}\n\n${TEXT_FOOT}`;
   const html = mailLayout(`<p>${escHtml(hello)}</p><p>${escHtml(p1)}</p><p>${escHtml(p2)}</p>
 <p style="color:#4A5068;font-size:13px;border-top:1px solid #D8DCEA;padding-top:10px;margin-top:20px">${escHtml(why)}<a href="${escHtml(link)}" style="color:#4A5068">me désinscrire</a>.</p>`);

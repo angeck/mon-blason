@@ -325,6 +325,14 @@ check('5.17.0 · n° 256 : une pré-convocation ne demande rien à la base et n�
   check('1.8.0 · n° 298 : identifiant de prêt invalide : refusé avant tout appel', r.status === 400 && !k.calls.some((c) => c[0].endsWith('loan_mail_prepare')));
   const sub = F.loanMail({ dir: 'sortant', club: 'A\r\nB', other: 'C', player: 'D E.' }, 'L').subject;
   check('1.8.0 · n° 298 : objet sans saut de ligne', !/[\r\n]/.test(sub));
+  // bêta 2.7.0 · n° 293 et 298 : prêt groupé, un seul e-mail
+  k = mk(good({ players: ['Léa M.', 'Lou M.', 'Tom D.'] })); r = await F.handle(req({ loan_mail: { loan: ID } }), env, k.f);
+  sent = k.calls.filter((c) => c[0] === 'https://api.resend.com/emails').map((c) => JSON.parse(c[1].body));
+  check('2.7.0 · prêt groupé : un seul e-mail, les trois « Prénom N. »', r.status === 200 && sent.length === 1 && sent[0].text.includes('Boissy Basket 91 prête Léa M., Lou M. et Tom D. à Volley Lointain pour la saison 2026-2027. Leurs licences restent à Boissy Basket 91.'));
+  check('2.7.0 · prêt groupé : objet au pluriel, « ces prêts », « des prêts »', sent[0].subject === 'Prêt de 3 joueurs : ils jouent à Volley Lointain cette saison' && sent[0].text.includes('Une question sur ces prêts ?') && sent[0].text.includes('le temps des prêts'));
+  const ent = F.loanMail({ dir: 'entrant', club: 'A', other: 'B', season: '2026-2027', players: ['X Y.', 'Z W.'] }, 'L').text;
+  check('2.7.0 · prêt groupé « en prêt » : « licenciés à B, jouent … »', ent.includes('X Y. et Z W., licenciés à B, jouent pour la saison 2026-2027 en prêt à A. Leurs licences restent à B.'));
+  check('2.7.0 · un seul joueur dans la liste : texte d\'avant', F.loanMail({ dir: 'sortant', club: 'A', other: 'B', season: 'S', players: ['Lou M.'] }, 'L').text.includes('A prête Lou M. à B pour la saison S. Sa licence reste à A.'));
 }
 console.log(`\n   ${ok} réussis sur ${ok + ko} tests d'e-mail`);
 if (ko) process.exitCode = 1;

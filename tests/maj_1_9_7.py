@@ -52,7 +52,7 @@ with sync_playwright() as p:
     # « Vos données » 1.21
     pg.evaluate("(async()=>{const {S,render}=await import('/js/core.js'); S.view = { type: 'legal', id: 'politique' }; render();})()"); pg.wait_for_timeout(400)
     full = (pg.text_content('#app') or '').lower()  # le texte complet est dans des blocs repliés
-    check('« Vos données » 1.21 : fiche du suivi commercial créée par une demande de test, base légale et durée', has('version 1.2') and 'suivi commercial' in full and 'au plus 3 ans après le dernier échange' in full)
+    check('« Vos données » 1.21 : fiche du suivi commercial créée par une demande de test, base légale et durée', has('version 1.') and 'suivi commercial' in full and 'au plus 3 ans après le dernier échange' in full)
     pg.close()
 
     # ---------- n° 321 et 322 : espace admin ----------

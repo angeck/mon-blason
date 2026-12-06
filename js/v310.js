@@ -216,7 +216,7 @@ const ptabNow = () => { const t = S.ptab === 'qui' ? 'bureau' : S.ptab || 'ensem
 // N° 116 : les onglets du président au bas du bloc bleu de l'en-tête, juste sous les casquettes
 export function presidentTabs() {
   const t = ptabNow();
-  const vp = toValidate().length + (hooks.vitReqNew ? hooks.vitReqNew() : 0); // bêta 1.9.7 · n° 318 : + demandes de la vitrine
+  const vp = toValidate().length + (hooks.vitReqNew ? hooks.vitReqNew() : 0) + (hooks.attestCount ? hooks.attestCount() : 0); // bêta 1.9.7 · n° 318 : + demandes de la vitrine ; bêta 2.7.0 · n° 263 : + attestations demandées
   return `<nav class="ttabs" aria-label="${vpMode() ? 'Espace du vice-président' : 'Espace du président'}">${ptabsNow().map(([k, l]) => `<button data-act="ptab" data-v="${k}" ${t === k ? 'aria-current="page"' : ''}>${l}${k === 'demandes' && vp ? ` <span class="tn">${vp}</span>` : ''}</button>`).join('')}</nav>`;
 }
 hooks.presTabsHtml = () => presidentTabs(); // bêta 1.1.0 : bandeau de gauche dans la page d'une fonction (js/v515.js)
