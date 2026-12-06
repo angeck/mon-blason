@@ -40,7 +40,10 @@ def setup(pg, i):
       if(sup){D.memberships=D.memberships.filter(m=>m.user_id!=='u-me'); D.memberships.push({id:'m-sup',club_id:'c-1',user_id:'u-me',role:'supporteur',status:'active'});}
       else D.memberships.find(m=>m.id==='m1').fonction=f;
       D.memberships=D.memberships.filter(m=>m.id!=='m10'); if(pres) D.memberships.push({id:'m10',club_id:'c-1',user_id:'u-me',role:'president',status:'active'});
-      const c=await import('/js/core.js'); c.S.obShow=null; c.S.view=null; c.S.stack=[]; c.S.tab=0; c.S.casq=null; c.S.ftabs={}; c.S.ptab=null; c.S.lf=null; await c.refresh();})""", [f, pres == 'true', sup])
+      // bêta 2.8.0 : fiches de l'onglet « Comptes » : un compte et quelques lignes inventées
+      D.club_accounts=[{id:'acc1',club_id:'c-1',name:'Compte courant',kind:'banque',opening:1523,opening_day:'2026-07-01',is_default:true,position:0},{id:'acc2',club_id:'c-1',name:'Caisse',kind:'caisse',opening:80,opening_day:'2026-07-01',is_default:false,position:1}];
+      D.club_ledger=[{id:'l1',club_id:'c-1',account_id:'acc1',day:'2026-11-20',amount:-96,category:'Matériel',label:'12 ballons taille 5'},{id:'l2',club_id:'c-1',account_id:'acc1',day:'2026-11-12',amount:800,category:'Subventions',label:'Subvention de la mairie',action:'École de basket'},{id:'l3',club_id:'c-1',account_id:'acc2',day:'2026-11-08',amount:-35,category:'Buvette et événements',label:'Courses de la buvette'}];
+      const c=await import('/js/core.js'); c.S.cpt=null; c.S.obShow=null; c.S.view=null; c.S.stack=[]; c.S.tab=0; c.S.casq=null; c.S.ftabs={}; c.S.ptab=null; c.S.lf=null; await c.refresh();})""", [f, pres == 'true', sup])
     pg.wait_for_timeout(250)
 
 REPORT = {}

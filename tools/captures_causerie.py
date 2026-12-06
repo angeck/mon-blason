@@ -5,7 +5,7 @@ Le code de l'application tourne en local avec le faux client des tests (tests/fa
 sans pastille TEST. Chaque écran est joué comme dans la présentation (un clic, une capture) et le doigt jaune est posé
 là où le vrai bouton se trouve (data-taps : fractions de la largeur et de la hauteur de la capture).
 Usage : python3 tools/captures_causerie.py [identifiant d'écran ...]   (sans argument : tous ceux qui sont définis)
-        écrans : pres, guide, accueil
+        écrans : pres, guide, comptes (bêta 2.8.0), accueil
 Écrit les images dans /tmp/causerie_shots, remplace celles de causerie.html (écran « pres », « guide ») et img/accueil/.
 """
 import http.server, os, sys, io, re, base64, threading, functools, json
@@ -81,6 +81,40 @@ def ecran_pres(b):
     files.append(shot(pt, 'pres-4')); pt.context.close()
     return files, [taps, [None]]
 
+# bêta 2.8.0 : écran « Les comptes du club » (chantier claude/80) : un trésorier, des comptes et des lignes inventés
+COMPTES = """(async()=>{const D=window.__FAKE;
+  D.club_accounts=[{id:'acc1',club_id:'c-1',name:'Compte courant',kind:'banque',opening:4210,opening_day:'2026-07-01',is_default:true,position:0},{id:'acc2',club_id:'c-1',name:'Caisse',kind:'caisse',opening:120,opening_day:'2026-07-01',is_default:false,position:1},{id:'acc3',club_id:'c-1',name:'Livret',kind:'livret',opening:6000,opening_day:'2026-07-01',is_default:false,position:2}];
+  const L=[['2026-11-28','acc1',-96,'Matériel','12 ballons taille 5',null,'r'],['2026-11-21','acc1',-412,'Arbitrage','Arbitres du week-end',null,'r'],['2026-11-14','acc1',1200,'Subventions','Subvention de la mairie','École de volley',null],['2026-10-20','acc1',2500,'Subventions','Subvention du département','École de volley',null],['2026-10-02','acc1',800,'Sponsors et dons','Garage des Peupliers',null,null],['2026-11-29','acc2',412,'Buvette et événements','Recette du loto',null,null],
+    ['2026-11-08','acc2',-64,'Buvette et événements','Courses de la buvette',null,null],['2026-11-08','acc2',238,'Buvette et événements','Recette de la buvette',null,null],['2026-10-30','acc1',-890,'Déplacements','Car du tournoi de Toussaint',null,'r'],
+    ['2026-10-12','acc1',-38.5,'Frais bancaires','Frais de tenue de compte',null,null],['2026-09-20','acc1',-1240,'Matériel','Maillots de la saison',null,'r'],['2026-09-05','acc1',650,'Sponsors et dons','Boulangerie du centre',null,null]];
+  D.club_ledger=L.map(([day,a,amount,category,label,action,rc],i)=>({id:'cl'+i,club_id:'c-1',account_id:a,day,amount,category,label,action,receipt_path:rc?'c-1/r'+i+'.jpg':null,created_at:day+'T10:00:00Z'}));
+  D.club_budget=[['Cotisations',9800],['Subventions',2500],['Sponsors et dons',1500],['Buvette et événements',900],['Déplacements',2200],['Arbitrage',1800],['Licences et fédération',4200],['Heures des coachs',2600],['Matériel',2100],['Frais bancaires',90]].map(([category,amount])=>({club_id:'c-1',fy_start:'2026-07-01',category,amount}));
+  window.__CPTW=true;
+})()"""
+
+def ecran_comptes(b):
+    """Les comptes du club : ordinateur en grand (En direct, « + Dépense », Bilan), téléphone en petit (En direct)."""
+    pg = newpage(b, PC, 1); pg.evaluate(COMPTES); prep(pg, role='tresorier')
+    pg.click('.tb [data-act=casq][data-v="f:Trésorier"]'); pg.wait_for_timeout(700)
+    pg.locator('[data-act=ftab][data-v=comptes]:visible').first.click(); pg.wait_for_timeout(1200)
+    files, taps = [shot(pg, 'comptes-1')], []
+    dep = pg.locator('[data-act=cptform][data-v=dep]').first
+    taps.append(tap_of(pg, dep, PC)); dep.click(); pg.wait_for_timeout(500)
+    pg.fill('#cl3', '96'); pg.select_option('#cl2', 'Matériel'); pg.fill('#cl4', '12 ballons taille 5')
+    # Chromium des captures sans traduction française du champ fichier : on montre ce qu'affiche Chrome en français
+    pg.evaluate("()=>{const i=document.querySelector('#cl6'); if(!i) return; const s=document.createElement('span'); s.style.cssText='display:inline-flex;align-items:center;gap:8px;font-size:13px'; s.innerHTML='<span style=\"border:1px solid #888;border-radius:4px;padding:2px 8px;background:#efefef\">Choisir un fichier</span>Aucun fichier choisi'; i.replaceWith(s);}")
+    files.append(shot(pg, 'comptes-2'))
+    bil = pg.locator('[data-act=cptview][data-v=bilan]').first
+    taps.append(tap_of(pg, bil, PC)); bil.click(); pg.wait_for_timeout(900)
+    files.append(shot(pg, 'comptes-3')); taps.append(None)
+    pg.context.close()
+    pt = newpage(b, TEL, 600 / 390); pt.evaluate(COMPTES); prep(pt, role='tresorier')
+    pt.evaluate("(async()=>{const {S,render}=await import('/js/core.js'); S.casq='f:Trésorier'; S.ftabs={...(S.ftabs||{}), 'f:Trésorier':'comptes'}; S.view={type:'espace'}; render();})()"); pt.wait_for_timeout(1400)
+    if not pt.locator('[data-cpt], #cptlines').count():
+        pt.locator('[data-act=ftab][data-v=comptes]:visible').first.click(); pt.wait_for_timeout(1200)
+    files.append(shot(pt, 'comptes-4')); pt.context.close()
+    return files, [taps, [None]]
+
 BASKET = """(async()=>{const D=window.__FAKE; const c=D.clubs.find(x=>x.id==='c-1'); Object.assign(c,{name:'US Les Tilleuls',city:'Les Tilleuls',sport:'Basket-ball',color1:'#C9102E',color2:'#FFC93C',crest_bg:null,logo:null}); D.events.forEach(e=>{ if(e.location) e.location=String(e.location).replace('Testville','Tilleuls'); });
   const t9=D.teams.find(t=>t.id==='t-u9'), t11=D.teams.find(t=>t.id==='t-u11'); Object.assign(t9,{name:'U11',category:'U11'}); Object.assign(t11,{name:'U9',category:'U9'});
   D.memberships=D.memberships.filter(m=>!['m1','m3','m9'].includes(m.id)); D.player_parents=[]; window.__ISADM=false; window.__ADMACCT=false;
@@ -140,13 +174,16 @@ def patch_causerie(slide, files, taps_list, only=None):
 if __name__ == '__main__':
     want = sys.argv[1:] or ['pres']
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=['--lang=fr-FR'], env={**os.environ, 'LANG': 'fr_FR.UTF-8', 'LANGUAGE': 'fr'})   # bêta 2.8.0 : champs du navigateur en français (dates, « Choisir un fichier »)
         if 'pres' in want:
             files, taps = ecran_pres(b); print('pres', files, taps)
             patch_causerie('pres', files, taps)
         if 'guide' in want:
             files, taps = ecran_guide(b); print('guide', files, taps)
             patch_causerie('guide', files, taps)
+        if 'comptes' in want:
+            files, taps = ecran_comptes(b); print('comptes', files, taps)
+            patch_causerie('comptes', files, taps)
         if 'accueil' in want:
             print('accueil', image_accueil(b))
         b.close()

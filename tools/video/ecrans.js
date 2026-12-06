@@ -157,8 +157,10 @@ const E = {
       <tr><td class="n">1  Étoile du Plateau</td><td>10</td><td>5</td><td>5</td><td>0</td></tr>
       <tr class="me"><td class="n">2  BC des Tilleuls</td><td>9</td><td>5</td><td>4</td><td>1</td></tr>
       <tr><td class="n">3  Rives de l’Orge BC</td><td>7</td><td>5</td><td>2</td><td>3</td></tr></table></div>
-    <div class="sec"><h3>Matchs à domicile</h3></div>
-    <div class="card"><div class="row"><span class="g"><b>U11 contre l’AS des Peupliers</b><small>Dimanche 13 décembre · 10 h 30</small></span></div></div>
+    <div class="sec"><h3>À venir au club</h3></div>
+    <div class="card"><div style="height:112px;border-radius:12px;background:linear-gradient(135deg,#B5281C,#2F5BFF);display:flex;flex-direction:column;justify-content:flex-end;padding:12px;color:#fff"><small style="opacity:.85">Samedi 19 décembre</small><b style="font-size:21px">Tournoi de Noël</b></div>
+      <div class="row"><span class="g"><b>Tournoi de Noël des U11</b><small>Samedi 19 décembre · 14 h 00 · Gymnase des Tilleuls</small></span><span class="pill ok">Public</span></div>
+      <div class="row sep"><span class="g"><b>U11 contre l’AS des Peupliers</b><small>Dimanche 13 décembre · 10 h 30 · à domicile</small></span></div></div>
     <div class="sec"><h3>Nos gymnases</h3></div>
     <div class="card"><div class="row"><span class="g"><b>Gymnase des Tilleuls</b><small>1 rue Imaginaire, Exempleville</small></span><span class="pill">Itinéraire</span></div><div class="row sep"><span class="g"><b>Salle du Moulin</b><small>2 avenue Modèle, Exempleville</small></span><span class="pill">Itinéraire</span></div></div>
     <div class="sec"><h3>S’inscrire</h3></div>

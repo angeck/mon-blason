@@ -3,7 +3,7 @@
 // Mêmes outils que ecrans.js (hd, tabbar, pg, day, I). Club fictif « BC des Tilleuls » ; tous les noms et les chiffres sont inventés.
 const JOUEUR = 'Joueur · Seniors', SUP = 'Supporteur', COACHU9 = 'Coach · U9 mixte';
 const espace = (k, title, tabs, on, dot) => hd({ roles: true, dot, back: true, kicker: 'Espace ' + k, title, tabs, on });
-const T_TRES = ['Aperçu', 'Cotisations', 'Tarifs', 'Heures des coachs'];
+const T_TRES = ['Aperçu', 'Comptes', 'Cotisations', 'Tarifs', 'Heures des coachs']; // bêta 2.8.0 : onglet « Comptes » (2.4.0)
 const T_SEC = ['Aperçu', 'Licences', 'Fiches', 'Import / export'];
 const T_DT = ['Aperçu', 'Équipes', 'Effectif', 'Exercices', 'Ententes'];
 const T_GES = ['Événements', 'Annonces', 'Vitrine', 'Membres'];
@@ -64,8 +64,9 @@ Object.assign(E, {
     <div class="card"><div class="row"><span class="g"><b>U11</b><small>Mardi 18 h 00 · samedi 14 h 00</small></span><span class="pill">›</span></div>
       <div class="row sep" data-k="u15"><span class="g"><b>U15</b><small>Jeudi 18 h 00 · Salle du Moulin</small></span><span class="pill">›</span></div>
       <div class="row sep"><span class="g"><b>Seniors</b><small>Mardi et jeudi 20 h 00</small></span><span class="pill">›</span></div></div>
-    <div class="sec"><h3>Matchs à domicile</h3></div>
-    <div class="card"><div class="row"><span class="g"><b>Seniors contre l’US du Moulin</b><small>Samedi 12 décembre · 20 h 30</small></span></div></div></div>`, tabbar(4)),
+    <div class="sec"><h3>À venir au club</h3></div>
+    <div class="card"><div style="height:96px;border-radius:12px;background:linear-gradient(135deg,#B5281C,#2F5BFF);display:flex;flex-direction:column;justify-content:flex-end;padding:12px;color:#fff"><small style="opacity:.85">Samedi 12 décembre · 20 h 30</small><b style="font-size:20px">Le derby, à domicile</b></div>
+      <div class="row"><span class="g"><b>Seniors contre l’US du Moulin</b><small>Samedi 12 décembre · 20 h 30 · à domicile</small></span></div></div></div>`, tabbar(4)),
   equipeSup: () => pg(hd({ back: true, sub: SUP, title: 'U15' }) + `<div class="bd">
     <div class="card"><span class="kick">Masculin · Régionale</span><b class="t">U15</b><div class="nums"><div><b>13</b><small>joueurs</small></div><div><b>2</b><small>entraînements par semaine</small></div><div><b>3</b><small>matchs à venir</small></div></div>
       <span class="btn" data-k="suivre">Suivre cette équipe</span></div>
@@ -104,6 +105,31 @@ Object.assign(E, {
       <div class="row sep"><span class="g"><b>U11 et U13 · 140 €</b><small>dont 45 € pour la fédération</small></span><span class="pill ok">OK</span></div>
       <div class="row sep"><span class="g"><b>U15 à Seniors · 170 €</b><small>dont 60 € pour la fédération</small></span><span class="pill ok">OK</span></div>
       <span class="btn" data-k="add">Ajouter ces 5 tarifs</span></div></div>`),
+  // bêta 2.8.0 : l'onglet « Comptes » (bêtas 2.4.0 à 2.6.0)
+  tresComptes: () => pg(espace('Trésorier', 'Trésorier', T_TRES, 'Comptes') + `<div class="bd">
+    <div class="chips"><span class="chip on">En direct</span><span class="chip">Budget</span><span class="chip">Bilan</span></div>
+    <div class="pair"><span class="btn" data-k="dep">+ Dépense</span><span class="btn">+ Recette</span></div>
+    <div class="card hl hide" data-k="form"><b>Nouvelle dépense</b>
+      <div class="fld">Montant payé (€)<i class="e" data-k="mt">…</i></div>
+      <div class="fld">Catégorie<i>Matériel</i></div>
+      <div class="fld">Libellé<i class="e" data-k="lib">…</i></div>
+      <div class="fld">Justificatif<i>Photo du ticket</i></div>
+      <span class="btn" data-k="save">Ajouter la dépense</span></div>
+    <div class="card"><span class="kick">En caisse aujourd’hui</span><b class="t" data-k="tot">2 418 €</b>
+      <div class="row"><span class="g"><b>Compte courant</b></span><b data-k="cc">2 373 €</b></div><div class="row sep"><span class="g"><b>Caisse</b></span><b>45 €</b></div></div>
+    <div class="sec"><h3>Dernières lignes</h3></div>
+    <div class="card"><div class="row hide" data-k="new"><span class="g"><b>12 ballons taille 5</b><small>Aujourd’hui · Matériel · justificatif joint</small></span><span class="pill w">− 96 €</span></div>
+      <div class="row sep"><span class="g"><b>Cotisation · Tom Bernard</b><small>Hier · arrivée toute seule</small></span><span class="pill ok">+ 70 €</span></div>
+      <div class="row sep"><span class="g"><b>Subvention de la mairie</b><small>12 novembre · action École de basket</small></span><span class="pill ok">+ 800 €</span></div></div></div>`),
+  tresBilan: () => pg(espace('Trésorier', 'Trésorier', T_TRES, 'Comptes') + `<div class="bd">
+    <div class="chips"><span class="chip">En direct</span><span class="chip">Budget</span><span class="chip on">Bilan</span></div>
+    <div class="card"><span class="kick">Exercice 2026-2027 · en cours</span><b class="t">+ 3 170 €</b>
+      <div class="nums"><div><b>12 480 €</b><small>recettes</small></div><div><b>9 310 €</b><small>dépenses</small></div><div><b>82 %</b><small>du budget</small></div></div></div>
+    <div class="card"><b>Par catégorie</b>
+      <div class="row"><span class="g"><b>Cotisations</b><small>prévu 11 000 €</small></span><b>10 900 €</b></div>
+      <div class="row sep"><span class="g"><b>Heures des coachs</b><small>prévu 5 000 €</small></span><b>4 120 €</b></div>
+      <div class="row sep"><span class="g"><b>Matériel</b><small>prévu 1 200 €</small></span><b>1 096 €</b></div></div>
+    <span class="btn g" data-k="pdf">Imprimer ou enregistrer en PDF</span><span class="btn g">Exporter en Excel</span></div>`),
   tresCotis: () => pg(espace('Trésorier', 'Trésorier', T_TRES, 'Cotisations') + `<div class="bd">
     <div class="nums"><div><b>134</b><small>payées</small></div><div><b>14</b><small>reste à payer</small></div><div><b>1 260 €</b><small>restent dus</small></div></div>
     <div class="chips"><span class="chip">Toutes</span><span class="chip on">Reste à payer 14</span></div>

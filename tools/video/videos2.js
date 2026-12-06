@@ -65,6 +65,12 @@ Object.assign(VIDEOS, {
       { ecran: 'tresTarifs', dur: 11, ops: [
         { t: 1.4, tap: 'grille' }, { t: 1.6, type: 'grille', text: 'U9 ; 120 ; 35\nU11 ; 140 ; 45\nU13 ; 140 ; 45\nU15 ; 170 ; 60\nSeniors ; 170 ; 60', dur: 1.8 },
         { t: 4.4, tap: 'verif', then: (r) => show(r, 'res') }, { t: 7.6, tap: 'add' }, { t: 8, toast: '5 tarifs ajoutés : les montants dus sont calculés', dur: 2.8 }] }] },
+    { titre: 'Tiens les comptes du club', sous: 'Dépenses et recettes en direct, même depuis le téléphone. Les cotisations arrivent toutes seules.', scenes: [
+      { ecran: 'tresComptes', dur: 11, ops: [
+        { t: 1.6, tap: 'dep', then: (r) => show(r, 'form') }, { t: 2.4, type: 'mt', text: '96', dur: 0.6 }, { t: 3.4, type: 'lib', text: '12 ballons taille 5', dur: 1.4 },
+        { t: 5.8, tap: 'save', then: (r) => { hide(r, 'form'); show(r, 'new'); $k(r, 'tot').textContent = '2 322 €'; $k(r, 'cc').textContent = '2 277 €'; } },
+        { t: 6.2, toast: 'Dépense ajoutée, avec la photo du ticket', dur: 2.6 }] },
+      { ecran: 'tresBilan', dur: 7, ops: [{ t: 3.6, tap: 'pdf' }, { t: 4, toast: 'Le bilan pour l’assemblée générale, en PDF', dur: 2.4 }] }] },
     { titre: 'Note un versement', sous: 'La famille voit sa cotisation payée. L’attestation de paiement est prête en PDF.', scenes: [
       { ecran: 'tresCotis', dur: 3.8, ops: [{ t: 2.6, tap: 'tom' }] },
       { ecran: 'tresJoueur', dur: 10, ops: [
