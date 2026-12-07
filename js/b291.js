@@ -14,6 +14,9 @@ import { planifierBody, presK } from './v310.js';
 import { statsPage, loadStats } from './coach.js';
 
 const TABS = [['effectif', 'Effectif'], ['reglages', 'Réglages'], ['stats', 'Stats'], ['rdv', 'Rendez-vous']];
+// bêta 2.9.2 · page Rencontres (« Pages des équipes ») : les rendez-vous d'abord, l'effectif en lecture
+const TABS_RENC = [['rdv', 'Rendez-vous'], ['effectif', 'Effectif']];
+const tabsOf = (q) => (q.ftab === 'renc' ? TABS_RENC : TABS);
 const FN_EQ = 'equipes'; // onglet « Équipes » des pages Technique et Gestionnaire (js/v44.js)
 
 // D'où vient le toucher ? 'pres' (espace Président ou Vice-président), la clé d'une page de fonction ('f:…' ou 'v:…'), sinon null
@@ -21,7 +24,7 @@ function ctxOf() {
   const v = S.view || {};
   const ft = document.querySelector('main [data-act=ftab][aria-current=page], [data-act=ftab][aria-current=page]');
   if (ft && ['espace', 'fview', 'rub'].includes(v.type)) {
-    if (ft.dataset.v === FN_EQ) return ft.dataset.k;
+    if (ft.dataset.v === FN_EQ || ft.dataset.v === 'renc') return ft.dataset.k;
     // l'Aperçu de la Technique (tableau des équipes) : l'équipe s'ouvre dans l'onglet Équipes de la même page
     if (ft.dataset.v === 'ap_technique' && document.querySelector(`[data-act=ftab][data-k="${CSS.escape(ft.dataset.k)}"][data-v=${FN_EQ}]`)) { S.ftabs = S.ftabs || {}; S.ftabs[ft.dataset.k] = FN_EQ; return ft.dataset.k; }
     return null;
@@ -39,7 +42,7 @@ function statsLoad(tid) {
 function page(q) {
   const t = team(q.id);
   if (!t || t.deleted_at) { S.peq = null; return ''; }
-  const nav = `<div class="chips peqtabs" role="tablist" aria-label="Onglets de l’équipe ${esc(t.name)}">${TABS.map(([k, l]) => `<button class="chip" role="tab" data-act="peqtab" data-v="${k}" aria-pressed="${q.tab === k}" aria-selected="${q.tab === k}">${l}</button>`).join('')}</div>`;
+  const nav = `<div class="chips peqtabs" role="tablist" aria-label="Onglets de l’équipe ${esc(t.name)}">${tabsOf(q).map(([k, l]) => `<button class="chip" role="tab" data-act="peqtab" data-v="${k}" aria-pressed="${q.tab === k}" aria-selected="${q.tab === k}">${l}</button>`).join('')}</div>`;
   const sub = [t.category && t.category !== t.name ? t.category : '', t.state === 'Fantôme' ? 'mode fantôme' : t.state === 'Archivée' ? 'archivée' : ''].filter(Boolean).join(' · ');
   let body;
   if (q.tab === 'reglages') body = teamPage(q.id, { part: 'reglages', inline: true });
@@ -54,12 +57,12 @@ function page(q) {
 const presEquipes0 = hooks.presEquipes;
 hooks.presEquipes = (...a) => (S.peq && S.peq.ctx === 'pres' && team(S.peq.id) ? `<div class="dash" data-pro="1">${page(S.peq)}</div>` : presEquipes0(...a));
 
-// Pages Technique et Gestionnaire de l'appli : onglet « Équipes »
+// Pages Technique et Gestionnaire de l'appli : onglet « Équipes » ; page Rencontres : « Pages des équipes » (bêta 2.9.2)
 const fnSpace0 = hooks.fnSpace;
 hooks.fnSpace = (f, mine) => {
   const o = fnSpace0(f, mine);
   const key = (mine ? 'f:' : 'v:') + f;
-  if (o && S.peq && S.peq.ctx === key && (S.ftabs || {})[key] === FN_EQ && team(S.peq.id)) o.body = page(S.peq) + '<span data-pro="1" hidden></span>';
+  if (o && S.peq && S.peq.ctx === key && (S.ftabs || {})[key] === S.peq.ftab && team(S.peq.id)) o.body = page(S.peq) + '<span data-pro="1" hidden></span>';
   return o;
 };
 
@@ -71,7 +74,8 @@ Object.assign(ACTIONS, {
     const ctx = ctxOf();
     if (!ctx || !team(d.id)) { S.peq = null; return tsopen0(el, d); }
     if (ctx === 'pres') S.ptab = 'equipes'; // une tuile d'équipe de la Vue d'ensemble ouvre l'équipe dans l'onglet Équipes
-    S.peq = { ctx, id: d.id, tab: 'effectif' }; S.sel = null; S.tsp = null;
+    const ftab = ctx === 'pres' ? null : (S.ftabs || {})[ctx] || FN_EQ;
+    S.peq = { ctx, ftab, id: d.id, tab: ftab === 'renc' ? 'rdv' : 'effectif' }; S.sel = null; S.tsp = null;
     render(); top();
   },
   peqtab: (el, d) => { if (!S.peq) return; S.peq.tab = d.v; S.sel = null; render(); },

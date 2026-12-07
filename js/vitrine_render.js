@@ -39,6 +39,19 @@ export function makeRender(V, opts = {}) {
     const pal = [club, ...PALETTE.filter((c) => c.toLowerCase() !== String(club).toLowerCase())];
     return Object.fromEntries(names.map((n, i) => [n, pal[i % pal.length]]));
   }
+  // bêta 2.9.2 · n° 355 : deux équipes au même moment (même gymnase ou non) se partagent la colonne du jour, côte à côte
+  function lanes(list) {
+    const it = list.map((s) => { const a = toMin(s.start); return { s, a, b: a + (+s.min || 90) }; }).sort((p, q) => p.a - q.a || p.b - q.b);
+    let group = [], end = -1, ends = [];
+    const close = () => { const n = ends.length; group.forEach((g) => { g.n = n; }); group = []; ends = []; };
+    for (const g of it) {
+      if (g.a >= end && group.length) close();
+      let i = ends.findIndex((e) => e <= g.a); if (i < 0) { i = ends.length; ends.push(g.b); } else ends[i] = g.b;
+      g.i = i; group.push(g); end = Math.max(end, g.b);
+    }
+    close();
+    return it;
+  }
   function planning(d) {
     const slots = arr(d.slots), teams = Object.fromEntries(arr(d.teams).map((t) => [t.id, t])), club = d.club.color1;
     const hidden = arr(d.teams).filter((t) => t.slots_hidden).map((t) => t.name);
@@ -50,8 +63,9 @@ export function makeRender(V, opts = {}) {
     const short = innerWidth < 960;
     const cal = `<div class="carte cal"><div class="calrow"><div class="ax"></div>${show.map((x) => `<div class="calday"><h4>${short ? DAYS[x - 1].slice(0, 3) + '.' : DAYS[x - 1]}</h4></div>`).join('')}</div>
       <div class="calrow"><div class="ax" style="height:${H}px">${Array.from({ length: t1 - t0 }, (_, i) => `<span class="calax" style="top:${i * pxH - 8}px">${t0 + i} h</span>`).join('')}</div>
-      ${show.map((x) => `<div class="calday"><div class="calcol" style="height:${H}px">${slots.filter((s) => +s.day === x).map((s) => { const a = toMin(s.start), b = a + (+s.min || 90);
-        return `<div class="slot" style="top:${(a / 60 - t0) * pxH + 2}px;height:${((b - a) / 60) * pxH - 4}px;background:${col[s.gym || 'Lieu à préciser']}"><b>${esc(teams[s.team]?.name || 'Équipe')}</b><span>${hmC(a)}–${hmC(b)}</span></div>`; }).join('')}</div></div>`).join('')}</div></div>`;
+      ${show.map((x) => `<div class="calday"><div class="calcol" style="height:${H}px">${lanes(slots.filter((s) => +s.day === x)).map(({ s, a, b, i, n }) => {
+        const pos = n > 1 ? `left:calc(${(i * 100) / n}% + 2px);right:auto;width:calc(${100 / n}% - 4px);padding:6px ${n > 2 ? 3 : 6}px` : '';
+        return `<div class="slot${n > 1 ? ' slotn' : ''}" style="top:${(a / 60 - t0) * pxH + 2}px;height:${((b - a) / 60) * pxH - 4}px;${pos};background:${col[s.gym || 'Lieu à préciser']}" title="${esc(teams[s.team]?.name || 'Équipe')} · ${hmC(a)}–${hmC(b)}"><b>${esc(teams[s.team]?.name || 'Équipe')}</b><span>${hmC(a)}–${hmC(b)}</span></div>`; }).join('')}</div></div>`).join('')}</div></div>`;
     const list = `<div class="carte callist">${days.map((x) => `<div class="d"><b>${DAYS[x - 1]}</b>${slots.filter((s) => +s.day === x).map((s) => { const a = toMin(s.start), b = a + (+s.min || 90);
       return `<div class="l"><span class="dot" style="background:${col[s.gym || 'Lieu à préciser']}"></span><span style="flex:0 0 130px">${hmOf(a)} – ${hmOf(b)}</span><b style="flex:1;min-width:0">${esc(teams[s.team]?.name || 'Équipe')}</b></div>`; }).join('')}</div>`).join('')}</div>`;
     const legend = `<div class="legend">${Object.entries(col).filter(([g]) => slots.some((x) => (x.gym || 'Lieu à préciser') === g)).map(([g, c]) => `<span><span class="dot" style="background:${c}"></span>${esc(g)}</span>`).join('')}${hidden.length ? `<span>${esc(hidden.join(', '))} : horaires sur demande</span>` : ''}</div>`;

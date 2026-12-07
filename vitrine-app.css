@@ -141,3 +141,7 @@
 /* fonds clairs de la vitrine : couleurs du thème de l'application (clair ou sombre) */
 .vitin .gym .map{background:var(--pc-bleu-pale);color:var(--pc-action)}
 .vitin .pill.ko{background:var(--pc-trait);color:var(--pc-texte-ecran)}
+
+/* bêta 2.9.2 · n° 355 : créneaux au même moment côte à côte */
+.vitin .slot.slotn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vitin .slot.slotn span{display:block;white-space:normal;overflow:hidden;line-height:1.15}

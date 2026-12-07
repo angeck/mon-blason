@@ -213,3 +213,7 @@ button{font:inherit}
 .evimg.none b{font-family:var(--titre);font-size:22px;line-height:1.15}
 .evt{padding:14px 16px;display:flex;flex-direction:column;gap:4px}
 .evt .pill{align-self:flex-start}.evt b{font-size:18px}.evt .doux{font-size:14px}
+
+/* bêta 2.9.2 · n° 355 : créneaux au même moment côte à côte */
+.slot.slotn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.slotn span{display:block;white-space:normal;overflow:hidden;line-height:1.15}
