@@ -11,6 +11,7 @@ import { micBtn } from './dictee.js'; // bêta 1.2.0 · n° 265 : dicter la desc
 import { loadXlsx } from './equipe.js';
 import { openStatsPdf } from './statspdf.js'; // bêta 1.5.0 · n° 279
 import { showDoc } from './docview.js'; // bêta 1.5.1 · n° 285
+import { docPage, docRef, colorsOf } from './docframe.js'; // bêta 2.9.0 · n° 280
 import { loadDuplicates, dupBlock, dupListBlock } from './v410.js';
 
 export const CATS = ['Échauffement', 'Technique', 'Tactique', 'Physique', 'Jeu', 'Retour au calme'];
@@ -474,13 +475,16 @@ export function openPlanForEvent(e) {
   S.plan = { club: S.clubId, id: p.id, title: p.title, team_id: p.team_id || '', event_id: p.event_id || '', notes: p.notes || '', items: [...(p.items || [])] }; savePlanLocal(); S.ctab = 'seance';
 }
 export const plansForEvent = (eid) => (S.evPlans || []).filter((p) => p.event_id === eid);
-function printHtml(title, body) {
-  const c = club()?.color1 || '#2F5BFF';
-  showDoc(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:Figtree,Arial,sans-serif;color:#0B2416;margin:24px}h1{font-size:22px;margin:0 0 4px;color:${c}}p{margin:4px 0}table{border-collapse:collapse;width:100%;font-size:12px;margin-top:12px}th{background:${c};color:${onColor(c)};text-align:left}th,td{border:1px solid #CCD3E0;padding:4px 6px}td.P{background:#C8F0D4}td.R{background:#FFE8A3}td.A{background:#FFC9C9}.ex{border:1px solid #CCD3E0;border-radius:10px;padding:10px;margin:10px 0;page-break-inside:avoid}.ex svg{max-width:360px}.foot{margin-top:16px;font-size:11px;color:#667}@page{margin:12mm}</style></head><body>${body}<p class="foot">${esc(BRAND.name)} · ${esc(club()?.name || '')} · imprimé le ${new Date().toLocaleDateString('fr-FR')}</p></body></html>`, { title }); // bêta 1.5.1 · n° 285 : dans l'appli
+// bêta 2.9.0 · n° 280 : en-tête et pied de page des convocations (js/docframe.js), contenu inchangé
+function printHtml(title, body, o = {}) {
+  const c = club() || {}, { soft } = colorsOf(c);
+  showDoc(docPage({ club: c, title: title + ' · ' + (c.name || ''), tag: o.tag, ref: docRef(o.prefix || 'DOC', title), landscape: o.landscape, body,
+    css: `.ct h1{font-size:24px}.ct table{font-size:12px}.ct td.P{background:#C8F0D4}.ct td.R{background:#FFE8A3}.ct td.A{background:#FFC9C9}.ct td{border:1px solid ${soft}}
+.ex{border:1px solid #D8DCEA;border-radius:12px;padding:12px;margin:10px 0;page-break-inside:avoid}.ex svg{max-width:360px;display:block;margin:8px 0}` }), { title }); // bêta 1.5.1 · n° 285 : dans l'appli
 }
 function printPlan(p) {
   const e = S.events.find((x) => x.id === p.event_id);
-  printHtml(p.title, `<h1>${esc(p.title)}</h1><p>${[teamName(p.team_id), e ? fmtShort(e.starts_at) : '', fmtMin(planTotal(p))].filter(Boolean).map(esc).join(' · ')}</p>${p.notes ? `<p><b>Notes :</b> ${esc(p.notes)}</p>` : ''}${p.items.map((x, i) => `<div class="ex"><b>${i + 1}. ${esc(x.title)}</b> · ${esc(x.category || '')} · ${fmtMin(x.minutes)}${x.steps?.frames?.length && hooks.stepsMini ? hooks.stepsMini(x) + (x.steps.frames.map((f, j) => f.c ? `<p>${j + 1}. ${esc(f.c)}</p>` : '').join('')) : x.diagram?.length ? courtSvg(x.sport === 'Tous les sports' ? club()?.sport : x.sport, x.diagram, false) : ''}<p style="white-space:pre-wrap">${esc(x.description || '')}</p></div>`).join('')}`);
+  printHtml(p.title, `<h2>Séance d’entraînement</h2><h1>${esc(p.title)}</h1><p>${[teamName(p.team_id), e ? fmtShort(e.starts_at) : '', fmtMin(planTotal(p))].filter(Boolean).map(esc).join(' · ')}</p>${p.notes ? `<p><b>Notes :</b> ${esc(p.notes)}</p>` : ''}${p.items.map((x, i) => `<div class="ex"><b>${i + 1}. ${esc(x.title)}</b> · ${esc(x.category || '')} · ${fmtMin(x.minutes)}${x.steps?.frames?.length && hooks.stepsMini ? hooks.stepsMini(x) + (x.steps.frames.map((f, j) => f.c ? `<p>${j + 1}. ${esc(f.c)}</p>` : '').join('')) : x.diagram?.length ? courtSvg(x.sport === 'Tous les sports' ? club()?.sport : x.sport, x.diagram, false) : ''}<p style="white-space:pre-wrap">${esc(x.description || '')}</p></div>`).join('')}`, { tag: 'Séance', prefix: 'SE' });
 }
 
 // ---------- statistiques ----------
@@ -546,7 +550,7 @@ async function statsXlsx() {
 function statsPdf() {
   const st = S.st, evs = [...new Map(st.detail.map((d) => [d.event_id, d])).values()].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
   const dd = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-  printHtml('Présences ' + teamName(st.team), `<h1>Présences · ${esc(teamName(st.team))}</h1><p>${plural(evs.length, 'séance pointée', 'séances pointées')} · P présent, R retard, A absent</p><table><thead><tr><th>Joueur</th>${evs.map((e) => `<th>${dd(e.starts_at)}</th>`).join('')}<th>Assiduité</th><th>Oui mais absent</th></tr></thead><tbody>${st.rows.map((r) => `<tr><td>${esc(r.first_name)} ${esc(r.last_name)}</td>${evs.map((e) => { const s = ST[(st.detail.find((d) => d.event_id === e.event_id && d.player_id === r.player_id) || {}).status]; return `<td class="${s ? s[0] : ''}">${s ? s[0] : ''}</td>`; }).join('')}<td>${pct(r.present + r.late, r.sessions)}</td><td>${r.yes_absent}</td></tr>`).join('')}</tbody></table>`);
+  printHtml('Présences ' + teamName(st.team), `<h2>Feuille de présences</h2><h1>${esc(teamName(st.team))}</h1><p>${plural(evs.length, 'séance pointée', 'séances pointées')} · P présent, R retard, A absent</p><table><thead><tr><th>Joueur</th>${evs.map((e) => `<th>${dd(e.starts_at)}</th>`).join('')}<th>Assiduité</th><th>Oui mais absent</th></tr></thead><tbody>${st.rows.map((r) => `<tr><td>${esc(r.first_name)} ${esc(r.last_name)}</td>${evs.map((e) => { const s = ST[(st.detail.find((d) => d.event_id === e.event_id && d.player_id === r.player_id) || {}).status]; return `<td class="${s ? s[0] : ''}">${s ? s[0] : ''}</td>`; }).join('')}<td>${pct(r.present + r.late, r.sessions)}</td><td>${r.yes_absent}</td></tr>`).join('')}</tbody></table>`, { tag: 'Feuille de présences', prefix: 'PR', landscape: evs.length > 10 });
 }
 
 // ---------- heures des coachs ----------

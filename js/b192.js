@@ -55,5 +55,5 @@ const vitSlug = () => {
 hooks.vitrineCard = () => {
   const s = vitSlug(); if (!s) return '';
   const href = new URL('./' + s, location.href.split('#')[0].replace(/[^/]*$/, '')).href;
-  return `<div class="card" data-anchor="clubvitrine"><div class="row static"><span class="g">Vitrine du club<small>La page publique du club : planning, équipes, gymnases, contact.</small></span><a class="btn small main" href="${esc(href)}" target="_blank" rel="noopener">${icon('search', 18)}Voir la vitrine</a></div></div>`;
+  return `<div class="card" data-anchor="clubvitrine"><div class="row static"><span class="g">Vitrine du club<small>La page publique du club : calendrier des entraînements, équipes, gymnases, contact.</small></span><a class="btn small main" href="${esc(href)}" target="_blank" rel="noopener">${icon('search', 18)}Voir la vitrine</a></div></div>`;
 };

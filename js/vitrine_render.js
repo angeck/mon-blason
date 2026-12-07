@@ -42,7 +42,7 @@ export function makeRender(V, opts = {}) {
   function planning(d) {
     const slots = arr(d.slots), teams = Object.fromEntries(arr(d.teams).map((t) => [t.id, t])), club = d.club.color1;
     const hidden = arr(d.teams).filter((t) => t.slots_hidden).map((t) => t.name);
-    if (!slots.length) return `<div class="carte" style="padding:20px"><p class="empty">${hidden.length ? 'Horaires sur demande : écris au club.' : 'Le planning de la saison sera bientôt en ligne.'}</p></div>`;
+    if (!slots.length) return `<div class="carte" style="padding:20px"><p class="empty">${hidden.length ? 'Horaires sur demande : écris au club.' : 'Le calendrier des entraînements sera bientôt en ligne.'}</p></div>`;
     const col = gymColors(arr(d.allSlots || slots), club), days = [...new Set(slots.map((s) => +s.day))].sort();
     const show = [1, 2, 3, 4, 5].concat(days.filter((x) => x > 5)).filter((x) => days.includes(x) || x <= 5);
     const t0 = Math.floor(Math.min(...slots.map((s) => toMin(s.start))) / 60), t1 = Math.ceil(Math.max(...slots.map((s) => toMin(s.start) + (+s.min || 90))) / 60);
@@ -99,7 +99,7 @@ export function makeRender(V, opts = {}) {
       if (!p && !vals.length) return '';
       return `<div class="grid2" style="align-items:start"><div><h2 class="h2">Le club</h2><p style="margin:0" class="doux">${esc(p)}</p></div>${vals.length ? `<div class="chips" style="align-content:flex-start">${vals.map((v) => `<span class="chip">${esc(v)}</span>`).join('')}</div>` : '<div></div>'}</div>`;
     }
-    if (k === 'planning') return `<div class="vhead"><div><h2 class="h2" style="margin-bottom:4px">Planning de la semaine</h2><div class="doux" style="font-size:15px">Entraînements de la saison ${esc(d.season)}</div></div></div>${planning(d)}${teamsBlock(d)}`;
+    if (k === 'planning') return `<div class="vhead"><div><h2 class="h2" style="margin-bottom:4px">Calendrier des entraînements</h2><div class="doux" style="font-size:15px">Entraînements de la saison ${esc(d.season)}</div></div></div>${planning(d)}${teamsBlock(d)}`;
     if (k === 'matchs') {
       // bêta 2.3.0 · n° 345 : les rendez-vous rendus publics (cartes avec affiche), puis les autres matchs à domicile
       const evs = upEvents(d), same = (x) => evs.some((e) => +new Date(e.at) === +new Date(x.at) && String(arr(e.team_ids).sort()) === String(arr(x.team_ids).sort()));
@@ -153,7 +153,8 @@ export function makeRender(V, opts = {}) {
   }
 
   function blocks(d) {
-    const order = V.ed ? V.draft.order : orderOf(d.layout), hidden = new Set(V.ed ? V.draft.hidden : arr(d.layout?.hidden));
+    const order = V.ed ? V.draft.order : orderOf(d.layout, upEvents(d).length > 0),   // bêta 2.9.0 · n° 352
+      hidden = new Set(V.ed ? V.draft.hidden : arr(d.layout?.hidden));
     return order.map((k, i) => {
       const h = body(k, d), off = hidden.has(k);
       if (!V.ed) return off || !h ? '' : `<section class="blk" data-b="${k}">${h}</section>`;

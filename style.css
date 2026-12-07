@@ -1287,3 +1287,48 @@ button:not(:disabled):active,a.btn:active,[role=button]:active{opacity:.72}
 .cpt .bilchk{margin-top:10px;padding:10px 14px;border:3px solid var(--pc-jaune);border-radius:18px;background:var(--pc-attente-fond)}
 .cpt .bilset{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:15px}
 @media (max-width:599px){.cpt .bdin{width:84px}.cpt .bdt td,.cpt .bilt td,.cpt .bdt th[scope=row],.cpt .bilt th[scope=row]{padding:8px 6px;font-size:14px}}
+/* bêta 2.9.0 · n° 353 : « Qui fait quoi au bureau ? » (js/b290.js) ; ordinateur : titres à plat ; tablette et téléphone : titres à la verticale, pastilles réduites */
+.qfp .qfback{align-self:flex-start;border-radius:999px}
+.qfp .qft{margin:4px 0 0;font-size:26px;color:var(--pc-titre)}
+.qfleg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:15px;color:var(--pc-texte-doux)}
+.qfleg span:not(.qf):not(.lg):not(.sm):not(.sr){margin-right:8px}
+.qftel{display:none}
+.qfwrap{padding:6px 10px;overflow-x:auto}
+.qftab{width:100%;border-collapse:collapse;font-size:15px}
+.qftab thead th{font-size:14px;font-weight:700;color:var(--pc-texte-doux);text-align:center;padding:12px 6px;white-space:nowrap}
+.qftab thead th:first-child{text-align:left}
+.qftab tbody tr{border-top:1px solid var(--pc-trait)}
+.qftab tbody th{text-align:left;font-weight:400;padding:0;min-width:200px;max-width:300px}
+.qftab td{text-align:center;padding:8px 6px}
+.qfn{all:unset;display:block;cursor:default;padding:10px 6px;width:100%;box-sizing:border-box}
+.qfn b{display:block;font-size:16px;color:var(--pc-titre)}
+.qfn small{display:block;font-size:13px;color:var(--pc-texte-doux);margin-top:2px;line-height:1.4}
+.qf{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+.qf.ok{width:30px;height:30px;border-radius:50%;background:var(--pc-oui-fond);color:var(--pc-oui-texte)}
+.qf.part .lg,.qf.read .lg{padding:3px 12px;border-radius:999px;font-weight:700;font-size:14px}
+.qf.part .lg,.qf.part .sm{background:var(--pc-attente-fond);color:var(--pc-attente-texte)}
+.qf.read .lg,.qf.read .sm{background:var(--pc-bleu-pale);color:var(--pc-action)}
+.qf .sm{display:none;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.qf.no{color:var(--pc-texte-doux)}
+@media (max-width:959px){
+  .qftab thead th:not(:first-child){vertical-align:bottom;padding:8px 2px}
+  .qftab thead th:not(:first-child) span{writing-mode:vertical-rl;transform:rotate(180deg);display:inline-block}
+  .qftab td{padding:6px 2px}
+  .qf .lg{display:none}
+  .qf .sm{display:inline-flex}
+  .qftab tbody th{min-width:150px}
+}
+@media (max-width:599px){
+  .qftel{display:block}
+  .qfn{cursor:pointer}
+  .qfd{display:none}
+  .qftab tr.open .qfd{display:inline}
+  .qftab tbody th{min-width:0;width:112px;max-width:112px}
+  .qfn{padding:10px 4px 10px 2px}
+  .qfn b{font-size:15px;overflow-wrap:anywhere}
+  .qftab td{padding:6px 1px}
+  .qftab thead th:not(:first-child){padding:8px 1px}
+  .qf.ok,.qf .sm{width:24px;height:24px}
+  .qf.ok svg{width:14px;height:14px}
+  .qfwrap{padding:4px 4px}
+}

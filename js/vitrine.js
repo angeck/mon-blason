@@ -24,7 +24,7 @@ const arr = (x) => (Array.isArray(x) ? x : []);
 const txt = (x) => (typeof x === 'string' ? x.trim() : '');
 
 // ---------- blocs ----------
-import { BLOCKS, orderOf } from './vitrine_blocs.js';
+import { BLOCKS, orderOf, sameAsDefault } from './vitrine_blocs.js';
 import { makeRender } from './vitrine_render.js';
 const LABEL = Object.fromEntries(BLOCKS);
 
@@ -60,7 +60,7 @@ function inkOn(hex) {
 // ---------- bêta 1.11.0 (Gaël, 1er décembre, claude/75 partie E) : page d'une équipe = la vitrine filtrée sur cette équipe ----------
 // la page a une balise <base> : un lien « #… » seul partirait vers l'accueil ; on garde l'adresse de la vitrine
 const here = (h) => location.pathname + location.search + h;
-const { eur, feeRows, ic, planning, teamsBlock, when, body, blocks, teamMatches, teamBlocks, evOf, eventBlocks, evWhen } = makeRender(V, { here, app: APP }); // bêta 1.11.0 : blocs partagés (js/vitrine_render.js) ; 2.3.0 : rendez-vous publics
+const { eur, feeRows, ic, planning, teamsBlock, when, body, blocks, teamMatches, teamBlocks, evOf, eventBlocks, evWhen, upEvents } = makeRender(V, { here, app: APP }); // bêta 1.11.0 : blocs partagés (js/vitrine_render.js) ; 2.3.0 : rendez-vous publics
 // bêta 2.3.0 · n° 345 : fiche d'un rendez-vous rendu public (#ev=…), l'adresse partagée sur les réseaux
 const curEvent = () => { const m = /^#ev=([0-9a-f-]{36})$/i.exec(location.hash || ''); return m && V.d ? evOf(V.d, m[1]) : null; };
 // les affiches : liens signés lus sans compte (la base ne les ouvre que pour un rendez-vous public à venir)
@@ -153,14 +153,15 @@ function refill(v) { const f = $('#vf'); if (!f) return; Object.entries(v).forEa
 // ---------- édition ----------
 function startEdit() {
   const d = V.d;
-  V.draft = { order: orderOf(d.layout), hidden: arr(d.layout?.hidden).filter((k) => LABEL[k]), slots_hidden: arr(d.teams).filter((t) => t.slots_hidden).map((t) => t.id),
+  V.draft = { order: orderOf(d.layout, upEvents(d).length > 0), hidden:   // bêta 2.9.0 · n° 352 : le mode édition montre l'ordre réellement affiché
+    arr(d.layout?.hidden).filter((k) => LABEL[k]), slots_hidden: arr(d.teams).filter((t) => t.slots_hidden).map((t) => t.id),
     team_status: Object.fromEntries(arr(d.teams).map((t) => [t.id, t.status === 'complet' ? 'complet' : 'recrute'])) };
   V.ed = true; page(); scrollTo(0, 0);
 }
 async function save() {
   V.busy = true; page();
   const d = V.d, ts = Object.fromEntries(Object.entries(V.draft.team_status).filter(([, v]) => v === 'complet'));
-  const { error } = await sb.rpc('vitrine_save', { p_club: d.club.id, p_patch: { layout: { order: V.draft.order, hidden: V.draft.hidden }, slots_hidden: V.draft.slots_hidden, team_status: ts } });
+  const { error } = await sb.rpc('vitrine_save', { p_club: d.club.id, p_patch: { layout: { order: sameAsDefault(V.draft.order, upEvents(d).length > 0) ? [] : V.draft.order, hidden: V.draft.hidden },   /* bêta 2.9.0 · n° 352 : un ordre resté par défaut n'est pas enregistré comme « rangé à la main » */ slots_hidden: V.draft.slots_hidden, team_status: ts } });
   V.busy = false;
   if (error) { toast(error.message || 'Pas enregistré : réessaie.'); page(); return; }
   V.ed = false; toast('Vitrine enregistrée.'); await load();

@@ -805,7 +805,7 @@ with sync_playwright() as p:
     check('3.2 : réglage « les coachs voient les cotisations »', pg.evaluate("window.__FAKE.clubs.find(c => c.id === 'c-1').coach_sees_fees === false"))
     act('[data-act=ptab][data-v=bureau]'); act('main .bhead [data-act=fonctions]')
     check('3.2 : fonctions du bureau', has('Fonctions du bureau') and has('Nommer'))
-    check('n° 114 · les droits de chaque fonction avant de confirmer, nouveaux noms', has('Ce que donne chaque fonction') and has('Contact rencontres') and has('Directeur technique') and not has('Coordinateur'))
+    check('n° 114 · le bouton « Qui fait quoi ? » (n° 353) avant de confirmer, nouveaux noms', has('Qui fait quoi ?') and has('Contact rencontres') and has('Directeur technique') and not has('Coordinateur'))
     pg.select_option('[data-fonc=m1]', 'Secrétaire'); pg.wait_for_timeout(300)
     check('3.2 : fonction changée par le président', pg.evaluate("window.__CALLS.some(c => c[1] === 'set_bureau_fonction' && c[2].p_fonction === 'Secrétaire')"))
     shot('28-fonctions')

@@ -50,7 +50,7 @@ with sync_playwright() as p:
     check('B · onglet Club : la vitrine est lue pour les membres (vitrine_member)', calls(pg, 'vitrine_member') >= 1)
     check('B · onglet Club : chiffres sous l’en-tête (équipes, licenciés, gymnases)', pg.locator('.tview .tvnums > div').count() == 3 and 'licencié' in t)
     check('B · onglet Club : le code pour rejoindre et les contacts restent (pas publics)', 'code pour rejoindre' in t and 'contacter le club' in t)
-    check('B · onglet Club : les blocs de la vitrine (planning, nos équipes, gymnases, s’inscrire)', all(x in t for x in ['planning de la semaine', 'nos équipes', 'nos gymnases', 's’inscrire']))
+    check('B · onglet Club : les blocs de la vitrine (planning, nos équipes, gymnases, s’inscrire)', all(x in t for x in ['calendrier des entraînements', 'nos équipes', 'nos gymnases', 's’inscrire']))
     check('B · onglet Club : pas de double bandeau (pas d’en-tête de la vitrine)', pg.locator('.vitin .vhd, .vitin .vhero').count() == 0)
     check('B · membre : pas de « Venir faire un essai » ni de formulaire', not pg.locator('.vitin [data-a=form]').first.is_visible() if pg.locator('.vitin [data-a=form]').count() else True)
     check('B · vitrine pas publiée : pas de lien vers la page publique', 'page publique du club' not in t)

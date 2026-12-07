@@ -5,6 +5,8 @@
 //   Les écrans de ce fichier sont appelés par js/b240.js (onglet « Comptes », vues « Budget » et « Bilan »).
 import { S, sb, esc, run, toast, render, hooks, ACTIONS, FORMS, CHANGES, armed, isArmed, plural, num, isPresident, club, download } from './core.js';
 import { loadXlsx } from './equipe.js';
+import { docPage, docRef } from './docframe.js'; // bêta 2.9.0 · n° 280
+import { showDoc } from './docview.js';
 
 const ui = () => hooks.cptUi();
 const r2 = (n) => Math.round((+n || 0) * 100) / 100;
@@ -130,17 +132,16 @@ export function bilanView(m, w) {
 // ---------- impression (le navigateur propose « Enregistrer en PDF ») ----------
 function printHtml(m, f, p) {
   const { REC, DEP } = hooks.cptCats, cname = club()?.name || '', showP = p.tr || p.td;
-  const t = (title, cats, real, prev, total, bt, pt) => `<h2>${title}</h2><table><tr><th>Catégorie</th><th>Réel</th>${f.hasBudget ? '<th>Budget</th>' : ''}${showP ? `<th>${fyLabel(p.start)}</th>` : ''}</tr>${cats.filter((c) => real[c] || f.budget[c] || prev[c]).map((c) => `<tr><td>${esc(c)}</td><td>${fmt(real[c] || 0)}</td>${f.hasBudget ? `<td>${f.budget[c] ? fmt(f.budget[c]) : '—'}</td>` : ''}${showP ? `<td>${prev[c] ? fmt(prev[c]) : '—'}</td>` : ''}</tr>`).join('')}<tr class="t"><td>Total</td><td>${fmt(total)}</td>${f.hasBudget ? `<td>${fmt(bt)}</td>` : ''}${showP ? `<td>${fmt(pt)}</td>` : ''}</tr></table>`;
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Bilan ${esc(cname)} ${fyLabel(f.start)}</title><style>
-    body{font-family:system-ui,sans-serif;color:#11162E;margin:24px;font-size:12pt}h1{font-size:20pt;margin:0 0 4px}h2{font-size:14pt;margin:22px 0 6px}p{margin:0 0 8px;color:#4A5068}
-    table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #D8DCEA;padding:6px 8px;text-align:right}th:first-child,td:first-child{text-align:left}tr.t td{font-weight:700;border-top:2px solid #11162E}
-    .r{font-size:14pt;font-weight:700}@page{margin:15mm}</style></head><body>
-    <h1>${esc(cname)} · bilan de l’exercice ${fyLabel(f.start)}</h1><p>Du ${dlong(f.start)} au ${dlong(f.end)}${stateOf(f) === 'cours' ? ' (exercice en cours, chiffres au ' + dlong(today()) + ')' : stateOf(f) === 'clos' ? ' · exercice clos' : ''}.</p>
-    <p class="r">Recettes ${fmt(f.tr)} · Dépenses ${fmt(f.td)} · Résultat ${signed(f.res)}</p>
+  const t = (title, cats, real, prev, total, bt, pt) => `<h3>${title}</h3><table><tr><th>Catégorie</th><th>Réel</th>${f.hasBudget ? '<th>Budget</th>' : ''}${showP ? `<th>${fyLabel(p.start)}</th>` : ''}</tr>${cats.filter((c) => real[c] || f.budget[c] || prev[c]).map((c) => `<tr><td>${esc(c)}</td><td>${fmt(real[c] || 0)}</td>${f.hasBudget ? `<td>${f.budget[c] ? fmt(f.budget[c]) : '—'}</td>` : ''}${showP ? `<td>${prev[c] ? fmt(prev[c]) : '—'}</td>` : ''}</tr>`).join('')}<tr class="t"><td>Total</td><td>${fmt(total)}</td>${f.hasBudget ? `<td>${fmt(bt)}</td>` : ''}${showP ? `<td>${fmt(pt)}</td>` : ''}</tr></table>`;
+  // bêta 2.9.0 · n° 280 : en-tête et pied de page des convocations (js/docframe.js)
+  const body = `<h2>Bilan de l’exercice ${fyLabel(f.start)}</h2><h1>${esc(cname)}</h1><p class="sm">Du ${dlong(f.start)} au ${dlong(f.end)}${stateOf(f) === 'cours' ? ' (exercice en cours, chiffres au ' + dlong(today()) + ')' : stateOf(f) === 'clos' ? ' · exercice clos' : ''}.</p>
+    <div class="box r">Recettes ${fmt(f.tr)} · Dépenses ${fmt(f.td)} · Résultat ${signed(f.res)}</div>
     ${t('Recettes', REC, f.rec, p.rec, f.tr, f.bRec, p.tr)}${t('Dépenses', DEP, f.dep, p.dep, f.td, f.bDep, p.td)}
-    <h2>Comptes</h2><table><tr><th>Compte</th><th>Au ${dlong(f.start)}</th><th>${stateOf(f) === 'cours' ? 'Au ' + dlong(today()) : 'Au ' + dlong(f.end)}</th></tr>${f.accounts.map((x) => `<tr><td>${esc(x.a.name)}</td><td>${money(x.start)}</td><td>${money(x.end)}</td></tr>`).join('')}</table>
-    ${f.acts.length ? `<h2>Actions</h2><table><tr><th>Action</th><th>Recettes</th><th>Dépenses</th><th>Solde</th></tr>${f.acts.map((a) => `<tr><td>${esc(a.name)}</td><td>${fmt(a.rec)}</td><td>${fmt(a.dep)}</td><td>${signed(r2(a.rec - a.dep))}</td></tr>`).join('')}</table>` : ''}
-    <p style="margin-top:24px">Comptabilité de trésorerie tenue dans mypocketclub. L’argent ne passe pas par mypocketclub.</p></body></html>`;
+    <h3>Comptes</h3><table><tr><th>Compte</th><th>Au ${dlong(f.start)}</th><th>${stateOf(f) === 'cours' ? 'Au ' + dlong(today()) : 'Au ' + dlong(f.end)}</th></tr>${f.accounts.map((x) => `<tr><td>${esc(x.a.name)}</td><td>${money(x.start)}</td><td>${money(x.end)}</td></tr>`).join('')}</table>
+    ${f.acts.length ? `<h3>Actions</h3><table><tr><th>Action</th><th>Recettes</th><th>Dépenses</th><th>Solde</th></tr>${f.acts.map((a) => `<tr><td>${esc(a.name)}</td><td>${fmt(a.rec)}</td><td>${fmt(a.dep)}</td><td>${signed(r2(a.rec - a.dep))}</td></tr>`).join('')}</table>` : ''}
+    <p class="sm" style="margin-top:18px">Comptabilité de trésorerie tenue dans mypocketclub. L’argent ne passe pas par mypocketclub.</p>`;
+  return docPage({ club: club() || {}, title: `Bilan ${cname} ${fyLabel(f.start)}`, tag: 'Bilan des comptes', ref: docRef('BI', cname), body,
+    css: '.ct h3{font-size:15px;margin:18px 0 0}.ct th,.ct td{text-align:right}.ct th:first-child,.ct td:first-child{text-align:left}.ct tr.t td{font-weight:700;border-top:2px solid #11162E}.box.r{font-size:15px;font-weight:700}' });
 }
 
 // ---------- export Excel ----------
@@ -176,8 +177,7 @@ Object.assign(ACTIONS, {
   bilact: (el, d) => { const u = ui(); u.bilAct = u.bilAct === d.v ? null : d.v; render(true); },
   bilprint: () => {
     const m = hooks.cptModel(), start = curFy(m), html = printHtml(m, figures(m, start), figures(m, fyPrev(start)));
-    const w = window.open('', '_blank'); if (!w) return toast('Autorise les fenêtres de mypocketclub pour imprimer le bilan.');
-    w.document.open(); w.document.write(html); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) { console.error(e); } }, 400);
+    showDoc(html, { title: 'Bilan des comptes' }); // bêta 2.9.0 · n° 280 : dans le lecteur de l'appli (n° 285), plus de nouvelle fenêtre
   },
   bilxlsx: async () => { const m = hooks.cptModel(); await exportXlsx(m, figures(m, curFy(m))); },
   fyclose: async (el, d) => {

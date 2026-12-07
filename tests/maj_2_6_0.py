@@ -105,11 +105,11 @@ with sync_playwright() as p:
     sheets = pg.evaluate("""async(b64)=>{const e=await import('/js/equipe.js'); const X=await e.loadXlsx(); const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)); const wb=X.read(bin,{type:'array'}); return [wb.SheetNames, X.utils.sheet_to_json(wb.Sheets['Lignes'],{header:1}).slice(2,5)];}""", __import__('base64').b64encode(open(path,'rb').read()).decode())
     check('Export · onglets Lignes, Bilan, Comptes, Actions ; colonne « Action »', sheets[0] == ['Lignes', 'Bilan', 'Comptes', 'Actions'] and sheets[1][0][3] == 'Action' and 'École de basket' in [r[3] for r in sheets[1][1:]])
     # impression
-    with pg.expect_popup() as pop:
-        pg.locator('[data-act=bilprint]').click()
-    w = pop.value; w.wait_for_load_state()
-    check('Impression · une page « bilan de l’exercice » s’ouvre pour l’imprimer', 'bilan de l’exercice' in w.inner_text('body') and 'Comptes' in w.inner_text('body'))
-    w.close()
+    pg.locator('[data-act=bilprint]').click(); pg.wait_for_timeout(700)  # bêta 2.9.0 · n° 280 : dans le lecteur de l'appli, au modèle des convocations
+    fr = pg.frame_locator('.docview iframe')
+    bt = fr.locator('body').text_content()
+    check('Impression · le bilan s’ouvre dans l’appli pour l’imprimer (en-tête et pied mypocketclub)', 'Bilan de l’exercice' in bt and 'Comptes' in bt and 'Document créé et généré avec' in bt and 'Bilan des comptes' in bt)
+    pg.click('.docview [data-dv=close]'); pg.wait_for_timeout(200)
     # ===== exercice d'avant : clôture =====
     pg.locator('#cptfy').select_option(info['p']); pg.wait_for_timeout(400)
     t = txt(pg, '#cptbilan')

@@ -248,7 +248,7 @@ function quiView() {
     const cur = (S.desig || []).find((x) => x.resp === k);
     return `<div class="card"><b style="font-size:18px">${esc(l)}</b><span class="det">${esc(d)}</span>${field('ds' + k, cur ? 'Désigné' : noHolder(k) + ' (' + defaultHolder(k) + ')', `<select id="ds${k}" data-desig="${k}"><option value="">${esc(noHolder(k) + ' · ' + defaultHolder(k))}</option>${ad.map((u) => `<option value="${u}" ${cur?.user_id === u ? 'selected' : ''}>${esc(name(u))}</option>`).join('')}</select>`)}</div>`;
   }).join('');
-  h += `<button class="btn" data-act="fonctions">${icon('user', 20)}Fonctions du bureau (nommer, retirer, accès en plus)</button>` + rightsNote();
+  h += `<button class="btn" data-act="fonctions">${icon('user', 20)}Fonctions du bureau (nommer, retirer, accès en plus)</button>`; // bêta 2.9.0 · n° 353 : le dépliant « Ce que donne chaque fonction » est remplacé par « Qui fait quoi ? » (js/b290.js)
   return h;
 }
 // bêta 1.16.0 : Réglages du vice-président (fiche du club, blason et couleurs, contacts) ; le reste au président

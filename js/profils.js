@@ -2,7 +2,7 @@
 // Visible seulement quand on est connecté avec un des comptes de la liste SWITCH_PROFILES (config.js).
 // Les comptes restent de vrais comptes : la base applique leurs vrais droits. Les connexions sont gardées sur CET appareil seulement.
 import { SWITCH_PROFILES } from '../config.js';
-import { S, sb, esc, toast, render, CHANGES } from './core.js';
+import { S, sb, esc, toast, render, CHANGES, hooks } from './core.js';
 import { unlinkPush } from './notif.js';
 
 const KEY = (email) => 'pc_sw_' + email.toLowerCase();
@@ -26,6 +26,8 @@ export function resetUser() {
   // bêta 1.3.0 · n° 269 : l'état administrateur appartient au compte quitté (sinon, en revenant sur admin@, l'écran « sans club » s'ouvrait)
   Object.assign(S, { isAdmin: false, adminAcct: false, adminUid: null, admLoaded: false, admOff: false, adm: null, crm: null, mfa: null, admTab: 'home', admSeg: 'suivi', clubId: null });
   if (S.channel) { sb.removeChannel(S.channel); S.channel = null; }
+  // bêta 2.9.0 · n° 350 : la vitrine et les fonctions du bureau appartiennent au compte quitté (sinon « Droit insuffisant » restait affiché)
+  S.areas = []; hooks.vitrineReset?.(); S.vitIn = undefined; S.vitInClub = null; // n° 350 : la vitrine des onglets Club et Équipe aussi
 }
 
 export function switchBar() {
