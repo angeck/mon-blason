@@ -27,7 +27,7 @@ export function resetUser() {
   Object.assign(S, { isAdmin: false, adminAcct: false, adminUid: null, admLoaded: false, admOff: false, adm: null, crm: null, mfa: null, admTab: 'home', admSeg: 'suivi', clubId: null });
   if (S.channel) { sb.removeChannel(S.channel); S.channel = null; }
   // bêta 2.9.0 · n° 350 : la vitrine et les fonctions du bureau appartiennent au compte quitté (sinon « Droit insuffisant » restait affiché)
-  S.areas = []; hooks.vitrineReset?.(); S.vitIn = undefined; S.vitInClub = null; // n° 350 : la vitrine des onglets Club et Équipe aussi
+  S.areas = []; hooks.vitrineReset?.(); S.vitIn = undefined; S.vitInClub = null; S.peq = null; // n° 350 : la vitrine des onglets Club et Équipe aussi ; n° 354 : l'équipe ouverte dans un espace du bureau
 }
 
 export function switchBar() {

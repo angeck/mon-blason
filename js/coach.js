@@ -494,7 +494,7 @@ function periodOf(k) {
   if (k === '3mois') return [ymd(new Date(now.getFullYear(), now.getMonth() - 2, 1)), to];
   const y = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1; return [`${y}-08-15`, to];
 }
-async function loadStats() {
+export async function loadStats() { // bêta 2.9.1 · n° 354 : aussi pour les stats d'une équipe ouverte dans l'espace Président
   const st = S.st; if (!st?.team) return;
   const [f, t] = periodOf(st.period);
   const [a, b] = await Promise.all([sb.rpc('team_stats', { p_team: st.team, p_from: f, p_to: t }), sb.rpc('team_attendance', { p_team: st.team, p_from: f, p_to: t })]);

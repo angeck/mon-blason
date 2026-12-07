@@ -820,8 +820,8 @@ with sync_playwright() as p:
     check('n° 244 · page d’une fonction chez le président : la personne qui la tient, À traiter, chiffres, « Ce que voit »', pg.locator('main .hcard').count() == 1 and has('À traiter') and pg.locator('main .kcard').count() >= 3 and (has('Ce que voit') or has('Ce que verra')))
     act('[data-act=back]')
     act('[data-act=ptab][data-v=equipes]'); act('main .notpc [data-act=tsopen]')
-    check('n° 114 · une équipe ouverte depuis « Équipes » : même espace que le coach', pg.locator('.hd .ttabs [data-act=tsgo]').count() == 4)
-    act('[data-act=back]')
+    check('n° 354 (2.9.1) · une équipe ouverte depuis « Équipes » : dans l’espace Président (Effectif, Réglages, Stats, Rendez-vous)', pg.locator('main .peq [data-act=peqtab]').count() == 4 and pg.locator('.hd .ttabs [data-act=tsgo]').count() == 0)
+    act('main [data-act=peqclose]')
     act('[data-act=tab][data-i="0"]'); pg.evaluate("window.__FAKE.memberships = window.__FAKE.memberships.filter(m => m.id !== 'm10')"); act('[data-act=refresh]')
     # ---------- alpha 3.5.0 ----------
     go = lambda js: (pg.evaluate("(async()=>{const {S,render}=await import('/js/core.js'); " + js + "; render();})()"), pg.wait_for_timeout(300))

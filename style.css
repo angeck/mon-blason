@@ -1332,3 +1332,10 @@ button:not(:disabled):active,a.btn:active,[role=button]:active{opacity:.72}
   .qf.ok svg{width:14px;height:14px}
   .qfwrap{padding:4px 4px}
 }
+
+/* bêta 2.9.1 · n° 354 : une équipe ouverte dans l'espace d'un rôle du bureau (js/b291.js) */
+.peq{gap:14px}
+.peq .peqback{align-self:flex-start;border-radius:999px}
+.peqhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.peqtabs{margin-top:-2px}
+.peqstats>.chips:first-child{display:none}
