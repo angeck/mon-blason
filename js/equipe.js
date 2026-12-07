@@ -10,6 +10,7 @@ export { importFile };
 import { smartParse, analyse, fromMapping, doubts, COLS, decodeText, sheetsOf, pickSheet } from './importer.js';
 import { icon, delBtn, field, crest } from './ui.js';
 import { evCard, upcoming } from './agenda.js';
+import { slotsLabel, slotsEditor, slotsReadonly, canSlots } from './b296.js'; // bêta 2.9.6 : créneaux d'entraînement saisis par le bureau
 import { partnerBlock } from './v35.js';
 import { pendRows } from './club.js';
 import { statusPills, presence } from './joueur.js';
@@ -59,7 +60,7 @@ const cteam = (tid) => S.cteams.find((x) => x.id === tid);
 function followView(tid) {
   const t = cteam(tid) || team(tid); if (!t) return '<p class="empty">Équipe introuvable.</p>';
   const evs = upcoming(S.events.filter((e) => evTeams(e).includes(tid) && ['Match', 'Plateau', 'Tournoi'].includes(e.type)));
-  return `<div class="card lift"><div class="kick">Coach</div><b>${esc(t.coach || 'Pas encore de coach')}</b><div class="kick">Créneaux et gymnase</div><div>${esc(t.slots || 'Non renseignés')}</div>${followBtn(tid)}</div>
+  return `<div class="card lift"><div class="kick">Coach</div><b>${esc(t.coach || 'Pas encore de coach')}</b><div class="kick">Créneaux d'entraînement</div><div>${esc(slotsLabel(t) || 'Non renseignés')}</div>${followBtn(tid)}</div>
   <div class="sec"><h2>Prochains matchs</h2></div>${evs.length ? evs.slice(0, 6).map((e) => evCard(e)).join('') : `<p class="empty">${follows(tid) ? 'Aucun match prévu pour l’instant.' : 'Suis l’équipe pour voir ses matchs dans ton agenda.'}</p>`}`;
 }
 export const followBtn = (tid) => (team(tid)?.state === 'Fantôme' ? '' : follows(tid) ? `<button class="btn small ghost" data-act="unfollow" data-id="${tid}">Ne plus suivre</button>` : `<button class="btn small main" data-act="follow" data-id="${tid}">Suivre cette équipe</button>`);
@@ -102,7 +103,7 @@ export function teamForm(t, id) {
   const cat = t.category || '', gen = t.gender || '';
   return `<form id="${id}" data-id="${t.id || ''}" class="stack"><div class="grid2">${field(id + 'c', 'Catégorie', `<select id="${id}c" name="category" data-teamauto="1"><option value="">—</option>${catsFor(club()?.sport).map((x) => `<option ${cat === x ? 'selected' : ''}>${x}</option>`).join('')}${cat && !catsFor(club()?.sport).includes(cat) ? `<option selected>${esc(cat)}</option>` : ''}</select>`)}${field(id + 'g', 'Genre', `<select id="${id}g" name="gender" data-teamauto="1"><option value="">—</option>${GENRES.map((x) => `<option ${gen === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`)}</div>
   ${field(id + 'n', "Nom de l'équipe (proposé d'après la catégorie)", `<input id="${id}n" name="name" value="${esc(t.name || '')}" maxlength="60" placeholder="${sportEx('team')}" data-teamname="1" ${t.id ? 'data-manual="1"' : ''}>`)}
-  ${field(id + 's', 'Créneaux et gymnase', `<input id="${id}s" name="slots" value="${esc(t.slots || '')}" placeholder="Ex. Mercredi 14 h – 15 h 30, gymnase Jean-Moulin">`)}
+  ${t.id ? '' : '<p class="note" style="margin:0">Les créneaux d’entraînement (jour, heures, gymnase) se règlent ensuite dans Réglages de l’équipe.</p>'}
   <button class="btn main" type="submit">${t.id ? 'Enregistrer' : "Créer l'équipe"}</button></form>`;
 }
 async function loadCands(tid) {
@@ -119,7 +120,7 @@ export function teamPage(tid, o = {}) { // bêta 2.9.1 · n° 354 : o = { part, 
   const part = o.part || (S.view?.type === 'team' && S.view.id === tid ? S.view.part : null), E = part !== 'reglages', R = part !== 'effectif', inTeam = !!S.tsp || !!o.inline;
   // gérer l'équipe : son coach, et le bureau qui gère les équipes ou les licences ; les autres fonctions du bureau la voient en lecture
   const gest = coach || (board && (isPresident() || isVP() || hasArea('technique') || hasArea('secretariat')));
-  let h = !E ? '' : `<div class="card lift">${ct && ct.coaches != null ? `<div class="chips"><span class="pill blue">Coachs : ${ct.coaches}</span><span class="pill blue">Effectif : ${plural(ct.players, 'joueur')}</span></div>` : ''}<div class="kick">Créneaux et gymnase</div><div>${esc(t.slots || 'Non renseignés')}</div>${t.state === 'Fantôme' ? `<span class="pill wait">Fantôme · en attente de validation</span><p class="note">Visible du bureau et de ses coachs seulement, aucune notification. Les familles la verront une fois validée.</p>` : t.state === 'Archivée' ? '<span class="pill">Archivée</span>' : ''}${!myTeamIds().includes(tid) ? followBtn(tid) : ''}</div>`;
+  let h = !E ? '' : `<div class="card lift">${ct && ct.coaches != null ? `<div class="chips"><span class="pill blue">Coachs : ${ct.coaches}</span><span class="pill blue">Effectif : ${plural(ct.players, 'joueur')}</span></div>` : ''}<div class="kick">Créneaux d'entraînement</div><div>${esc(slotsLabel(t) || 'Non renseignés')}</div>${t.state === 'Fantôme' ? `<span class="pill wait">Fantôme · en attente de validation</span><p class="note">Visible du bureau et de ses coachs seulement, aucune notification. Les familles la verront une fois validée.</p>` : t.state === 'Archivée' ? '<span class="pill">Archivée</span>' : ''}${!myTeamIds().includes(tid) ? followBtn(tid) : ''}</div>`;
   // bêta 1.17.0 (audit claude/21c, 2.6) : « Rendre l'équipe visible » passe dans Réglages (comme sur la maquette validée)
   if (R && t.state === 'Fantôme' && inTeam) h += `<div class="card">${E ? '' : '<span class="pill wait">Fantôme · en attente de validation</span>'}<button class="btn main ${isArmed('tv' + tid) ? 'ink' : ''}" data-act="tvisible" data-id="${tid}">${isArmed('tv' + tid) ? "Confirmer : l'équipe devient visible des familles" : "Rendre l'équipe visible"}</button></div>`;
   // n° 113 (n° 101 point 2) : la fiche reste consultable ; les boutons de gestion sont dans l'espace de l'équipe (onglet Effectif)
@@ -139,7 +140,10 @@ export function teamPage(tid, o = {}) { // bêta 2.9.1 · n° 354 : o = { part, 
   const vp = toValidate().filter((m) => m.team_id === tid);
   if (E && manage && vp.length) h += `<div class="sec"><h2>Demandes à valider</h2><span class="pill wait">${vp.length}</span></div><div class="card">${pendRows(vp)}</div>`;
   // bêta 2.9.1 · n° 354 : dans l'onglet Réglages, « Réglages de l'équipe » (nom, catégorie, créneaux) passe en tête
-  const tset = R && manage ? `<details class="card"${part === 'reglages' ? ' open' : ''}><summary>${board ? "Réglages de l'équipe" : "Créneaux de l'équipe"}</summary>${board ? teamForm(t, 'teamedit') : `<form id="teamslots" data-id="${tid}" class="stack">${field('tsl', 'Créneaux et gymnase', `<input id="tsl" name="slots" value="${esc(t.slots || '')}">`)}<button class="btn main" type="submit">Enregistrer</button></form>`}${t.partner_hidden && (t.partner_state || 'aucune') === 'aucune' ? `<button class="btn ghost small" data-act="pfshow" data-id="${tid}">Réafficher « Équipe en entente ? »</button>` : ''}</details>` : '';
+  // bêta 2.9.6 : les créneaux d'entraînement (jour, heures, gymnase) sont saisis par le président, le vice-président et la Technique ; lecture seule pour les autres
+  const pfs = t.partner_hidden && (t.partner_state || 'aucune') === 'aucune' ? `<button class="btn ghost small" data-act="pfshow" data-id="${tid}">Réafficher « Équipe en entente ? »</button>` : '';
+  const tset = !(R && manage) ? '' : (board ? `<details class="card"${part === 'reglages' ? ' open' : ''}><summary>Réglages de l'équipe</summary>${teamForm(t, 'teamedit')}${pfs}</details>` : pfs)
+    + (canSlots(t) ? slotsEditor(t) : slotsReadonly(t));
   if (part === 'reglages') h += tset;
   if (R && manage) h += (t.foreign ? `<div class="card pale"><b>Équipe en entente</b><p class="note" style="margin:0">Équipe de ${esc((S.entNames || {})[tid] || 'l’autre club')}, en entente avec ton club. Ses réglages et l’entente se gèrent dans ce club ; tu gardes tous tes droits de coach.</p></div>` : partnerBlock(t)) + (hooks.teamExtra ? hooks.teamExtra(tid) : '');
   if (E && manage) h += `<button class="btn main" data-act="import" data-id="${tid}">${icon('plus', 20)}Ajouter des joueurs (un par un, liste, Excel, photo)</button>`;
@@ -279,9 +283,9 @@ Object.assign(FORMS, {
   teamnew: async (v) => {
     const nm = (v.name || '').trim() || autoName(v.category, v.gender);
     if (!nm) return toast('Choisis une catégorie ou donne un nom.');
-    if (await run(sb.from('teams').insert({ club_id: S.clubId, name: nm, category: v.category || nm, gender: v.gender || '', slots: v.slots || '', season: SEASON }), 'Équipe créée en mode fantôme : rends-la visible quand elle est prête.')) { S.tcreate = false; await refresh(); } // n° 132 : le formulaire se replie après la création
+    if (await run(sb.from('teams').insert({ club_id: S.clubId, name: nm, category: v.category || nm, gender: v.gender || '', season: SEASON }), 'Équipe créée en mode fantôme : rends-la visible quand elle est prête.')) { S.tcreate = false; await refresh(); } // n° 132 : le formulaire se replie après la création
   },
-  teamedit: async (v, f) => { if (await run(sb.from('teams').update({ name: (v.name || '').trim() || teamName(f.dataset.id), category: v.category || '', gender: v.gender || '', slots: v.slots || '' }).eq('id', f.dataset.id), 'Équipe enregistrée.')) await refresh(); },
+  teamedit: async (v, f) => { if (await run(sb.from('teams').update({ name: (v.name || '').trim() || teamName(f.dataset.id), category: v.category || '', gender: v.gender || '' }).eq('id', f.dataset.id), 'Équipe enregistrée.')) await refresh(); },
   teamslots: async (v, f) => { if (await run(sb.from('teams').update({ slots: v.slots || '' }).eq('id', f.dataset.id), 'Créneaux enregistrés.')) await refresh(); },
   coachf: async (v, f) => { if (!v.user) return toast('Choisis un adulte du club.'); if (await run(sb.rpc('set_team_coach', { p_team: f.dataset.id, p_user: v.user, p_assistant: !!v.assistant }), 'Coach nommé.')) { delete (S.ccands || {})[f.dataset.id]; await refresh(); } },
 });

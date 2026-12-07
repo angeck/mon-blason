@@ -192,7 +192,7 @@ export async function exportMembers() {
 export function teamsBlock() {
   const board = isBoard(), list = S.cteams;
   let h = `<div class="sec"><h2>Équipes</h2><span class="det">${board ? list.length : ''}</span></div><div class="card"><div class="list">${list.length ? list.map((t) => {
-    const sub = [t.category !== t.name ? t.category : '', t.gender, t.coach ? 'Coach : ' + t.coach : '', t.slots].filter(Boolean).join(' · ');
+    const sub = [t.category !== t.name ? t.category : '', t.gender, t.coach ? 'Coach : ' + t.coach : '', hooks.slotsLabel ? hooks.slotsLabel(t) : t.slots]   // bêta 2.9.6 : créneaux saisis par le bureau.filter(Boolean).join(' · ');
     return `<div class="row static" style="flex-wrap:wrap"><button class="g" data-act="team" data-id="${t.id}" style="background:none;border:0;text-align:left;padding:0;min-height:44px;color:inherit">${esc(t.name)}<small>${esc(sub)}</small>${t.coaches != null ? `<small>Coachs : ${t.coaches} · Effectif : ${plural(t.players, 'joueur')}</small>` : ''}</button>${t.state === 'Fantôme' ? '<span class="pill wait">Fantôme · en attente de validation</span>' : t.state === 'Archivée' ? '<span class="pill">Archivée</span>' : t.followed ? '<span class="pill blue">Suivie</span>' : ''}${entTag(t.id)}</div>`;
   }).join('') : '<p class="empty">Aucune équipe.</p>'}${partnerRows()}</div></div>`;
   // n° 101 : la création d'équipe (à la main ou par import) est dans l'espace (Président, rubrique Technique), plus dans l'onglet Club

@@ -161,7 +161,7 @@ function teamsCard(v) {
   return `<div class="sec"><h2>Équipes ${esc(v.season)}</h2></div><div class="card"><div class="list">${ts.map((t) => `<div class="row static" style="flex-wrap:wrap"><span class="g">${esc(t.name)}<small>${st[t.id] === 'complet' ? 'Complet' : 'On recrute'}${sh.has(t.id) ? ' · horaires sur demande' : ''}</small></span>
     <button class="btn small ghost" data-act="vitteam" data-id="${t.id}">${st[t.id] === 'complet' ? 'Mettre « On recrute »' : 'Mettre « Complet »'}</button>
     <button class="btn small ghost" data-act="vitslots" data-id="${t.id}">${sh.has(t.id) ? 'Montrer les créneaux' : 'Cacher les créneaux'}</button></div>`).join('')}</div>
-    <p class="note" style="margin:0">Les créneaux viennent des entraînements de l’agenda. « Complet » retire l’équipe du choix « Venir faire un essai ».</p></div>`;
+    <p class="note" style="margin:0">Les créneaux viennent des Réglages de chaque équipe (président, vice-président, directeur technique) ; pour une équipe sans créneaux, des entraînements de l’agenda. « Complet » retire l’équipe du choix « Venir faire un essai ».</p></div>`;
 }
 function textCard(v) {
   const c = S.vitForm || unparse(v.content || {});

@@ -174,4 +174,4 @@ Object.assign(ACTIONS, {
 // ---------- onglet Équipe : numéro, poste, photo ----------
 hooks.teamCardSub = (tid, pid) => { const c = pid ? cardOf(tid, pid) : null; return c ? [c.num != null ? 'n° ' + c.num : '', c.position || ''].filter(Boolean).join(' · ') : ''; };
 hooks.teamCardFace = (tid, pid, initials) => face(initials, pid ? cardOf(tid, pid)?.photo : null);
-hooks.teamSlots = (tid) => { const t = team(tid); return t?.slots ? `<div class="card"><div class="kick">Créneaux et gymnase</div><div>${esc(t.slots)}</div></div>` : ''; };
+hooks.teamSlots = (tid) => { const t = team(tid), l = t && hooks.slotsLabel ? hooks.slotsLabel(t) : t?.slots; return l ? `<div class="card"><div class="kick">Créneaux d'entraînement</div><div>${esc(l)}</div></div>` : ''; };   // bêta 2.9.6
