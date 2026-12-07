@@ -168,7 +168,7 @@ select pg_temp.ok('202 · restauration au journal admin', exists(select 1 from a
 set role authenticated;
 select pg_temp.as_('00000000-0000-0000-0000-0000000270ad', 'aal2');
 select pg_temp.err('202 · un club pas dans la corbeille : refus', $$select admin_restore_club('00000000-0000-0000-0000-00000027c003')$$);
-select pg_temp.ok('202 · version de la base : 2.7.0', admin_base_version()->>'version' = '2.7.0');
+select pg_temp.ok('202 · version de la base notée (2.7.0 ou plus récente)', string_to_array(admin_base_version()->>'version', '.')::int[] >= array[2,7,0]);
 reset role;
 
 -- ménage

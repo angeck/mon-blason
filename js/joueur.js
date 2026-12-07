@@ -10,6 +10,8 @@ const LIC = ['Préinscrit club', 'Préinscrit fédé', 'Licencié'];
 const PAY = ['Chèque', 'Espèces', 'Virement', 'HelloAsso', 'Carte', "Pass'Sport", 'Autre'];
 const eur = (x) => (x == null ? '—' : (+x).toFixed(2).replace('.00', '').replace('.', ',') + ' €');
 // n° 32 : l'encadrement ne modifie que les fiches de ceux qui sont sous lui dans la pyramide
+// bêta 2.9.4 (sécurité, claude/55) : un joueur mineur ne change pas lui-même sa date de naissance (la base refuse aussi)
+const birthLocked = (p) => !!p.birth_date && !isMajor(p) && p.user_id === S.me.id && !isParentOf(p.id) && !canManagePlayer(p);
 const canEdit = (p) => isParentOf(p.id) || p.user_id === S.me.id || (canManagePlayer(p) && outranks(p.user_id));
 // n° 9 : un majeur donne ses autorisations lui-même ; un mineur, par un parent (mineur par défaut sans date de naissance)
 const canConsent = (p) => (isMajor(p) ? p.user_id === S.me.id : isParentOf(p.id)) || isBoard();
@@ -112,7 +114,7 @@ export function playerPage(pid, fam = false) {
     const emb = hid ? '' : `<div class="kick">Contact d'urgence</div>${fam && !p.emergency_phone ? '<p class="note" style="margin:0">À compléter : il sert le jour d’un accident.</p>' : ''}<div class="grid2">${field('f4', 'Prénom', `<input id="f4" name="em_first" value="${esc(em[0] || '')}">`)}${field('f4b', 'Nom', `<input id="f4b" name="em_last" value="${esc(em.slice(1).join(' '))}">`)}</div>
     ${field('f5', "Téléphone d'urgence", `<input id="f5" autocomplete="off" name="emergency_phone" type="tel" value="${esc(p.emergency_phone || '')}">`)}`;
     h += `<form id="plf" data-id="${pid}" class="card">${fam ? emb + '<div class="kick">Informations</div>' : ''}<div class="grid2">${field('f1', 'Prénom', `<input id="f1" name="first_name" value="${esc(p.first_name)}" required>`)}${field('f2', 'Nom', `<input id="f2" name="last_name" value="${esc(p.last_name || '')}" required>`)}</div>
-    ${field('f3', 'Date de naissance', `<input id="f3" name="birth_date" type="date" value="${esc(p.birth_date || '')}">`)}
+    ${birthLocked(p) ? field('f3', 'Date de naissance', `<input id="f3" name="birth_date" type="date" value="${esc(p.birth_date || '')}" readonly aria-describedby="f3n"><span class="note" id="f3n">Elle se change par le club ou par un de tes parents.</span>`) : field('f3', 'Date de naissance', `<input id="f3" name="birth_date" type="date" value="${esc(p.birth_date || '')}">`)}
     ${canManagePlayer(p) && !fam ? field('f6', 'Équipe principale', `<select id="f6" name="team_id">${S.teams.map((t) => `<option value="${t.id}" ${t.id === p.team_id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`) : ''}
     ${fam ? '' : emb}
     ${hooks.playerFields ? hooks.playerFields(p) : ''}

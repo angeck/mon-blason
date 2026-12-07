@@ -101,7 +101,8 @@ export async function runOnce(env: Env, doFetch: typeof fetch = fetch) {
   }
   if (new Date().getUTCMinutes() === 0) await rpc(env, 'push_cleanup', {}).catch(() => {});   // ménage une fois par heure
   const mailed = await quotaMails(env, doFetch).catch(() => 0);
-  return { sent, failed, gone, mailed };
+  const naissance = await birthMails(env, doFetch).catch(() => 0);
+  return { sent, failed, gone, mailed, naissance };
 }
 
 // Bêta 1.9.3 · n° 308 : alertes de quota (80 %) envoyées aussi par e-mail aux administrateurs (une fois par alerte)
@@ -117,6 +118,37 @@ export async function quotaMails(env: Env, doFetch: typeof fetch = fetch): Promi
     body: JSON.stringify({ from: env.from || 'mypocketclub <notifications@mypocketclub.fr>', to, subject: 'mypocketclub · ' + subject, html, text: alerts.map((a) => a.title + ' : ' + a.body).join('\n\n') }) });
   await rpc(env, 'mail_log_add', { p_kind: 'alerte_quota', p_club: null, p_ok: r.ok }, doFetch).catch(() => {});
   return r.ok ? 1 : 0;
+}
+
+// Bêta 2.9.4 (sécurité, claude/55) : la date de naissance d'un mineur a changé : un e-mail à chaque parent, coach et président prévenu
+// (sauf la personne qui a fait le changement). La base choisit les destinataires (birth_alerts_mail_take, clé du serveur).
+const frDate = (d: string | null) => (d && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10).split('-').reverse().join('/') : 'vide');
+export function birthMail(x: { first_name?: string; player?: string; club?: string; old_date?: string | null; new_date?: string | null; by?: string; at?: string }) {
+  const hello = x.first_name ? `Bonjour ${x.first_name},` : 'Bonjour,';
+  const player = String(x.player || 'un joueur').slice(0, 80), club = String(x.club || 'ton club').slice(0, 80), by = String(x.by || 'un membre du club').slice(0, 80);
+  const when = x.at ? new Date(x.at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'short' }) : '';
+  const p1 = `La date de naissance de ${player} (${club}) a été changée${when ? ' le ' + when : ''} par ${by} : du ${frDate(x.old_date || null)} au ${frDate(x.new_date || null)}.`;
+  const p2 = 'Si ce changement est normal, tu n’as rien à faire. Sinon, préviens le club : la date de naissance sert à protéger les mineurs dans l’application.';
+  const why = 'Tu reçois cet e-mail parce que tu es parent, coach ou président pour ce joueur mineur sur mypocketclub.';
+  const text = `${hello}\n\n${p1}\n\n${p2}\n\n${why}\n\n--\nTout ton club dans ta poche · https://mypocketclub.fr`;
+  const html = `<div style="font-family:Arial,sans-serif;color:#11162E;max-width:560px"><p>${escH(hello)}</p><p>${escH(p1)}</p><p>${escH(p2)}</p><p style="color:#4A5068;font-size:13px">${escH(why)}</p><p style="color:#4A5068;font-size:12px">Tout ton club dans ta poche · mypocketclub.fr</p></div>`;
+  return { subject: `mypocketclub · date de naissance modifiée : ${player}`.replace(/[\r\n]/g, ' ').slice(0, 120), text, html };
+}
+export async function birthMails(env: Env, doFetch: typeof fetch = fetch): Promise<number> {
+  if (!env.resend) return 0;
+  const rows: any[] = (await rpc(env, 'birth_alerts_mail_take', {}, doFetch).catch(() => [])) || [];
+  let n = 0;
+  for (const x of Array.isArray(rows) ? rows.slice(0, 40) : []) {
+    const to = String(x?.email || '');
+    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(to)) continue;
+    const m = birthMail(x);
+    const r = await doFetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.resend, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: env.from || 'mypocketclub <notifications@mypocketclub.fr>', to: [to], subject: m.subject, text: m.text, html: m.html }) }).catch(() => null);
+    const ok = !!r && r.ok;
+    await rpc(env, 'mail_log_add', { p_kind: 'alerte_naissance', p_club: typeof x?.club_id === 'string' ? x.club_id : null, p_ok: ok }, doFetch).catch(() => {});
+    if (ok) n++;
+  }
+  return n;
 }
 
 // Point d'entrée dans Supabase

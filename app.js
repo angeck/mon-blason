@@ -136,7 +136,7 @@ async function refresh(msg) {
   await loadMe();
   if (S.me && S.devFor !== S.me.id) { S.devFor = S.me.id; registerDevice().then(loadDevices); } // n° 147 ; 4.10.0 : la liste des appareils suit : appareil connu ou nouveau (alerte par e-mail)
   if (!S.joinChecked) { S.joinChecked = true; await openPendingJoin(); await acceptParentInvite(); }
-  if (!S.purged) { S.purged = true; sb.rpc('purge_trash').then(() => {}, () => {}); validationReminders().catch(() => {}); } // 5.4.0 · n° 182 : rappels de validation par e-mail
+  if (!S.purged) { S.purged = true; validationReminders().catch(() => {}); } // 5.4.0 · n° 182 : rappels de validation par e-mail ; bêta 2.9.4 : la corbeille se vide seulement par le programme automatique (4 h)
   if (S.openFiche && S.me) { const f = S.openFiche; if (S.clubs[f.club] && f.club !== S.clubId) { S.clubId = f.club; try { localStorage.setItem('pc_club', f.club); } catch { /* sans stockage */ } S.tab = 0; S.names = {}; S.attMine = undefined; } } // n° 264
   if (S.openGo && S.me && S.clubs[S.openGo.club] && S.openGo.club !== S.clubId) { S.clubId = S.openGo.club; try { localStorage.setItem('pc_club', S.openGo.club); } catch { /* sans stockage */ } S.tab = 0; S.names = {}; S.attMine = undefined; } // bêta 1.5.0 · n° 278
   await loadClub();
