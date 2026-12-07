@@ -5,7 +5,7 @@ Le code de l'application tourne en local avec le faux client des tests (tests/fa
 sans pastille TEST. Chaque écran est joué comme dans la présentation (un clic, une capture) et le doigt jaune est posé
 là où le vrai bouton se trouve (data-taps : fractions de la largeur et de la hauteur de la capture).
 Usage : python3 tools/captures_causerie.py [identifiant d'écran ...]   (sans argument : tous ceux qui sont définis)
-        écrans : pres, guide, comptes (bêta 2.8.0), accueil
+        écrans : pres, guide, bureau (trésorerie et comptes, bêta 2.8.1), accueil
 Écrit les images dans /tmp/causerie_shots, remplace celles de causerie.html (écran « pres », « guide ») et img/accueil/.
 """
 import http.server, os, sys, io, re, base64, threading, functools, json
@@ -81,7 +81,7 @@ def ecran_pres(b):
     files.append(shot(pt, 'pres-4')); pt.context.close()
     return files, [taps, [None]]
 
-# bêta 2.8.0 : écran « Les comptes du club » (chantier claude/80) : un trésorier, des comptes et des lignes inventés
+# bêta 2.8.1 : écran « dimanche · la trésorerie » avec les comptes du club (chantier claude/80) : des comptes et des lignes inventés
 COMPTES = """(async()=>{const D=window.__FAKE;
   D.club_accounts=[{id:'acc1',club_id:'c-1',name:'Compte courant',kind:'banque',opening:4210,opening_day:'2026-07-01',is_default:true,position:0},{id:'acc2',club_id:'c-1',name:'Caisse',kind:'caisse',opening:120,opening_day:'2026-07-01',is_default:false,position:1},{id:'acc3',club_id:'c-1',name:'Livret',kind:'livret',opening:6000,opening_day:'2026-07-01',is_default:false,position:2}];
   const L=[['2026-11-28','acc1',-96,'Matériel','12 ballons taille 5',null,'r'],['2026-11-21','acc1',-412,'Arbitrage','Arbitres du week-end',null,'r'],['2026-11-14','acc1',1200,'Subventions','Subvention de la mairie','École de volley',null],['2026-10-20','acc1',2500,'Subventions','Subvention du département','École de volley',null],['2026-10-02','acc1',800,'Sponsors et dons','Garage des Peupliers',null,null],['2026-11-29','acc2',412,'Buvette et événements','Recette du loto',null,null],
@@ -92,28 +92,43 @@ COMPTES = """(async()=>{const D=window.__FAKE;
   window.__CPTW=true;
 })()"""
 
-def ecran_comptes(b):
-    """Les comptes du club : ordinateur en grand (En direct, « + Dépense », Bilan), téléphone en petit (En direct)."""
-    pg = newpage(b, PC, 1); pg.evaluate(COMPTES); prep(pg, role='tresorier')
-    pg.click('.tb [data-act=casq][data-v="f:Trésorier"]'); pg.wait_for_timeout(700)
-    pg.locator('[data-act=ftab][data-v=comptes]:visible').first.click(); pg.wait_for_timeout(1200)
-    files, taps = [shot(pg, 'comptes-1')], []
-    dep = pg.locator('[data-act=cptform][data-v=dep]').first
-    taps.append(tap_of(pg, dep, PC)); dep.click(); pg.wait_for_timeout(500)
+TILLEULS = """(async()=>{const D=window.__FAKE; const c=D.clubs.find(x=>x.id==='c-1'); Object.assign(c,{name:'US Les Tilleuls',city:'Les Tilleuls',sport:'Basket-ball',color1:'#C9102E',color2:'#FFC93C',crest_bg:null,logo:null});
+  const t9=D.teams.find(t=>t.id==='t-u9'), t11=D.teams.find(t=>t.id==='t-u11'); if(t9) Object.assign(t9,{name:'U11',category:'U11'}); if(t11) Object.assign(t11,{name:'U9',category:'U9'}); window.__ISADM=false; window.__ADMACCT=false;
+})()"""
+
+def ecran_bureau(b):
+    """Dimanche · la trésorerie (bêta 2.8.1 : cotisations et comptes du club dans le même écran, Gaël 7 décembre) :
+    téléphone, US Les Tilleuls : Aperçu › Cotisations › Comptes › « + Dépense » › Bilan."""
+    pg = newpage(b, TEL, 600 / 390); pg.evaluate(COMPTES); prep(pg, role='tresorier', volley=False); pg.evaluate(TILLEULS)
+    pg.evaluate("(async()=>{const c=await import('/js/core.js'); const {S}=c; S.casq='f:Trésorier'; S.view={type:'espace'}; await c.refresh();})()"); pg.wait_for_timeout(1400)
+    files, taps = [shot(pg, 'bureau-1')], []
+    for key in ('cotis', 'comptes'):
+        t = pg.locator(f'[data-act=ftab][data-v={key}]:visible').first
+        taps.append(tap_of(pg, t, TEL)); t.click(); pg.wait_for_timeout(1300)
+        files.append(shot(pg, 'bureau-%d' % (len(files) + 1)))
+    dep = pg.locator('[data-act=cptform][data-v=dep]:visible').first
+    taps.append(tap_of(pg, dep, TEL)); dep.click(); pg.wait_for_timeout(600)
     pg.fill('#cl3', '96'); pg.select_option('#cl2', 'Matériel'); pg.fill('#cl4', '12 ballons taille 5')
-    # Chromium des captures sans traduction française du champ fichier : on montre ce qu'affiche Chrome en français
     pg.evaluate("()=>{const i=document.querySelector('#cl6'); if(!i) return; const s=document.createElement('span'); s.style.cssText='display:inline-flex;align-items:center;gap:8px;font-size:13px'; s.innerHTML='<span style=\"border:1px solid #888;border-radius:4px;padding:2px 8px;background:#efefef\">Choisir un fichier</span>Aucun fichier choisi'; i.replaceWith(s);}")
-    files.append(shot(pg, 'comptes-2'))
-    bil = pg.locator('[data-act=cptview][data-v=bilan]').first
-    taps.append(tap_of(pg, bil, PC)); bil.click(); pg.wait_for_timeout(900)
-    files.append(shot(pg, 'comptes-3')); taps.append(None)
+    pg.locator('#cl3').scroll_into_view_if_needed(); pg.evaluate("scrollBy(0,-140)")
+    files.append(shot(pg, 'bureau-4'))
+    bil = pg.locator('[data-act=cptview][data-v=bilan]:visible').first
+    taps.append(tap_of(pg, bil, TEL))                     # le doigt sur « Bilan », tel qu'il est sur la capture 4
+    pg.evaluate("scrollTo(0,0)"); pg.wait_for_timeout(300); bil.click(); pg.wait_for_timeout(1000)
+    files.append(shot(pg, 'bureau-5')); taps.append(None)
     pg.context.close()
-    pt = newpage(b, TEL, 600 / 390); pt.evaluate(COMPTES); prep(pt, role='tresorier')
-    pt.evaluate("(async()=>{const {S,render}=await import('/js/core.js'); S.casq='f:Trésorier'; S.ftabs={...(S.ftabs||{}), 'f:Trésorier':'comptes'}; S.view={type:'espace'}; render();})()"); pt.wait_for_timeout(1400)
-    if not pt.locator('[data-cpt], #cptlines').count():
-        pt.locator('[data-act=ftab][data-v=comptes]:visible').first.click(); pt.wait_for_timeout(1200)
-    files.append(shot(pt, 'comptes-4')); pt.context.close()
-    return files, [taps, [None]]
+    return files, taps
+
+def rebuild_shots(slide, files, taps):
+    """Remplace toutes les images de l'écran `slide` (leur nombre peut changer) et ses data-taps."""
+    s = open(CAUS, encoding='utf8').read()
+    a = s.index(f'data-id="{slide}"'); a = s.rfind('<section', 0, a); z = s.index('</section>', a)
+    blk = s[a:z]
+    i = blk.index('<div class="shots"'); j = blk.index('<div class="finger"></div>', i)
+    imgs = ''.join('<img class="sh%s" src="data:image/webp;base64,%s" alt="">' % (' on' if k == 0 else '', base64.b64encode(open(f, 'rb').read()).decode()) for k, f in enumerate(files))
+    head = "<div class=\"shots\" data-taps='%s'>" % json.dumps(taps, separators=(', ', ': '))
+    blk = blk[:i] + head + imgs + blk[j:]
+    open(CAUS, 'w', encoding='utf8').write(s[:a] + blk + s[z:])
 
 BASKET = """(async()=>{const D=window.__FAKE; const c=D.clubs.find(x=>x.id==='c-1'); Object.assign(c,{name:'US Les Tilleuls',city:'Les Tilleuls',sport:'Basket-ball',color1:'#C9102E',color2:'#FFC93C',crest_bg:null,logo:null}); D.events.forEach(e=>{ if(e.location) e.location=String(e.location).replace('Testville','Tilleuls'); });
   const t9=D.teams.find(t=>t.id==='t-u9'), t11=D.teams.find(t=>t.id==='t-u11'); Object.assign(t9,{name:'U11',category:'U11'}); Object.assign(t11,{name:'U9',category:'U9'});
@@ -181,9 +196,9 @@ if __name__ == '__main__':
         if 'guide' in want:
             files, taps = ecran_guide(b); print('guide', files, taps)
             patch_causerie('guide', files, taps)
-        if 'comptes' in want:
-            files, taps = ecran_comptes(b); print('comptes', files, taps)
-            patch_causerie('comptes', files, taps)
+        if 'bureau' in want:
+            files, taps = ecran_bureau(b); print('bureau', files, taps)
+            rebuild_shots('bureau', files, taps)
         if 'accueil' in want:
             print('accueil', image_accueil(b))
         b.close()

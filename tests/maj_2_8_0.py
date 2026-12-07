@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""mypocketclub · tests ciblés de la bêta 2.8.0 « aide » : FAQ, « Me montrer », onboarding et captures des bêtas 2.1.0 à 2.7.0.
+"""mypocketclub · tests ciblés de la bêtas 2.8.0 et 2.8.1 « aide » : FAQ, « Me montrer », onboarding et captures des bêtas 2.1.0 à 2.7.0.
 Usage : python3 tests/maj_1_18_0.py (même faux client que tests/ecrans.py). Données inventées uniquement."""
 import http.server, os, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -103,9 +103,8 @@ with sync_playwright() as p:
     check('vidéos : la vitrine montre « À venir au club », plus l’ancien bloc', '<h3>À venir au club</h3>' in ec and '<h3>Matchs à domicile</h3>' not in ec)
     check('vidéos refaites : trésorier, en 1 minute, président, gestionnaire, supporteur', all(os.path.exists(os.path.join(ROOT, 'videos', f'tuto-{n}.mp4')) for n in ('tresorier', 'decouverte', 'president', 'gestionnaire', 'supporteur')))
     cs = open(os.path.join(ROOT, 'vrai-site', 'causerie.html'), encoding='utf-8').read()
-    a = cs.index('data-id="comptes"'); blk = cs[a:cs.index('</section>', a)]
-    check('présentation : 21 écrans, dont « Les comptes du club » avec 4 captures', cs.count('<section class="slide') == 21 and blk.count('<img class="sh') == 4 and 'en direct' in blk)
-    check('présentation : l’écran des comptes vient juste après « Le bureau respire »', cs.index('data-id="bureau"') < a < cs.index('data-id="resultats"'))
+    a = cs.index('data-id="bureau"'); blk = cs[a:cs.index('</section>', a)]
+    check('présentation : 20 écrans ; les comptes dans l’écran « dimanche · la trésorerie » (5 captures)', cs.count('<section class="slide') == 20 and 'data-id="comptes"' not in cs and blk.count('<img class="sh') == 5 and 'comptes du club' in blk)
     ac = open(os.path.join(ROOT, 'accueil.html'), encoding='utf-8').read()
     check('accueil.html : comptes du club et rendez-vous publics', 'Cotisations et comptes' in ac and 'rendu public s\'affiche sur la vitrine' in ac)
     ver = pg.evaluate("(async()=>{const m=await import('/config.js'); return m.VERSION;})()")
