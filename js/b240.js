@@ -10,7 +10,7 @@
 //   à l'affichage) ; un relevé d'heures validé devient une dépense quand la trésorerie note son paiement.
 //   Qui écrit est décidé par la base (accounts_can_write).
 //   L'argent ne passe jamais par mypocketclub : ici, on note.
-import { S, sb, esc, run, toast, render, hooks, ACTIONS, FORMS, armed, isArmed, name, num, SEASON, teamName, plural } from './core.js';
+import { S, sb, esc, run, toast, render, hooks, ACTIONS, FORMS, armed, isArmed, name, num, SEASON, teamName, plural, sportEx } from './core.js';
 import { icon, field } from './ui.js';
 import { todoTiles, klink } from './b110.js';
 import { analyse, bankBlock, importPanel, receiptField, attachReceipt, dropReceipts } from './b250.js';
@@ -101,7 +101,7 @@ function lineForm(m, id, sens) {
     ${field('cl4', 'Libellé', `<input id="cl4" name="label" type="text" maxlength="80" autocomplete="off" required placeholder="${dep ? 'ex. 12 ballons taille 5' : 'ex. Subvention de la mairie'}" value="${esc(l?.label || '')}">`)}
     ${field('cl1', 'Date', `<input id="cl1" name="day" type="date" required value="${l?.day || today()}">`)}
     ${m.acc.length > 1 ? field('cl5', 'Compte', `<select id="cl5" name="account">${accOpts(m.acc, l?.account_id || m.def?.id)}</select>`) : `<input type="hidden" name="account" value="${m.def?.id || ''}">`}
-    ${field('cl7', 'Action (facultatif, pour une subvention)', `<input id="cl7" name="action" type="text" maxlength="40" autocomplete="off" list="cptacts" placeholder="ex. École de basket" value="${esc(l?.action || '')}"><datalist id="cptacts">${[...new Set(S.cpt.lines.map((x) => x.action).filter(Boolean))].sort().map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>`)}
+    ${field('cl7', 'Action (facultatif, pour une subvention)', `<input id="cl7" name="action" type="text" maxlength="40" autocomplete="off" list="cptacts" placeholder="${sportEx('action')}" value="${esc(l?.action || '')}"><datalist id="cptacts">${[...new Set(S.cpt.lines.map((x) => x.action).filter(Boolean))].sort().map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>`)}
     ${receiptField(l)}
   </div>${dep ? '' : '<p class="note">Les cotisations se notent dans l’onglet Cotisations : elles arrivent ici toutes seules.</p>'}
   <div class="btns"><button class="btn main small" type="submit">${l ? 'Enregistrer' : dep ? 'Ajouter la dépense' : 'Ajouter la recette'}</button><button class="btn ghost small" type="button" data-act="cptform" data-v="">Annuler</button>${del}</div></form>`;

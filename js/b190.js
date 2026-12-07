@@ -6,7 +6,7 @@
 //   La page publique elle-même (et son mode édition ↑ ↓ / œil) est dans vitrine.html + js/vitrine.js.
 //   Admin › À traiter : vitrines sans blason (proposer une charte) et dates de rentrée.
 import { IS_PROD } from '../config.js';
-import { S, sb, esc, hooks, run, render, toast, ACTIONS, FORMS, CHANGES, armed, isArmed, isPresident, name, myFonctions, plural } from './core.js';
+import { S, sb, esc, hooks, run, render, toast, ACTIONS, FORMS, CHANGES, armed, isArmed, isPresident, name, myFonctions, plural, sportEx } from './core.js';
 import { icon, field } from './ui.js';
 import { BLOCKS, orderOf, isManual } from './vitrine_blocs.js';
 
@@ -167,7 +167,7 @@ function textCard(v) {
   const c = S.vitForm || unparse(v.content || {});
   const ta = (id, k, lab, ph, rows = 3) => field(id, lab, `<textarea id="${id}" name="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(c[k])}</textarea>`);
   return `<div class="sec"><h2>Textes et infos</h2></div><form id="vittxt" class="card stack">
-    ${field('vtl', 'Phrase d’accueil (sous le nom du club)', `<input id="vtl" name="lead" maxlength="200" value="${esc(c.lead)}" placeholder="Ex. Le basket pour tout le monde, de 5 à 77 ans.">`)}
+    ${field('vtl', 'Phrase d’accueil (sous le nom du club)', `<input id="vtl" name="lead" maxlength="200" value="${esc(c.lead)}" placeholder="${sportEx('lead')}">`)}
     ${ta('vtp', 'presentation', 'Présentation du club', 'Qui vous êtes, l’esprit du club…', 4)}
     <div class="grid2">${field('vtf', 'Année de création', `<input id="vtf" name="founded" inputmode="numeric" maxlength="10" value="${esc(c.founded)}" placeholder="Ex. 1978">`)}${field('vtv', 'Valeurs (séparées par des virgules)', `<input id="vtv" name="values" maxlength="300" value="${esc(c.values)}" placeholder="Ex. Convivialité, Formation">`)}</div>
     <div class="kick">S’inscrire</div>

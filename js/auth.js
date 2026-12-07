@@ -270,7 +270,7 @@ export function onboarding() {
     h += `<form id="clubf" class="card lift">
       ${field('cn', 'Nom du club', '<input id="cn" name="name" required maxlength="80">')}
       <div class="grid2">${field('cv', 'Ville', '<input id="cv" name="city">')}${field('cp', 'Code postal', '<input id="cp" name="postal_code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5">')}</div>
-      ${field('cs', 'Sport', `<select id="cs" name="sport">${SPORTS.map((s) => `<option>${s}</option>`).join('')}</select>`)}
+      ${field('cs', 'Sport', `<select id="cs" name="sport" required><option value="">Choisir le sport…</option>${SPORTS.map((s) => `<option>${s}</option>`).join('')}</select>`)}
       ${logoFields(!!S.tmpLogo)}
       <div class="grid2">${field('c1', 'Couleur principale', '<input id="c1" name="c1" type="color" value="#2f5bff">')}${field('c2', 'Seconde couleur', '<input id="c2" name="c2" type="color" value="#ffc93c">')}</div>
       <div class="kick">Aperçu (si tu actives l'en-tête aux couleurs du club)</div><div data-prev>${brandPreview('', '#2F5BFF', S.tmpLogo, '#FFFFFF', true)}</div>
@@ -397,6 +397,7 @@ Object.assign(FORMS, {
   },
   cguf: async (v) => { if (await run(sb.rpc('accept_cgu', { p_version: CGU_VERSION, p_optin: !!v.optin, p_image: !!v.image }), 'Merci, conditions acceptées.')) await refresh(); },
   clubf: async (v) => {
+    if (!SPORTS.includes(v.sport)) return toast('Choisis le sport du club : il ne se change plus ensuite.'); // bêta 2.9.3 : plus de basket choisi d’office
     const cid = await run(sb.rpc('create_club', { p_name: v.name.trim(), p_city: v.city.trim(), p_sport: v.sport, p_c1: v.c1.toUpperCase(), p_c2: v.c2.toUpperCase() }), 'Club créé. Tu en es président.');
     if (!cid) return;
     const extra = { postal_code: /^\d{5}$/.test(v.postal_code || '') ? v.postal_code : '' };

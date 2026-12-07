@@ -6,7 +6,7 @@
 // Rappel : chaque droit est vérifié par la base (supabase/alpha_3_8_0.sql) ; l'écran n'est qu'un confort.
 import { BRAND } from '../config.js';
 import {
-  S, sb, esc, run, toast, render, refresh, armed, isArmed, ACTIONS, INPUTS, CHANGES, catsFor, club, GENRES, SEASON, hasArea, isPresident, team, norm, loadJs, plural, hooks,
+  S, sb, esc, run, toast, render, refresh, armed, isArmed, ACTIONS, INPUTS, CHANGES, catsFor, club, GENRES, SEASON, hasArea, isPresident, team, norm, loadJs, plural, hooks, sportEx,
 } from './core.js';
 import { icon, field } from './ui.js';
 import { teamForm, autoName, loadXlsx, sheetBar } from './equipe.js';
@@ -55,7 +55,7 @@ function teamImportPage0() {
   if (!(isPresident() || hasArea('technique'))) return '<p class="empty">Réservé au président et au bureau (accès Technique).</p>';
   const I = S.timp || (S.timp = BLANK());
   if (!I.rows) {
-    return `<div class="card lift">${field('tit', 'Coller une liste', `<textarea id="tit" data-timptext="1" style="min-height:160px" placeholder="Une ligne par équipe ou par créneau&#10;U11 F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; salle Coubertin">${esc(I.text)}</textarea>`)}
+    return `<div class="card lift">${field('tit', 'Coller une liste', `<textarea id="tit" data-timptext="1" style="min-height:160px" placeholder="Une ligne par équipe ou par créneau&#10;${sportEx('list')}">${esc(I.text)}</textarea>`)}
     <p class="note">Une ligne par équipe, ou une ligne par créneau (les lignes d'une même équipe sont regroupées). Colonnes reconnues, dans n'importe quel ordre : équipe, catégorie, genre, gymnase, jour, heure ou créneau. Ce qui manque se complète à la main avant de créer.</p>
     ${field('tif', 'Ou choisir un fichier Excel ou CSV (le plus fiable)', '<input id="tif" type="file" accept=".xlsx,.xls,.ods,.csv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet" data-timpfile="1">')}
     ${field('tio', "Ou une photo ou une capture d'écran du tableau des créneaux", '<input id="tio" type="file" accept="image/*" data-timpocr="1">')}
@@ -88,7 +88,7 @@ function markExisting() {
 }
 async function timpRead(input) {
   const rows = parseTeams(input);
-  if (!rows.length) return toast('Aucune équipe reconnue : une ligne par équipe, avec au moins la catégorie (U9, U13, Seniors…).');
+  if (!rows.length) return toast(`Aucune équipe reconnue : une ligne par équipe, avec au moins la catégorie (${sportEx('cats')}).`);
   S.timp.rows = rows; markExisting(); render();
 }
 

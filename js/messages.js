@@ -2,7 +2,7 @@
 import { annoncesBlock } from './vie.js';
 import { showImage } from './docview.js'; // bêta 1.5.1 · n° 285
 import { S, sb, esc, run, toast, render, refresh, armed, isArmed, ACTIONS, FORMS, INPUTS, CHANGES, ROLES, isBoard, isPresident, name, nick, teamName, fmtShort, loadGroup, parentsOf, playersOfTeam, plural, norm, hooks } from './core.js';
-import { backAfterDelete, team } from './core.js';
+import { backAfterDelete, team, sportEx } from './core.js';
 import { icon, delBtn, field } from './ui.js';
 
 export const grp = (id) => S.groups.find((g) => g.id === id);
@@ -61,7 +61,7 @@ export function groupForm() {
   const teams = isBoard() ? S.teams.filter((t) => !t.foreign || myTeams().has(t.id)) : S.teams.filter((t) => myTeams().has(t.id)); // n° 78 : équipe d'un autre club, seulement si j'en fais partie
   const q = norm(f.q), shown = people.filter((m) => !q || norm(name(m.user_id)).includes(q));
   return `<div class="card lift">
-  ${field('gn', 'Nom du groupe', `<input id="gn" data-f="name" value="${esc(f.name || '')}" maxlength="80" placeholder="Ex. U9 · Parents et coachs">`)}
+  ${field('gn', 'Nom du groupe', `<input id="gn" data-f="name" value="${esc(f.name || '')}" maxlength="80" placeholder="${sportEx('group')}">`)}
   <div class="kick">Ajouter d'un coup</div><div class="chips">${teams.map((t) => `<button class="chip" data-act="gteam" data-id="${t.id}">${esc(t.name)}</button>`).join('')}<button class="chip" data-act="gstaff">${isBoard() || S.contacts?.some((m) => m.role === 'coach' && !myTeams().has(m.team_id)) ? 'Président, bureau et coachs' : 'Président, bureau et coachs de mon équipe'}</button></div>
   ${field('gq', `Membres invités (${f.sel.size})`, `<input id="gq" type="search" data-gq="1" value="${esc(f.q || '')}" placeholder="Rechercher un nom">`)}
   <div class="card flat" style="max-height:360px;overflow:auto;gap:0">${S.contacts === null ? '<p class="det">Chargement…</p>' : shown.length ? shown.map((m) => `<label class="check" style="padding:6px 0"><input type="checkbox" data-gsel="${m.user_id}" ${f.sel.has(m.user_id) ? 'checked' : ''}><span>${esc(name(m.user_id))} <span class="det">· ${ROLES[m.role] || ''}${m.team_id ? ' ' + esc(teamName(m.team_id)) : ''}</span></span></label>`).join('') : '<p class="empty">Aucun autre membre pour le moment.</p>'}</div>

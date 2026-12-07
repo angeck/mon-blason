@@ -34,6 +34,14 @@ export const TEAM_TYPES = ['Entraînement', 'Match', 'Plateau', 'Tournoi'];
 export const BCATS = ['U7 (baby)', 'U9', 'U11', 'U13', 'U15', 'U18', 'U21', 'Seniors', 'Loisirs', 'Vétérans'];
 export const VCATS = ['M7', 'M9', 'M11', 'M13', 'M15', 'M18', 'M21', 'Seniors', 'Loisirs', 'Masters']; // bêta 1.15.0 · n° 336 : Loisirs (F, M ou mixte) aussi en volley
 export const catsFor = (sport) => (/volley/i.test(sport || '') ? VCATS : BCATS);
+// bêta 2.9.3 (cohérence entre sports) : les exemples des champs suivent le sport du club (jamais un exemple de basket dans un club de volley)
+const SPORT_EX = {
+  basket: { team: 'Ex. U13 F, Reines', group: 'Ex. U9 · Parents et coachs', lead: 'Ex. Le basket pour tout le monde, de 5 à 77 ans.', action: 'ex. École de basket',
+    list: 'U11 F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; salle Coubertin', cats: 'U9, U13, Seniors…' },
+  volley: { team: 'Ex. M13 F, Reines', group: 'Ex. M11 · Parents et coachs', lead: 'Ex. Le volley pour tout le monde, de 7 à 77 ans.', action: 'ex. École de volley',
+    list: 'M11 F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; salle Coubertin', cats: 'M9, M13, Seniors…' },
+};
+export const sportEx = (k, sport = club()?.sport) => SPORT_EX[/volley/i.test(sport || '') ? 'volley' : 'basket'][k];
 export const GENRES = ['Féminine', 'Masculine', 'Mixte'];
 // 5.4.0 : la saison se calcule d'après la date (1er juillet au 30 juin) : « 2026-2027 », puis « 2027-2028 », etc.
 export const seasonOf = (d = new Date()) => { const y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-${y + 1}`; };
