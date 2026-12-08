@@ -42,6 +42,7 @@ import './js/b1100.js';
 import './js/b1110.js'; import './js/b1120.js'; import './js/b1130.js'; import './js/b1140.js'; // bêta 1.14.0 : n° 329 (contact d'urgence des adultes), 332 (recherche dans les listes de joueurs), 333 (un enfant dans deux équipes) // bêta 1.13.0 : import du club (n° 334) // maquette 1.12.0 : scores et classements (claude/70) // bêta 1.11.0 : rôles Mon profil / Mes enfants, onglets Équipe et Club simplifiés (claude/75 E) // bêta 1.10.0 : fiche joueur complète, cartes de l'équipe, photo (chantier claude/75)
 import './js/b193.js'; // bêta 1.9.3 : quotas (n° 308) et audience (n° 309) dans l'espace admin
 import { captureJoin } from './js/b192.js'; // bêta 1.9.2 : demandes de test dans l'espace admin, « S'inscrire » depuis la vitrine
+import { loadB297 } from './js/b297.js'; // bêta 2.9.7 · n° 356 : réactions sur les rendez-vous du club et les résultats
 import { loadB210 } from './js/b210.js'; // bêta 2.1.0 : image, discussion, infos et stats par équipe d'un rendez-vous (chantier claude/78, n° 339 à 341)
 import './js/b270.js'; // bêta 2.7.0 : gymnases d'une équipe en entente (n° 349), devis, émetteur, version de la base et restauration d'un club dans l'espace admin (n° 202)
 import './js/b290.js'; // bêta 2.9.0 : n° 353, tableau « Qui fait quoi au bureau ? » ; n° 350 à 352 et 280 dans les modules qu'ils touchent
@@ -143,7 +144,7 @@ async function refresh(msg) {
   if (S.openGo && S.me) { const g = S.openGo; S.openGo = null; if (g.club === S.clubId) { S.stack = []; try { if (g.to === 'heures') ACTIONS.fview(null, { v: 'Trésorier', tab: 'heures' }); else if (g.to === 'exos') ACTIONS.cexos(null, { tab: 'club' }); else if (g.to === 'bureau') ACTIONS.ptab(null, { v: 'bureau' }); else if (g.to === 'contact') ACTIONS.ccgo(); /* bêta 1.8.0 · n° 300 */ else if (g.to === 'gyms' && ACTIONS.gymgo) ACTIONS.gymgo(); /* bêta 1.8.2 · n° 305 */ else if (g.to === 'vitrine' && ACTIONS.vitgo) ACTIONS.vitgo(); /* bêta 1.9.0 · n° 311 */ } catch (e) { console.warn('ouvrir', e); } } }
   if (S.openFiche && S.me) { const f = S.openFiche; S.openFiche = null; if (f.club === S.clubId && S.players.some((x) => x.id === f.player)) { S.view = { type: 'player', id: f.player }; S.stack = []; } } // n° 264
   restoreDraftScreen(); // 5.2.1 : après un rechargement, retour là où la saisie avait commencé
-  await Promise.all([loadCoachCounts(), loadEvPlans(), loadAdminCounts(), loadV310(), loadV43(), loadV44(), loadV57(), loadB180(), loadB190(), loadB210()]).catch(() => {});
+  await Promise.all([loadCoachCounts(), loadEvPlans(), loadAdminCounts(), loadV310(), loadV43(), loadV44(), loadV57(), loadB180(), loadB190(), loadB210(), loadB297()]).catch(() => {}); // loadB297 : bêta 2.9.7, réactions (les rendez-vous sont déjà chargés par loadClub)
   if (S.view?.type === 'group') await loadGroup(S.view.id);
   const bg = S.bgRefresh; S.bgRefresh = false;
   renderKeep(bg); subscribe(); if (msg) toast('À jour.');

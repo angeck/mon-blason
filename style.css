@@ -1348,3 +1348,16 @@ button:not(:disabled):active,a.btn:active,[role=button]:active{opacity:.72}
 .slf select:focus,.slf input:focus{outline:none;border-color:var(--pc-action);box-shadow:0 0 0 3px var(--pc-bleu-pale)}
 .slf{font-size:13px;font-weight:600}
 @media (max-width:560px){.slotrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.slotrow>.slf:nth-child(1){grid-column:1/3;grid-row:1}.slotrow>.slf:nth-child(2){grid-column:1;grid-row:2}.slotrow>.slf:nth-child(3){grid-column:2;grid-row:2}.slotrow>.slf.g{grid-column:1/3;grid-row:3}.slotrow>button{grid-column:3;grid-row:1;align-self:end}}
+/* bêta 2.9.7 · n° 356 : réactions (six smileys, groupés, la mienne surlignée) */
+.rxbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.chip.rxc{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-size:16px;line-height:1}
+.chip.rxc b{font-size:14px}
+.chip.rxadd{color:var(--pc-texte-doux);font-size:15px}
+.chip.rxadd span+span{font-size:14px;font-weight:700}
+.rxpick{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.rxpick .chip.rxc{font-size:22px;padding:6px 10px;min-width:48px;justify-content:center}
+.rxbar.sm{margin:0;padding:0 0 10px 46px;border-bottom:1px solid var(--pc-trait)}
+.row.hres:has(+.rxbar){border-bottom:0}
+.rxbar.sm .chip.rxc{padding:4px 10px;font-size:15px}
+.rxbar.sm .rxpick .chip.rxc{min-height:44px;font-size:20px}
+.rxcard .rxbar{margin-top:8px}

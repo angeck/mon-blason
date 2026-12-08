@@ -120,11 +120,15 @@ class Q {
 }
 const roster = () => D.memberships.filter((m) => m.status === 'active' && ['president', 'bureau', 'coach'].includes(m.role)).map((m) => { const p = D.profiles.find((x) => x.id === m.user_id); return { kind: 'membre', ref: m.id, user_id: m.user_id, first_name: p.first_name, last_name: p.last_name, role: m.role, team_id: m.team_id, assistant: !!m.assistant, since: m.created_at }; })
   .concat(D.players.filter((x) => !x.deleted_at).map((x) => ({ kind: 'joueur', ref: x.id, user_id: x.user_id || null, first_name: x.first_name, last_name: x.last_name, role: 'joueur', team_id: x.team_id, assistant: false, since: x.created_at })));
+const rxRows = (ids) => { const m = {}; (window.__RX || []).filter((x) => ids.includes(x.event_id)).forEach((x) => { const k = x.event_id + '|' + x.emoji; const o = m[k] || (m[k] = { event_id: x.event_id, emoji: x.emoji, n: 0, mine: false }); o.n++; if (x.user_id === 'u-me') o.mine = true; }); return Object.values(m); };
 const RPC = {
   // bêta 2.4.0 · chantier 80 : comptes du club (window.__CPTW = false : lecture seule)
   accounts_can_write: () => window.__CPTW !== false,
   // bêta 2.1.0 · chantier 78 : discussions des rendez-vous (window.__EVCHATS), relances par équipe
   event_chats: () => window.__EVCHATS || [],
+  // bêta 2.9.7 · n° 356 : réactions (window.__RX = [{ event_id, user_id, emoji }] ; nombres seulement, comme la base)
+  event_reactions_read: ({ p_ids }) => rxRows(p_ids || []),
+  event_react: ({ p_event, p_emoji }) => { window.__RX = (window.__RX || []).filter((x) => !(x.event_id === p_event && x.user_id === 'u-me')); if (p_emoji) window.__RX.push({ event_id: p_event, user_id: 'u-me', emoji: p_emoji }); return rxRows([p_event]); },
   event_team_reminded: () => window.__EVTREM || [],
   remind_event_team: () => 2,
   reported_messages: () => [],
