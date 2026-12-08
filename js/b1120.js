@@ -20,7 +20,7 @@ const kOf = (us, them) => (us > them ? 'v' : us < them ? 'd' : 'n');
 function lastOf(tid) {
   const st = hooks.standings()[tid], r = arr(st?.results).find((x) => x.me);
   if (r) { const us = r.me === 'home' ? r.sh : r.sa, them = r.me === 'home' ? r.sa : r.sh;
-    // bêta 2.9.7 · n° 356 : le match de l'agenda du même jour (score recopié), pour les réactions
+    // bêta 2.9.7 · n° 357 : le match de l'agenda du même jour (score recopié), pour les réactions
     const dd = (x) => new Date(x).toDateString(), ev = S.events.find((x) => (x.team_ids || []).includes(tid) && x.scores?.length && dd(x.starts_at) === dd(r.at));
     return { at: r.at, known: r.added_at || st.at || r.at, us, them, opp: r.me === 'home' ? r.away : r.home, home: r.me === 'home', sets: r.sets || '', k: kOf(us, them), ev }; }
   // sinon : le score saisi par le coach (n° 77)

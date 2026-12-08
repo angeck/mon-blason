@@ -470,7 +470,7 @@ export function eventPage(id) {
   const R = respOf(id), list = (a) => (a.length ? a.map(respName).join(', ') : '—'), man = canManageEvent(e);
   let h = (hooks.evHero ? hooks.evHero(e) : '') + `<div class="card lift">${e.cancelled ? '<span class="pill ko">Rendez-vous annulé</span>' : ''}<div>${forLabel(e)}</div>${e.opponents ? `<div class="det">Contre : ${esc(e.opponents)}</div>` : ''}${man ? `<div class="det">${plural(invitedCount(e), 'personne prévenue', 'personnes prévenues')}${isTeamType(e) ? ' · ' + plural(playersOf(e).length, 'joueur concerné', 'joueurs concernés') : ''}</div>` : ''}
   ${e.cancelled ? '' : `<b style="font-family:var(--pc-titre);font-size:22px">${coachOnly(e) && !myKidsIn(evTeams(e)).length ? 'Ton équipe' : outsider(e) || noAnswerRole(e) ? 'Ce rendez-vous' : 'Tu viens ?'}</b>${answerBlock(e)}${!isOpen(e) && !coachOnly(e) && !followOnly(e) && !outsider(e) && !noAnswerRole(e) ? `<p class="note">Tu peux répondre dès maintenant. Sinon, cette séance arrivera dans « À répondre » le ${esc(fmtDay(opensOn(e)))}.</p>` : ''}`}</div>`;
-  if (hooks.evReact) h += hooks.evReact(e, 'top'); // bêta 2.9.7 · n° 356 : réactions d'un événement du club (b297.js)
+  if (hooks.evReact) h += hooks.evReact(e, 'top'); // bêta 2.9.7 · n° 357 : réactions d'un événement du club (b297.js)
   if (hooks.evPublic) h += hooks.evPublic(e); // bêta 2.3.0 · n° 345 : rendez-vous public, partage
   if (hooks.evAfterAnswer) h += hooks.evAfterAnswer(e); // bêta 2.1.0 · n° 340 : infos de l'organisation et discussion
   const tot = R.oui.length + R.non.length, base = Math.max(tot, isTeamType(e) ? playersOf(e).length : invitedCount(e)), byTeam = hooks.evStats ? hooks.evStats(e) : null; // bêta 2.1.0 · n° 341
@@ -489,7 +489,7 @@ export function eventPage(id) {
     h += `<div class="card flat"><div class="kick">Relance</div>${(e.convoked || []).length ? `<span class="pill blue">${plural(e.convoked.length, 'joueur convoqué', 'joueurs convoqués')}</span>` : ''}<button class="btn small ${recent ? 'ghost' : 'main'}" data-act="evremind" data-id="${id}" ${recent ? 'disabled' : ''}>${recent ? 'Relance faite à ' + hm(new Date(e.reminded_at)) : 'Relancer les sans-réponse'}</button><p class="note">Un rappel s'affiche en haut de l'Accueil des personnes qui n'ont pas répondu (une relance toutes les 12 heures).</p></div>`;
   }
   h += scoreBlock(e);
-  if (hooks.evReact) h += hooks.evReact(e, 'score'); // bêta 2.9.7 · n° 356 : réactions sous le score d'un match
+  if (hooks.evReact) h += hooks.evReact(e, 'score'); // bêta 2.9.7 · n° 357 : réactions sous le score d'un match
   h += hooks.reportBtn ? hooks.reportBtn(e) : ''; // bêta 1.7.0 · n° 292 : « Signaler un problème » (b170.js)
   h += (hooks.convocBlock || (() => ''))(e);
   h += missionsBlock(e);

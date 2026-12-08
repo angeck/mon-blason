@@ -1,4 +1,4 @@
--- mypocketclub · tests ciblés de la base pour la bêta 2.9.7 (n° 356 : réactions sur les rendez-vous du club et les résultats)
+-- mypocketclub · tests ciblés de la base pour la bêta 2.9.7 (n° 357 : réactions sur les rendez-vous du club et les résultats)
 -- Usage : base locale avec prelude.sql + tous les scripts (dont beta_2_9_7.sql), puis psql -f tests/maj_2_9_7.sql
 -- Données inventées uniquement.
 \set QUIET on

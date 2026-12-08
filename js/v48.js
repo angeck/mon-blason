@@ -28,8 +28,21 @@ const steps = (l) => `<ol class="steps">${l.map((x) => `<li><span>${x}</span></l
 
 // Android et ordinateur : le navigateur peut proposer l'installation en un toucher
 let prompt = null;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; if (S.view?.type === 'guide') render(true); });
-addEventListener('appinstalled', () => { prompt = null; if (S.view?.type === 'guide') render(true); });
+// bêta 2.9.8 · n° 356 : l'écran d'ouverture de mypocketclub.fr (sans connexion) a aussi le bouton : on redessine aussi sans session
+let installed = false;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; if (S.view?.type === 'guide' || !S.session) render(true); });
+addEventListener('appinstalled', () => { prompt = null; installed = true; if (S.view?.type === 'guide' || !S.session) render(true); });
+export const installPrompt = () => prompt;
+export const justInstalled = () => installed;
+export { INSTALL, steps };
+// lance la fenêtre d'installation du navigateur ; rend true si la personne a accepté
+export async function runInstall() {
+  if (!prompt) return false;
+  const p = prompt; prompt = null; p.prompt();
+  let ok = false; try { ok = (await p.userChoice)?.outcome === 'accepted'; } catch { /* fenêtre fermée */ }
+  if (ok) installed = true;
+  return ok;
+}
 
 function notifPart() {
   const st = N.state;
@@ -66,8 +79,7 @@ Object.assign(ACTIONS, {
   guidedev: (el, d) => { S.guideDev = d.v; render(true); },
   guideinstall: async () => {
     if (!prompt) return toast('Suis les étapes ci-dessus : ton navigateur ne propose pas l’installation en un toucher.');
-    const p = prompt; prompt = null; p.prompt();
-    try { await p.userChoice; } catch { /* fenêtre fermée */ }
+    await runInstall();
     render(true);
   },
   installhide: () => { store.set('pc_hideinstall', '1'); toast('Message masqué. Le guide reste dans « Mon compte ».'); render(true); },

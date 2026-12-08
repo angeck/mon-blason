@@ -1,4 +1,4 @@
-// mypocketclub · bêta 2.9.7 · n° 356 (Gaël, 8 décembre 2026, 9 h 07 : « Ok pour les 7 points ») : réactions.
+// mypocketclub · bêta 2.9.7 · n° 357 (Gaël, 8 décembre 2026, 9 h 07 : « Ok pour les 7 points ») : réactions.
 //   Six smileys seulement (👍 💪 😭 ❤️ 🤞 👏), un par personne et par rendez-vous : un autre le remplace, le même le retire.
 //   Sur un rendez-vous « Événement » ou « AG », et sur un match, un plateau ou un tournoi dont le score est mis ;
 //   jamais sur un entraînement, une réunion, un rendez-vous annulé, ni sur la vitrine publique.

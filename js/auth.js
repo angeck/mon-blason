@@ -111,7 +111,7 @@ const PITCH = [
 function webHome() {
   const disc = '<a class="btn jaune" href="accueil.html">Découvrir mypocketclub →</a>';
   return `<div class="ouvert web" data-ouv="1"><header class="wtop"><span class="wlogo">${wordmark(28)}</span><nav class="wnav"><a class="wlink" href="accueil.html">Découvrir mypocketclub</a><button class="btn ghost small" data-act="auth" data-v="login">Se connecter</button><button class="btn main small" data-act="auth" data-v="signup">S'inscrire</button></nav></header>
-  <main class="whero"><div class="wtxt"><span class="wkick">Application pour clubs sportifs · basket et volley</span><h1 class="wh1">Tout ton club dans ta <span class="jaune">poche</span>.</h1>
+  <main class="whero"><div class="wtxt"><span class="wkick">Application pour clubs sportifs · basket et volley</span><h1 class="wh1">Tout ton club dans ta <span class="jaune">poche</span>.</h1>${hooks.installBlock ? hooks.installBlock() : ''}
   <p class="wlead">Agenda, réponses, présences, convocations, messages, cotisations et vitrine du club : ce que les bénévoles font aujourd'hui avec une dizaine d'outils, au même endroit.</p>
   <div class="btns">${disc}<a class="btn ghost" href="accueil.html#test">Demander un test</a></div><p class="note">Sur téléphone, tablette et ordinateur. Sans magasin d'applications.</p></div>
   <div class="wsearch"><h2>Trouve ton club</h2>${searchBlock('form')}${searchBlock('results')}<button class="btn link" data-act="reco">Recommander ${esc(BRAND.name)} à mon club</button></div></main>

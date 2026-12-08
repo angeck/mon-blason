@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""mypocketclub · tests ciblés de la bêta 2.9.7 (n° 356) : réactions (six smileys) sur les événements du club
+"""mypocketclub · tests ciblés de la bêta 2.9.7 (n° 357) : réactions (six smileys) sur les événements du club
 et les résultats : page du rendez-vous et encart « Résultats » de l'Accueil ; nombres groupés, la mienne surlignée,
 jamais les noms ; rien sur un entraînement, une réunion ou un match sans score.
 Usage : python3 tests/maj_2_9_7.py [dossier de captures] (même faux client que tests/ecrans.py). Données inventées uniquement."""
