@@ -108,7 +108,7 @@ with sync_playwright() as p:
     lv = pg.evaluate("(async()=>{const l=await import('/js/legal.js'); return [l.LEGAL.version, JSON.stringify(l).length];})()")
     pg.evaluate("(async()=>{const c=await import('/js/core.js'); c.S.view={type:'legal', id:'politique'}; c.render(true);})()"); pg.wait_for_timeout(400)
     t = txt(pg)
-    check('« Vos données » 1.32 : la réaction est décrite (nombres seulement, jamais qui a réagi)', lv[0] == '1.32' and 'jamais qui a réagi' in t)
+    check('« Vos données » (1.32 ou plus) : la réaction est décrite (nombres seulement, jamais qui a réagi)', float(lv[0]) >= 1.32 and 'jamais qui a réagi' in t)
     pg.close()
     b.close()
 

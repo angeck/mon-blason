@@ -2,14 +2,14 @@
 // « Prépare ta séance » : 3 jours avant chaque entraînement de ses équipes, tant que la séance n'est pas préparée
 // et que le coach n'a pas touché « Non merci » (pour cette séance seulement ; « Ne plus jamais proposer » dans Mon compte).
 // « Faire l'appel » : le jour de l'entraînement, du match, du plateau ou du tournoi.
-import { S, sb, esc, run, render, ACTIONS, coachOf, evTeams, teamsLabel, hooks } from './core.js';
+import { S, sb, esc, run, render, ACTIONS, carnetOn, evTeams, teamsLabel, hooks } from './core.js';
 import { dayBadge } from './ui.js';
 
 const PREP_DAYS = 3;
 const TEAM_TYPES = ['Entraînement', 'Match', 'Plateau', 'Tournoi'];
 const hm = (d) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-const mine = (e) => !e.cancelled && evTeams(e).some(coachOf);
+const mine = (e) => !e.cancelled && evTeams(e).some(carnetOn); // bêta 2.9.10 · n° 358 : pas de « Prépare ta séance » pour un référent
 const prepared = (e) => (S.evPlans || []).some((p) => p.event_id === e.id);
 export const prepOff = () => S.prefs?.['prep:off'] === true;
 

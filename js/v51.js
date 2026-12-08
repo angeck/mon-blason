@@ -92,7 +92,8 @@ function welcomeLine(m) {
   switch (m.role) {
     case 'joueur': return [t ? `Bienvenue dans l’équipe ${t} !` : 'Bienvenue au club !', 'Tu reçois les rendez-vous de ton équipe. Réponds « présent » ou « absent » depuis l’Accueil ou l’Agenda.'];
     case 'parent': { const k = KID(m); return [k ? `Tu es relié à ${k.first_name}` : 'Bienvenue, parent de joueur !', `Tu vois les rendez-vous${t ? ' de ' + t : ''} et tu réponds pour ton enfant. Sa fiche est dans l’onglet Équipe.`]; }
-    case 'coach': return [t ? `Tu es coach de ${t}` : 'Tu es coach au club', 'Ton espace de coach (appel, séances, effectif) s’ouvre avec le bouton « Mes rôles », les quatre carrés en haut de l’écran.'];
+    case 'coach': if (m.referent) return [t ? `Tu es référent de ${t}` : 'Tu es référent au club', 'Tu gères l’équipe (rendez-vous, réponses, convocations, appel, effectif) avec le bouton « Mes rôles », les quatre carrés en haut de l’écran.']; // bêta 2.9.10 · n° 358
+      return [t ? `Tu es coach de ${t}` : 'Tu es coach au club', 'Ton espace de coach (appel, séances, effectif) s’ouvre avec le bouton « Mes rôles », les quatre carrés en haut de l’écran.'];
     case 'bureau': return [`Tu es au bureau : ${fonctionLabel(m)}`, 'Ce que ta fonction te permet de faire est dans « Mes rôles », les quatre carrés en haut de l’écran.'];
     case 'president': return ['Tu es président du club', 'Tout ce qui se gère (demandes, fonctions, réglages) est dans « Mes rôles », les quatre carrés en haut de l’écran.'];
     default: return ['Bienvenue au club !', 'Tu vois la vie du club, ses équipes et ses rendez-vous ouverts à tous.'];
@@ -102,7 +103,7 @@ hooks.welcomeHome = () => {
   if (!S.clubId) return '';
   const seen = seenList(), fresh = active().filter((m) => !seen.includes(m.id));
   if (!fresh.length) return '';
-  const lines = fresh.map(welcomeLine), profile = (m) => (m.role === 'bureau' ? 'membre du bureau' : (ROLES[m.role] || '').toLowerCase());
+  const lines = fresh.map(welcomeLine), profile = (m) => (m.role === 'bureau' ? 'membre du bureau' : m.referent ? 'référent' : (ROLES[m.role] || '').toLowerCase());
   return `<div class="card yellow" data-welcome="1"><span class="kick" style="color:var(--pc-texte-ecran)">Bienvenue</span>${lines.map(([t, d]) => `<b style="font-family:var(--pc-titre);font-size:22px;line-height:1.1">${esc(t)}</b><p style="margin:0">${esc(d)}</p>`).join('')}
     <div class="btns"><button class="btn small ghost" aria-disabled="true" disabled style="opacity:.55" title="Ce que tu peux faire en tant que ${esc(profile(fresh[0]))} : le tutoriel arrive bientôt" aria-label="Tutoriel : ce que tu peux faire en tant que ${esc(profile(fresh[0]))}, bientôt disponible">Tutoriel · bientôt</button><button class="btn small main" data-act="welcomeok">Ne plus afficher</button></div></div>`;
 };

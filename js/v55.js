@@ -6,7 +6,7 @@
 import { BRAND } from '../config.js';
 import {
   S, sb, esc, hooks, run, toast, render, ACTIONS, active, isBoard, isPresident, isVP, hasArea, coachOf, coachTeams, toValidate, playersOfTeam,
-  myFonctions, isMajor, myKids, mySelf, teamName, pl, pname, download, plural, casquettes, isCoachCasq, isActive,
+  myFonctions, isMajor, myKids, mySelf, teamName, pl, pname, download, plural, casquettes, isCoachCasq, isActive, fullCoach, refOnly,
 } from './core.js';
 import { header, icon } from './ui.js';
 import { V310_VIEWS } from './v310.js';
@@ -408,7 +408,7 @@ function blocks() {
     const k = m.role + (m.role === 'bureau' ? ':' + (m.fonction || '') : ''); if (seen.has(k)) continue; seen.add(k);
     const f = m.fonction || '';
     if (m.role === 'president') add(k, 'Président', ['R1', 'PR1', 'PR2', 'PR3', 'PR4', 'VI1', 'VI2', 'R4'], m); // bêta 1.9.3 : la vitrine
-    else if (m.role === 'coach') add(k, 'Coach' + (coachTids().length === 1 ? ' · ' + teamName(coachTids()[0]) : ''), ['R1', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C10', 'C19'], m);
+    else if (m.role === 'coach') add(k, (refOnly() ? 'Référent' : 'Coach') + (coachTids().length === 1 ? ' · ' + teamName(coachTids()[0]) : ''), ['R1', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C10', 'C19'], m);
     else if (m.role === 'bureau') {
       const ids = /^Trésorier/.test(f) ? ['TR1', 'TR2', 'TR3', 'TR5'] : /^Secrétaire/.test(f) ? ['SE1', 'SE2', 'SE3'] : f === 'Correspondant rencontres' ? ['CR1', 'CR2', 'CR3'] : f === 'Correspondant licences' ? ['SE3'] : f === 'Directeur technique' ? ['DT1'] : f === 'Vice-président' ? ['VP1'] : f === 'Chargé de communication' ? ['COM1'] : f === 'Responsable événements' ? ['EV1'] : f === 'Responsable vitrine' ? ['VI2', 'VI3'] : f === 'Gestionnaire de l\'appli' ? ['GE1'] : ['B1'];
       add(k, f === 'Correspondant rencontres' ? 'Contact rencontres' : f === 'Correspondant licences' ? 'Contact licences' : f || 'Membre du bureau', ['R1', 'R4', ...ids], m);
@@ -764,3 +764,9 @@ export function attestationPdf(d, now = new Date()) {
 }
 // 5.8.0 · outil des captures (tools/captures_faq.py) : jusqu'où « Y aller » est arrivé
 export const obProgress = (id) => { const L = showOf(FICHES[id] || {}), s = S.obShow; return { at: s && s.id === id ? s.i : null, last: L.length - 1, reached: !!s && s.id === id && s.i === L.length - 1 && !!document.querySelector('.ob-hl') }; };
+
+// bêta 2.9.10 · n° 358 : le référent n'a pas le Carnet du coach (séances, tactiques, exercices, IA, dictée) ni « Mes heures » : ces fiches ne lui sont pas montrées
+for (const id of ['C6', 'C8', 'C9', 'C10', 'C11', 'C12', 'C13']) {
+  const f = FICHES[id]; if (!f) continue;
+  const w = f.who; f.who = () => (!w || w()) && (fullCoach() || isBoard());
+}

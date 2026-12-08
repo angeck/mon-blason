@@ -52,7 +52,7 @@ export function teamRoster(tid) {
   const pline = (p) => (p.player && pl(p.player) ? `<button class="row" data-act="player" data-id="${p.player}">${face(p) || av(p)}<span class="g">${esc(p.name)}<small>${sub(p)}</small></span><span class="chev"></span></button>` : line(p, sub(p)));
   const rfExtra = rf.extra(new Set(players.map((p) => p.player).filter(Boolean)));
   const shown = players.filter((p) => plMatch('team', p.name)), qOn = (S.plq_team || '').trim(); // bêta 1.14.0 · n° 332 : recherche dans l'effectif
-  return `<div class="sec"><h2>Coachs</h2><span class="det">${coaches.length}</span></div><div class="card"><div class="list">${coaches.length ? coaches.map((p) => line(p, p.tags.some((x) => x.assistant) ? 'Coach assistant' : 'Coach')).join('') : '<p class="empty">Pas encore de coach.</p>'}</div></div>
+  return `<div class="sec"><h2>Coachs</h2><span class="det">${coaches.length}</span></div><div class="card"><div class="list">${coaches.length ? coaches.map((p) => line(p, staffLabel(p))).join('') : '<p class="empty">Pas encore de coach.</p>'}</div></div>
   <div class="sec"><h2>Effectif</h2><span class="det">${plural(players.length, 'joueur')}</span></div>${plSearch('team', players.length)}<div class="card"><div class="list">${qOn ? shown.map(pline).join('') || plNone('team') : players.length || rfExtra ? players.map(pline).join('') + rfExtra : '<p class="empty">Aucun joueur pour l’instant.</p>'}</div></div><p class="note">Les parents figurent sur la fiche de leur enfant.${rf.ids.size || rfExtra ? ' Les renforts ne comptent ni dans les licenciés ni dans les cotisations.' : ''}</p>`;
 }
 const cteam = (tid) => S.cteams.find((x) => x.id === tid);
@@ -60,18 +60,24 @@ const cteam = (tid) => S.cteams.find((x) => x.id === tid);
 function followView(tid) {
   const t = cteam(tid) || team(tid); if (!t) return '<p class="empty">Équipe introuvable.</p>';
   const evs = upcoming(S.events.filter((e) => evTeams(e).includes(tid) && ['Match', 'Plateau', 'Tournoi'].includes(e.type)));
-  return `<div class="card lift"><div class="kick">Coach</div><b>${esc(t.coach || 'Pas encore de coach')}</b><div class="kick">Créneaux d'entraînement</div><div>${esc(slotsLabel(t) || 'Non renseignés')}</div>${followBtn(tid)}</div>
+  return `<div class="card lift"><div class="kick">${t.coach_ref ? 'Référent' : 'Coach'}</div><b>${esc(t.coach || 'Pas encore de coach')}</b><div class="kick">Créneaux d'entraînement</div><div>${esc(slotsLabel(t) || 'Non renseignés')}</div>${followBtn(tid)}</div>
   <div class="sec"><h2>Prochains matchs</h2></div>${evs.length ? evs.slice(0, 6).map((e) => evCard(e)).join('') : `<p class="empty">${follows(tid) ? 'Aucun match prévu pour l’instant.' : 'Suis l’équipe pour voir ses matchs dans ton agenda.'}</p>`}`;
 }
 export const followBtn = (tid) => (team(tid)?.state === 'Fantôme' ? '' : follows(tid) ? `<button class="btn small ghost" data-act="unfollow" data-id="${tid}">Ne plus suivre</button>` : `<button class="btn small main" data-act="follow" data-id="${tid}">Suivre cette équipe</button>`);
 // N° 93 · une seule liste de personnes par équipe, selon mon rôle dans cette équipe (jamais « Joueurs » + « Effectif » ensemble)
 // « Prénom N. » (le nom arrive déjà réduit pour les familles ; réduit ici aussi pour un membre du bureau qui regarde en parent)
 const short = (p) => (p.first + (p.last ? ' ' + p.last.replace(/^[\s.'-]+/, '').charAt(0).toUpperCase() + '.' : '')).trim();
+// bêta 2.9.10 · n° 358 : coach, coach assistant ou référent (droits du coach, sans Carnet du coach ni « Mes heures »)
+const KINDS = `<fieldset class="field" style="border:0;padding:0;margin:0"><legend class="lab">Rôle dans l’équipe</legend>${[['coach', 'Coach', ''], ['assistant', 'Coach assistant', ''], ['referent', 'Référent', 'Gère l’équipe (rendez-vous, réponses, convocations, appel, effectif), sans le Carnet du coach. Pour une équipe sans coach.']]
+  .map(([v, l, d], i) => `<label class="check" style="padding:4px 0"><input type="radio" name="kind" value="${v}" ${i ? '' : 'checked'}><span>${l}${d ? `<small style="display:block;font-weight:400;font-size:14px;color:var(--pc-texte-doux)">${d}</small>` : ''}</span></label>`).join('')}</fieldset>`;
+const isRef = (p) => p.tags.length > 0 && p.tags.every((x) => x.referent);
+const staffLabel = (p) => (isRef(p) ? 'Référent' : p.tags.some((x) => x.assistant) ? 'Coach assistant' : 'Coach');
 // Coachs de l'équipe en une ligne, sous la liste (« Prénom N. » pour les familles)
 function coachLine(tid, full) {
   const cs = people(S.roster.filter((x) => x.team_id === tid && x.role === 'coach'));
   if (!cs.length) return '<p class="note">Pas encore de coach.</p>';
-  return `<p class="note">${cs.length > 1 ? 'Coachs' : 'Coach'} : ${cs.map((p) => esc(full ? p.name : short(p)) + (p.tags.some((x) => x.assistant) ? ' (assistant)' : '')).join(' · ')}</p>`;
+  const refs = cs.every(isRef), head = refs ? (cs.length > 1 ? 'Référents' : 'Référent') : cs.length > 1 ? 'Coachs' : 'Coach';
+  return `<p class="note">${head} : ${cs.map((p) => esc(full ? p.name : short(p)) + (!refs && isRef(p) ? ' (référent)' : p.tags.some((x) => x.assistant) ? ' (assistant)' : '')).join(' · ')}</p>`;
 }
 // Coach de l'équipe : liste « Joueurs » en noms complets, chiffres de l'effectif en une ligne au-dessus
 // bêta 1.11.0 : les anciennes listes de l'onglet Équipe (coach, famille) sont retirées ; l'encadrement a l'effectif (teamRoster), la famille ses fiches (Mes enfants, Mon profil)
@@ -132,7 +138,7 @@ export function teamPage(tid, o = {}) { // bêta 2.9.1 · n° 354 : o = { part, 
     // n° 136 : tous les adultes du club (la base donne la liste ; coach et coach assistant sont réservés aux adultes)
     const cands = (S.ccands || {})[tid];
     if (cands === undefined) loadCands(tid);
-    nom = `<details class="card"${hasCoach ? '' : ' open'}><summary>${board ? 'Nommer un coach ou un assistant' : 'Ajouter un coach assistant'}</summary><form id="coachf" data-id="${tid}" class="stack">${field('cfu', 'Adulte du club', `<select id="cfu" name="user" ${cands && cands.length ? '' : 'disabled'}>${cands ? cands.map((x) => `<option value="${x.uid}">${esc(x.label)}</option>`).join('') || '<option value="">Aucun autre adulte dans le club</option>' : '<option value="">Chargement…</option>'}</select>`)}${board ? '<label class="check"><input type="checkbox" name="assistant"><span>Coach assistant</span></label>' : '<input type="hidden" name="assistant" value="on">'}<button class="btn main" type="submit" ${cands && cands.length ? '' : 'disabled'}>Nommer</button><p class="note">Tous les adultes membres du club (ils ont rejoint avec le code). Coach et coach assistant sont réservés aux adultes.</p></form></details>`;
+    nom = `<details class="card"${hasCoach ? '' : ' open'}><summary>${board ? 'Nommer un coach ou un assistant' : 'Ajouter un coach assistant'}</summary><form id="coachf" data-id="${tid}" class="stack">${field('cfu', 'Adulte du club', `<select id="cfu" name="user" ${cands && cands.length ? '' : 'disabled'}>${cands ? cands.map((x) => `<option value="${x.uid}">${esc(x.label)}</option>`).join('') || '<option value="">Aucun autre adulte dans le club</option>' : '<option value="">Chargement…</option>'}</select>`)}${board ? KINDS : '<input type="hidden" name="kind" value="assistant">'}<button class="btn main" type="submit" ${cands && cands.length ? '' : 'disabled'}>Nommer</button><p class="note">Tous les adultes membres du club (ils ont rejoint avec le code). Coach, coach assistant et référent sont réservés aux adultes. Pour changer le rôle d’une personne déjà nommée, nomme-la de nouveau avec le bon choix.</p></form></details>`;
   }
   // bêta 2.9.1 · n° 354 : « Nommer un coach » dans l'onglet Effectif (avec la liste des coachs) ; la fiche complète (sans onglet) garde l'ancienne place
   if (manage && (part === 'effectif' || (!part && !hasCoach))) h += nom;
@@ -287,7 +293,7 @@ Object.assign(FORMS, {
   },
   teamedit: async (v, f) => { if (await run(sb.from('teams').update({ name: (v.name || '').trim() || teamName(f.dataset.id), category: v.category || '', gender: v.gender || '' }).eq('id', f.dataset.id), 'Équipe enregistrée.')) await refresh(); },
   teamslots: async (v, f) => { if (await run(sb.from('teams').update({ slots: v.slots || '' }).eq('id', f.dataset.id), 'Créneaux enregistrés.')) await refresh(); },
-  coachf: async (v, f) => { if (!v.user) return toast('Choisis un adulte du club.'); if (await run(sb.rpc('set_team_coach', { p_team: f.dataset.id, p_user: v.user, p_assistant: !!v.assistant }), 'Coach nommé.')) { delete (S.ccands || {})[f.dataset.id]; await refresh(); } },
+  coachf: async (v, f) => { if (!v.user) return toast('Choisis un adulte du club.'); if (await run(sb.rpc('set_team_coach', { p_team: f.dataset.id, p_user: v.user, p_assistant: v.kind === 'assistant', p_referent: v.kind === 'referent' }), v.kind === 'referent' ? 'Référent nommé.' : 'Coach nommé.')) { delete (S.ccands || {})[f.dataset.id]; await refresh(); } },
 });
 // N° 28 : nom proposé d'après la catégorie et le genre (« U13 F », « U13 M », « U13 »), tant qu'il n'est pas modifié à la main
 export const autoName = (cat, gen) => ((cat || '').replace(' (baby)', '') + (gen === 'Féminine' ? ' F' : gen === 'Masculine' ? ' M' : '')).trim();

@@ -7,7 +7,7 @@
 //            (même éditeur au doigt et même animation que les schémas d'exercices, table tactics) ; terrain en direct ;
 //            dans un entraînement : la séance et les tactiques ; dans un match : les tactiques.
 // Rappel : chaque droit est vérifié par la base ; l'écran n'est qu'un confort.
-import { S, sb, esc, hooks, ACTIONS, INPUTS, render, toast, run, club, armed, isArmed, store, toValidate, casquettes, isCoachCasq } from './core.js';
+import { S, sb, esc, hooks, ACTIONS, INPUTS, render, toast, run, club, armed, isArmed, store, toValidate, casquettes, isCoachCasq, isBoard, evTeams, refOn, carnetOn } from './core.js';
 import { icon, SPACE_VIEWS } from './ui.js';
 import { micBtn } from './dictee.js'; // bêta 1.2.0 · n° 265 : dicter le nom et les consignes
 import { COACH_VIEWS, thumb, exosForCounts, plansForEvent, loadPlans } from './coach.js';
@@ -193,9 +193,11 @@ function tplHtml() {
   if (!l.length) return '<p class="det">Aucune séance type pour l’instant.</p>';
   return `<div class="card"><div class="list">${l.map((p) => `<button class="row" data-act="ptpluse" data-id="${p.id}"><span class="g">${esc(p.title || 'Séance type')}<small>${(p.items || []).length} exercice${(p.items || []).length > 1 ? 's' : ''}</small></span><span class="chev"></span></button>`).join('')}</div></div>`;
 }
+// bêta 2.9.10 · n° 358 : séance et tactiques restent au coach ; le référent seul d'une équipe ne les voit pas
+const refOnlyEv = (e) => !isBoard() && evTeams(e).some(refOn) && !evTeams(e).some(carnetOn);
 // 5.16.0 · n° 252 : outils du jour J (bandeau « Aujourd'hui » de l'espace Coach et carte du jour de l'Accueil)
 hooks.dayTools = (e) => {
-  if (!e || e.cancelled || !canCallRoll(e)) return '';
+  if (!e || e.cancelled || !canCallRoll(e) || refOnlyEv(e)) return '';
   if (e.type === 'Entraînement') {
     const p = plansForEvent(e.id)[0];
     return `<button class="btn ghost" data-act="${p ? 'pview' : 'cplanfor'}" data-id="${p ? p.id : e.id}">${icon('doc', 20)}Gérer la séance</button><button class="btn ghost" data-act="terrain" data-ev="${e.id}">${icon('target', 20)}Tactiques</button>`;
@@ -275,7 +277,7 @@ const dropTac = () => { if (S.exf?.tac) S.exf = null; S.stEd = null; };
 
 // ---------- n° 243 · dans un entraînement : la séance et les tactiques ; dans un match : les tactiques ----------
 hooks.evCoachTools = (e) => {
-  if (!e || e.cancelled || !canCallRoll(e)) return '';
+  if (!e || e.cancelled || !canCallRoll(e) || refOnlyEv(e)) return '';
   if (e.type === 'Entraînement') {
     const p = plansForEvent(e.id)[0];
     return `<div class="card pale evtools"><div class="kick">Séance</div><span class="det">${p ? `${p.items.length} exercice${p.items.length > 1 ? 's' : ''} · ${p.items.reduce((a, x) => a + (+x.minutes || 0), 0)} min` : 'Pas encore préparée'}</span>

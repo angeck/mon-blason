@@ -11,10 +11,11 @@ import { sendCard, loadSends, sendsSummary } from './v42.js'; // n° 112, 109, 1
 
 const MATCHY = ['Match', 'Plateau', 'Tournoi'];
 // bêta 1.7.0 · n° 295 : le coach choisit ce qu'il partage (rien par défaut) ; sans partage, on renvoie au correspondant des rencontres
-function coachCell(x, sep) {
+// bêta 2.9.10 · n° 358 : un référent est signalé « (référent) », ou par l'étiquette « Référent : » (lab)
+function coachCell(x, sep, lab) {
   const k = x.coach; if (!k) return '—';
   const bits = [k.phone ? esc(k.phone) + (k.sms_only ? ' (SMS)' : '') : '', k.email ? esc(k.email) : ''].filter(Boolean);
-  return esc(k.name) + sep + (bits.length ? '<small>' + bits.join(' · ') + '</small>' : '<small>contact : correspondant des rencontres</small>');
+  return esc(k.name) + (k.referent && !lab ? ' (référent)' : '') + sep + (bits.length ? '<small>' + bits.join(' · ') + '</small>' : '<small>contact : correspondant des rencontres</small>');
 }
 export const canConvoke = (e) => !!e && MATCHY.includes(e.type) && e.at_home !== false && e.audience === 'team' && hasArea('evenements');
 
@@ -118,7 +119,7 @@ export function convocHtml(d, step, now = new Date(), o = {}) {
     body = `<h2>Convocation officielle</h2><h1>Matchs du ${esc(when)}</h1><p>${esc(c.name)} aura le plaisir de vous accueillir aux dates et lieux suivants.</p>
     <div class="cards">${d.events.map((x) => `<div class="cv${x.cancelled ? ' off' : ''}"><div class="cvl"><span class="cat">${esc(catOf(x))}</span><b>${strike(x, esc(c.name) + ' – ' + esc(x.opponents || '—'))}</b> ${status(x)}
       <div class="sm">${esc(competition(x))}${x.place ? ' · ' + esc(x.place) : ''}</div>
-      <div class="sm">Coach : ${coachCell(x, ' · ')}</div></div>
+      <div class="sm">${x.coach?.referent ? 'Référent' : 'Coach'} : ${coachCell(x, ' · ', true)}</div></div>
       <div class="cvr"><div class="sm">${esc(dayLong(paris(x.starts_at)))}</div><div class="hr">${hhmm(x.starts_at)}</div></div></div>`).join('')}</div>
     <div class="box"><b>Merci de vous présenter 30 minutes avant la rencontre.</b> En cas d'empêchement, prévenez au plus vite le coach de l'équipe, le contact du club et le comité.</div>`;
   }

@@ -4,7 +4,7 @@
 import { BRAND } from '../config.js';
 import {
   S, sb, esc, run, toast, render, hooks, armed, isArmed, ACTIONS, FORMS, INPUTS, CHANGES, club, isBoard, isCoach, coachTeams, coachOf,
-  team, teamName, name, plural, download, norm, fmtShort, onColor, evTeams, store, loadNames, isPresident, hasArea, durOf, canAllStats,
+  team, teamName, name, plural, download, norm, fmtShort, onColor, evTeams, store, loadNames, isPresident, hasArea, durOf, canAllStats, fullCoach,
 } from './core.js';
 import { icon, delBtn, field } from './ui.js';
 import { micBtn } from './dictee.js'; // bêta 1.2.0 · n° 265 : dicter la description
@@ -54,7 +54,7 @@ const cleanFile = (s) => String(s || '').replace(/[\\/:*?"<>|]/g, '');
 const allTeams = () => S.teams.filter((t) => !t.deleted_at && t.state !== 'Archivée').map((t) => t.id);
 const staffTeams = () => coachTeams().filter((t) => team(t));
 const statTeams = () => (S.st?.all && canAllStats() ? allTeams() : staffTeams());
-export const canCoachSpace = () => isBoard() || isCoach();
+export const canCoachSpace = () => isBoard() || fullCoach(); // bêta 2.9.10 · n° 358 : pas de Carnet pour un référent
 
 // ---------- chargement ----------
 async function loadExos() {

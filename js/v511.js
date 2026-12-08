@@ -2,10 +2,10 @@
 //   n° 227 : « Banque d'exercices » dans le menu de gauche, sous « Mes rôles » (ordinateur seulement ; rien ne change sur téléphone).
 //            L'entrée mène à tous les exercices publics (recherche et filtres), puis les sous-entrées :
 //            Tous les clubs · Exercices du club · et, pour un coach ou le bureau : Mes exercices · Mes séances · Nouvel exercice.
-import { S, hooks, ACTIONS, esc, isBoard, isCoach } from './core.js';
+import { S, hooks, ACTIONS, esc, isBoard, fullCoach } from './core.js';
 import { icon } from './ui.js';
 
-const staff = () => isBoard() || isCoach();
+const staff = () => isBoard() || fullCoach(); // bêta 2.9.10 · n° 358 : pas de Carnet pour un référent
 // 5.15.1 · n° 247 : le bloc devient « Carnet du coach » (coachs et bureau seulement) : exercices, tactiques, séances
 const SUBS = () => [['libre', 'Exercices · tous les clubs'], ['club', 'Exercices du club'], ['mine', 'Mes exercices'], ['tac', 'Tactiques'], ['plans', 'Mes séances'], ['new', 'Nouvel exercice']];
 

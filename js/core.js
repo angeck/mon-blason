@@ -122,6 +122,12 @@ export const coachTeams = () => [...new Set(active().filter((m) => m.role === 'c
 export const coachOf = (tid) => !!tid && coachTeams().includes(tid);
 export const isCoach = () => active().some((m) => m.role === 'coach');
 export const isStaff = () => isBoard() || isCoach();
+// bêta 2.9.10 · n° 358 : le référent a une adhésion de coach (referent = true) : les droits du coach, sans Carnet du coach ni « Mes heures »
+const coachMems = (tid) => active().filter((m) => m.role === 'coach' && (tid === undefined || m.team_id === tid));
+export const refOn = (tid) => !!tid && coachMems(tid).length > 0 && coachMems(tid).every((m) => m.referent); // référent (et pas coach) de cette équipe
+export const carnetOn = (tid) => !!tid && coachMems(tid).some((m) => !m.referent); // vrai coach de cette équipe
+export const fullCoach = () => coachMems().some((m) => !m.referent); // vrai coach d'au moins une équipe
+export const refOnly = () => isCoach() && !fullCoach(); // référent seulement
 export const myTeamIds = () => [...new Set(active().filter((m) => m.team_id).map((m) => m.team_id).concat(myPlayers().flatMap((p) => teamsOfPlayer(p))))];
 export const name = (id) => S.names[id] || 'Membre';
 export const nick = (id) => S.nicks[id] || name(id);
@@ -176,7 +182,7 @@ export function casquettes() {
   const l = [], ct = coachTeams().filter((t) => S.teams.some((x) => x.id === t && !x.deleted_at));
   // n° 113 (3.10.0) : une seule casquette « Coach » ; avec plusieurs équipes, elle ouvre la liste des équipes (niveau 2),
   // avec une seule équipe, l'espace de l'équipe directement (niveau 3)
-  if (ct.length) l.push({ k: 'coach', label: 'Coach', pill: 'Coach', teams: ct }); // 5.8.0 · n° 211 : le bouton s'appelle « Coach » ; il ouvre l'équipe, ou la liste des équipes
+  if (ct.length) l.push({ k: 'coach', label: refOnly() ? 'Référent' : 'Coach', pill: refOnly() ? 'Référent' : 'Coach', teams: ct }); // 5.8.0 · n° 211 : le bouton s'appelle « Coach » ; il ouvre l'équipe, ou la liste des équipes
   if (isPresident()) l.push({ k: 'president', label: 'Président', pill: 'Président' });
   active().filter((m) => m.role === 'bureau').forEach((m) => { const f = m.fonction || 'Membre du bureau'; if (!l.some((x) => x.k === 'f:' + f)) l.push({ k: 'f:' + f, label: fonctionLabel(m), pill: f === 'Membre du bureau' ? (m.title || 'Bureau') : f.replace(/ adjoint$/, '').replace('Responsable ', '').replace('Chargé de ', '') }); });
   // bêta 1.11.0 (claude/75 E) : « Mon profil » (joueur) et « Mes enfants » (parent de joueur) sont des rôles, rangés après les autres
