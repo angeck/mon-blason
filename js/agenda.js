@@ -281,6 +281,7 @@ export function cancelBtn(e) {
   return `<button type="button" class="btn small ${isArmed(k) ? 'danger armed' : 'ghost'}" data-act="evcancelq" data-id="${e.id}">${esc(isArmed(k) ? 'Confirmer : ' + lab.toLowerCase() : lab)}</button>`;
 }
 // Carte d'un rendez-vous ; opts : { answer: boutons si une réponse manque, select: mode sélection }
+// bêta 2.9.9 · n° 357 : réactions en bas de la carte (bouton ☺ à droite), sauf en mode sélection et tant qu'une réponse est attendue
 hooks.evCard = (e, o) => evCard(e, o); // bêta 1.11.0
 export function evCard(e, o = {}) {
   const sub = [timeRange(e), e.place, e.audience !== 'club' && e.audience !== 'team' ? '' : teamsLabel(evTeams(e)), myMissionLabel(e)].filter(Boolean).join(' · ');
@@ -288,7 +289,7 @@ export function evCard(e, o = {}) {
   const badgeCls = new Date(e.starts_at) < Date.now() ? 'past' : needsAnswer(e) ? 'wait' : '';
   return `<div class="ev ${e.cancelled ? 'cancel' : ''}${hooks.evThemeClass ? hooks.evThemeClass(e) : ''}">${!sel && hooks.evBand ? hooks.evBand(e) : ''}${sel
     ? `<label class="head" style="cursor:pointer"><input type="checkbox" class="sel" data-evsel="${e.id}" ${checked ? 'checked' : ''} aria-label="Sélectionner ${esc(e.title)}">${dayBadge(e.starts_at, badgeCls)}<span class="info"><span class="t">${esc(e.title)}</span><span class="s">${esc(sub)}</span></span></label>`
-    : `<button class="head" data-act="event" data-id="${e.id}">${dayBadge(e.starts_at, badgeCls)}<span class="info"><span class="t">${esc(e.title)}</span><span class="s">${esc(e.type)} · ${esc(sub)}</span></span>${statusPill(e)}</button>`}${o.answer && !o.select && needsAnswer(e) ? answerBlock(e) : ''}${!o.select ? cancelBtn(e) : ''}</div>`;
+    : `<button class="head" data-act="event" data-id="${e.id}">${dayBadge(e.starts_at, badgeCls)}<span class="info"><span class="t">${esc(e.title)}</span><span class="s">${esc(e.type)} · ${esc(sub)}</span></span>${statusPill(e)}</button>`}${o.answer && !o.select && needsAnswer(e) ? answerBlock(e) : ''}${!o.select && !(o.answer && needsAnswer(e)) && hooks.rxBar ? hooks.rxBar(e, 'card') : ''}${!o.select ? cancelBtn(e) : ''}</div>`;
 }
 
 export function clubToggle(list) {
@@ -317,7 +318,7 @@ const clubOnlyCard = (e) => {
   const pill = e.cancelled ? '<span class="pill ko">Annulé</span>' : sc ? `<span class="pill res-${sc.k}">${sc.k === 'v' ? 'Victoire' : sc.k === 'd' ? 'Défaite' : 'Nul'}</span>` : '<span class="pill blue">Le club</span>';
   // bêta 1.16.0 (Gaël, 2 décembre) : toucher un match d'une autre équipe ouvre la page de son équipe, au classement
   const tid = (e.team_ids || [])[0];
-  return `<div class="ev ${e.cancelled ? 'cancel' : ''}" data-clubev="${esc(e.id)}"${tid ? ` data-act="clubmatch" data-id="${esc(tid)}" role="button" tabindex="0" aria-label="${esc((e.team_names || []).join(', ') || e.title)} : page de l’équipe et classement"` : ''}><div class="head">${dayBadge(e.starts_at, new Date(e.starts_at) < Date.now() ? 'past' : '')}<span class="info"><span class="t">${esc(e.title)}</span><span class="s">${esc(e.type)} · ${esc(sub)}${e.at_home === false ? ' · à l’extérieur' : ''}</span></span>${pill}</div></div>`;
+  return `<div class="ev ${e.cancelled ? 'cancel' : ''}" data-clubev="${esc(e.id)}"${tid ? ` data-act="clubmatch" data-id="${esc(tid)}" role="button" tabindex="0" aria-label="${esc((e.team_names || []).join(', ') || e.title)} : page de l’équipe et classement"` : ''}><div class="head">${dayBadge(e.starts_at, new Date(e.starts_at) < Date.now() ? 'past' : '')}<span class="info"><span class="t">${esc(e.title)}</span><span class="s">${esc(e.type)} · ${esc(sub)}${e.at_home === false ? ' · à l’extérieur' : ''}</span></span>${pill}</div>${hooks.rxBar ? hooks.rxBar(e, 'card') : ''}</div>`; // bêta 2.9.9 : réactions sur la carte (tout membre du club)
 };
 function clubTab() {
   const f = ['Tous', 'Matchs', 'Événements'].includes(S.agf) ? S.agf : 'Tous', cm = clubMatches();

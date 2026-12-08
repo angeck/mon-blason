@@ -1369,3 +1369,12 @@ button:not(:disabled):active,a.btn:active,[role=button]:active{opacity:.72}
 .wipic{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:26px;height:26px;border:1.5px solid currentColor;border-radius:7px;margin:0 2px}
 .widraw{width:100%;max-width:300px;height:auto;color:var(--pc-texte-ecran);align-self:center}
 @media (min-width:900px){.winstall .wibtn{width:auto;align-self:flex-start;padding:0 28px}}
+/* bêta 2.9.9 · n° 357 : réactions sur les cartes (Agenda, Accueil, « Le club ») : nombres à gauche, bouton ☺ en bas à droite */
+.rxbar .rxadd{margin-left:auto;color:var(--pc-texte-doux)}
+.rxbar .rxadd svg{display:block}
+.ev .cardrx{margin:0;gap:6px}
+.ev .cardrx .chip.rxc{padding:4px 10px;font-size:15px}
+.ev .cardrx .rxpick .chip.rxc{font-size:20px;min-width:44px;justify-content:center}
+.ev .cardrx .rxpick,.rxbar.sm .rxpick{gap:6px;justify-content:space-between}
+.ev .cardrx .rxpick .chip.rxc,.rxbar.sm .rxpick .chip.rxc{padding:4px 0;min-width:44px;flex:1 1 0;max-width:56px}
+.rxbar .rxadd{min-width:44px;justify-content:center}

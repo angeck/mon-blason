@@ -21,10 +21,11 @@ function lastOf(tid) {
   const st = hooks.standings()[tid], r = arr(st?.results).find((x) => x.me);
   if (r) { const us = r.me === 'home' ? r.sh : r.sa, them = r.me === 'home' ? r.sa : r.sh;
     // bêta 2.9.7 · n° 357 : le match de l'agenda du même jour (score recopié), pour les réactions
-    const dd = (x) => new Date(x).toDateString(), ev = S.events.find((x) => (x.team_ids || []).includes(tid) && x.scores?.length && dd(x.starts_at) === dd(r.at));
+    const dd = (x) => new Date(x).toDateString(), ev = [...S.events, ...(S.agClub || [])].find((x) => (x.team_ids || []).includes(tid) && x.scores?.length && dd(x.starts_at) === dd(r.at)); // 2.9.9 : aussi les matchs des autres équipes
     return { at: r.at, known: r.added_at || st.at || r.at, us, them, opp: r.me === 'home' ? r.away : r.home, home: r.me === 'home', sets: r.sets || '', k: kOf(us, them), ev }; }
   // sinon : le score saisi par le coach (n° 77)
-  const e = S.events.filter((x) => (x.team_ids || []).includes(tid) && x.scores?.length).sort((a, b) => b.starts_at.localeCompare(a.starts_at))[0];
+  const seen = new Set(S.events.map((x) => x.id)); // 2.9.9 : aussi les matchs des autres équipes du club (club_matches)
+  const e = [...S.events, ...(S.agClub || []).filter((x) => !seen.has(x.id))].filter((x) => (x.team_ids || []).includes(tid) && x.scores?.length).sort((a, b) => b.starts_at.localeCompare(a.starts_at))[0];
   if (!e) return null;
   // bêta 1.17.0 : un plateau ou un tournoi (plusieurs rencontres) : le bilan, comme l'ancien encart (« 2 victoires, 1 défaite ») ;
   // un match de volley saisi par le coach : ses sets (ils manquaient depuis la 1.12.0)
