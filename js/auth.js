@@ -143,12 +143,13 @@ export function publicClubScreen(id) {
 
 // ---------- Connexion et inscription ----------
 export function authScreen() {
-  const L = S.authMode === 'login', pj = pendingJoin();
+  const L = S.authMode === 'login', pj = pendingJoin(), iv = hooks.invite ? hooks.invite() : null; // bêta 2.9.12 : lien d'invitation
   return pubHeader({ back: true, kicker: L ? 'Connexion' : 'Nouveau compte', title: L ? 'Content de te revoir.' : 'Crée ton compte.' }) + `<main class="bd">
+  ${iv && !pj ? `<div class="card pale" data-invite="1"><b>${L ? 'Connecte-toi' : 'Crée ton compte'} pour ouvrir ${esc(iv.c)}.</b><span class="note">${L ? 'Ton club s’ouvrira juste après, déjà rempli.' : 'Tes informations sont déjà remplies : il ne te reste qu’à choisir ton mot de passe et accepter les conditions.'}</span></div>` : ''}
   ${pj ? `<div class="card pale"><b>${L ? 'Connecte-toi' : 'Crée ton compte'} pour rejoindre ${esc(pj.name)}.</b><span class="note">Ta demande s'ouvrira juste après, sans code à taper.</span></div>` : ''}
   <div class="chips" role="tablist"><button class="chip" data-act="authmode" data-v="login" aria-pressed="${L}">J'ai un compte</button><button class="chip" data-act="authmode" data-v="signup" aria-pressed="${!L}">Créer un compte</button></div>
   <form id="authf" class="card lift">
-  ${L ? '' : `<div class="grid2">${field('an', 'Prénom', '<input id="an" name="first_name" required autocomplete="given-name">')}${field('an2', 'Nom', '<input id="an2" name="last_name" required autocomplete="family-name">')}</div>`}
+  ${L ? '' : `<div class="grid2">${field('an', 'Prénom', `<input id="an" name="first_name" required autocomplete="given-name" value="${esc(iv?.f || '')}">`)}${field('an2', 'Nom', `<input id="an2" name="last_name" required autocomplete="family-name" value="${esc(iv?.l || '')}">`)}</div>`}
   ${field('ae', 'Adresse e-mail', `<input id="ae" name="email" type="email" required autocomplete="email" value="${esc(S.authEmail || '')}" data-authmail="1" spellcheck="false" autocapitalize="off">`)}
   ${L ? pwdInput('ap', 'password', 'Mot de passe', 'current-password') : newPwdFields('ap')}
   <label class="check"><input type="checkbox" name="remember" ${remember.get() ? 'checked' : ''}><span><b>Rester connecté</b><br><span class="det">Décoche sur un téléphone ou un ordinateur partagé.</span></span></label>
@@ -255,6 +256,8 @@ export function updatePreview(f) {
 
 // ---------- Premier club : rejoindre ou créer ----------
 export function onboarding() {
+  const iv = hooks.invite ? hooks.invite() : null; // bêta 2.9.12 : lien d'invitation : « Créer mon club » s'ouvre, rempli
+  if (iv && S.onb == null && !S.invSkip) S.onb = 'create';
   const o = S.onb, pend = S.mems.filter((m) => m.status === 'pending');
   let h = header({ title: o === 'create' ? 'Créer mon club' : o === 'join' ? (S.join.byId ? 'Rejoindre ' + esc(S.join.clubName) : 'Rejoindre un club') : o === 'search' ? 'Chercher un club' : `Salut ${esc(S.me.first_name || '')} !`, brand: true }) + '<main class="bd">';
   if (!o) {
@@ -267,14 +270,15 @@ export function onboarding() {
   } else if (o === 'search') {
     h += searchBlock() + '<button class="btn ghost" data-act="onb" data-v="">Retour</button>';
   } else if (o === 'create') {
+    if (iv) h += `<div class="card pale" data-invite="1"><b>${esc(iv.c)} est prêt à être créé.</b><span class="note">Vérifie, ajoute la ville si tu veux, puis touche « Créer mon club » : tu en deviens ${iv.g === 'presidente' ? 'la présidente' : 'le président'}.</span></div>`;
     h += `<form id="clubf" class="card lift">
-      ${field('cn', 'Nom du club', '<input id="cn" name="name" required maxlength="80">')}
+      ${field('cn', 'Nom du club', `<input id="cn" name="name" required maxlength="80" value="${esc(iv?.c || '')}">`)}
       <div class="grid2">${field('cv', 'Ville', '<input id="cv" name="city">')}${field('cp', 'Code postal', '<input id="cp" name="postal_code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5">')}</div>
-      ${field('cs', 'Sport', `<select id="cs" name="sport" required><option value="">Choisir le sport…</option>${SPORTS.map((s) => `<option>${s}</option>`).join('')}</select>`)}
+      ${field('cs', 'Sport', `<select id="cs" name="sport" required><option value="">Choisir le sport…</option>${SPORTS.map((s) => `<option ${iv?.s === s ? 'selected' : ''}>${s}</option>`).join('')}</select>`)}
       ${logoFields(!!S.tmpLogo)}
       <div class="grid2">${field('c1', 'Couleur principale', '<input id="c1" name="c1" type="color" value="#2f5bff">')}${field('c2', 'Seconde couleur', '<input id="c2" name="c2" type="color" value="#ffc93c">')}</div>
       <div class="kick">Aperçu (si tu actives l'en-tête aux couleurs du club)</div><div data-prev>${brandPreview('', '#2F5BFF', S.tmpLogo, '#FFFFFF', true)}</div>
-      <button class="btn main" type="submit">Créer le club (j'en suis président)</button></form><button class="btn ghost" data-act="onb" data-v="">Retour</button>`;
+      <button class="btn main" type="submit">Créer le club (j'en suis ${iv?.g === 'presidente' ? 'présidente' : 'président'})</button></form><button class="btn ghost" data-act="onb" data-v="">Retour</button>`;
   } else {
     const j = S.join;
     h += `<div class="card lift">
@@ -330,7 +334,7 @@ Object.assign(ACTIONS, {
     if (f && S.view?.type !== 'legal') S.formKeep = { id: f.id, v: [...f.querySelectorAll('input[name]')].filter((x) => x.type !== 'password' && x.type !== 'file').map((x) => [x.name, x.type === 'checkbox' ? x.checked : x.value]) };
     S.view = { type: 'legal', id: d?.v || null }; render();
   },
-  onb: (el, d) => { S.tmpLogo = undefined; S.onb = d.v || null; if (!d.v && isActive()) S.onb = null; render(); },
+  onb: (el, d) => { S.tmpLogo = undefined; S.onb = d.v || null; if (!d.v && hooks.invite?.()) S.invSkip = true; /* bêta 2.9.12 : « Retour » ne rouvre pas le club de l'invitation */ if (!d.v && isActive()) S.onb = null; render(); },
   onbopen: () => { S.onb = ''; S.view = null; render(); },
   jrole: (el, d) => { S.join.role = d.v; render(true); },
   // 5.2.1 : pipette. Le logo s'affiche en grand dans une fenêtre ; un toucher prend la couleur du point touché.
@@ -398,8 +402,9 @@ Object.assign(FORMS, {
   cguf: async (v) => { if (await run(sb.rpc('accept_cgu', { p_version: CGU_VERSION, p_optin: !!v.optin, p_image: !!v.image }), 'Merci, conditions acceptées.')) await refresh(); },
   clubf: async (v) => {
     if (!SPORTS.includes(v.sport)) return toast('Choisis le sport du club : il ne se change plus ensuite.'); // bêta 2.9.3 : plus de basket choisi d’office
-    const cid = await run(sb.rpc('create_club', { p_name: v.name.trim(), p_city: v.city.trim(), p_sport: v.sport, p_c1: v.c1.toUpperCase(), p_c2: v.c2.toUpperCase() }), 'Club créé. Tu en es président.');
+    const cid = await run(sb.rpc('create_club', { p_name: v.name.trim(), p_city: v.city.trim(), p_sport: v.sport, p_c1: v.c1.toUpperCase(), p_c2: v.c2.toUpperCase() }), hooks.invite?.()?.g === 'presidente' ? 'Club créé. Tu en es présidente.' : 'Club créé. Tu en es président.');
     if (!cid) return;
+    if (hooks.inviteUsed) await hooks.inviteUsed(cid); // bêta 2.9.12 : la demande de test est reliée au club
     const extra = { postal_code: /^\d{5}$/.test(v.postal_code || '') ? v.postal_code : '' };
     if (S.tmpLogo) Object.assign(extra, { logo: S.tmpLogo, crest_bg: (v.bg || '#ffffff').toUpperCase() });
     await run(sb.from('clubs').update(extra).eq('id', cid));

@@ -195,6 +195,10 @@ const RPC = {
   // bêta 2.9.10 · n° 358 : coach, coach assistant ou référent
   set_team_coach: ({ p_team, p_user, p_assistant, p_referent }) => { const m = D.memberships.find((x) => x.user_id === p_user && x.role === 'coach' && x.team_id === p_team);
     if (m) Object.assign(m, { assistant: !!p_assistant && !p_referent, referent: !!p_referent, status: 'active' }); else D.memberships.push({ id: uid(), club_id: C, user_id: p_user, role: 'coach', team_id: p_team, status: 'active', created_at: new Date().toISOString(), assistant: !!p_assistant && !p_referent, referent: !!p_referent }); return null; },
+  // bêta 2.9.12 : créer son club (lien d'invitation) et relier la demande de test
+  create_club: ({ p_name, p_city, p_sport, p_c1, p_c2 }) => { const id = 'c-cree'; if (!D.clubs.some((c) => c.id === id)) D.clubs.push({ id, name: p_name, city: p_city, sport: p_sport, color1: p_c1, color2: p_c2, crest_bg: null, logo: null, custom_header: false, join_code: 'CREE0001' });
+    D.memberships.push({ id: uid(), club_id: id, user_id: 'u-me', role: 'president', team_id: null, status: 'active', created_at: new Date().toISOString() }); window.__CREATED = { p_name, p_sport }; return id; },
+  club_invite_use: ({ p_token, p_club }) => { window.__INVUSE = { p_token, p_club }; return true; },
   coach_candidates: ({ p_team }) => { window.__CCANDS = p_team; return [{ uid: 'u-pres', label: 'Céline Présidente' }, { uid: 'u-p1', label: 'Nina Parent' }, { uid: 'u-s1', label: 'Léa Supportrice' }]; },
   volunteer_ask_state: () => window.__VASK || { bureau: 1, supporters: 2, asked_at: null },
   ask_volunteers: (a) => { window.__VASKED = a; window.__VASK = { bureau: 1, supporters: 2, asked_at: new Date().toISOString() }; return 3; },

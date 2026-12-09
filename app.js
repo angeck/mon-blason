@@ -41,7 +41,7 @@ import './js/b191.js'; // bêta 1.9.1 : demande de logo à mpc, demandes de logo
 import './js/b1100.js';
 import './js/b1110.js'; import './js/b1120.js'; import './js/b1130.js'; import './js/b1140.js'; // bêta 1.14.0 : n° 329 (contact d'urgence des adultes), 332 (recherche dans les listes de joueurs), 333 (un enfant dans deux équipes) // bêta 1.13.0 : import du club (n° 334) // maquette 1.12.0 : scores et classements (claude/70) // bêta 1.11.0 : rôles Mon profil / Mes enfants, onglets Équipe et Club simplifiés (claude/75 E) // bêta 1.10.0 : fiche joueur complète, cartes de l'équipe, photo (chantier claude/75)
 import './js/b193.js'; // bêta 1.9.3 : quotas (n° 308) et audience (n° 309) dans l'espace admin
-import { captureJoin } from './js/b192.js'; // bêta 1.9.2 : demandes de test dans l'espace admin, « S'inscrire » depuis la vitrine
+import { captureJoin, captureInvite } from './js/b192.js'; // bêta 1.9.2 : demandes de test dans l'espace admin, « S'inscrire » depuis la vitrine
 import './js/b298.js'; // bêta 2.9.8 · n° 356 : bouton « Installer l'application » sur l'écran d'ouverture de mypocketclub.fr
 import { loadB297 } from './js/b297.js'; // bêta 2.9.7 · n° 357 : réactions sur les rendez-vous du club et les résultats
 import { loadB210 } from './js/b210.js'; // bêta 2.1.0 : image, discussion, infos et stats par équipe d'un rendez-vous (chantier claude/78, n° 339 à 341)
@@ -89,7 +89,7 @@ function render(keep) {
   const vt = S.view?.type;
   if (notMeToken()) html = notMeScreen(); // n° 147 : lien « Ce n'était pas moi » de l'e-mail, connecté ou non
   else if (unsubToken()) html = unsubScreen(); // n° 185 : lien de désinscription des e-mails d'information, connecté ou non
-  else if (!S.session) html = vt === 'legal' ? legalScreen() : (vt === 'auth' || (!vt && S.joinFresh && pendingJoin())) ? authScreen() : vt === 'pclub' ? publicClubScreen(S.view.id) : vt === 'creq' || vt === 'reco' ? V37_TOP[vt](S.view) : publicHome(); // n° 96 : demande d'ajout d'un club, aussi sans compte
+  else if (!S.session) html = vt === 'legal' ? legalScreen() : (vt === 'auth' || (!vt && S.joinFresh && pendingJoin()) || (!vt && S.invFresh && hooks.invite?.())) ? authScreen() : vt === 'pclub' ? publicClubScreen(S.view.id) : vt === 'creq' || vt === 'reco' ? V37_TOP[vt](S.view) : publicHome(); // n° 96 : demande d'ajout d'un club, aussi sans compte
   else if (S.recovery) html = recoveryScreen();
   else if (!S.me) html = `<div class="splash bigsplash" data-ouv="1">${wordmark(Math.min(92, Math.round(innerWidth * 0.125)), null, true)}</div>`; // n° 90 ; 5.0.0 : fond encre, comme l'écran d'ouverture
   else if (S.switching) html = `<div class="splash bigsplash clubsplash" data-ouv="1">${crest(S.switching, 96)}<b>${esc(S.switching.name || '')}</b><span class="det">Chargement du club…</span></div>`; // bêta 1.12.1 · n° 325
@@ -328,8 +328,8 @@ function captureGo() {
   const m = /^#ouvrir=([0-9a-f-]{36})\.(heures|exos|bureau|contact|gyms|vitrine)$/.exec(location.hash || ''); if (!m) return false; // bureau : bêta 1.5.1, fonction sans titulaire
   S.openGo = { club: m[1], to: m[2] }; history.replaceState(null, '', location.pathname + location.search); return true;
 }
-captureFiche(); captureGo(); captureJoin();
-window.addEventListener('hashchange', () => { if (captureJoin()) { if (S.session) { S.joinChecked = false; refresh(); } return; } if ((captureFiche() || captureGo()) && S.session) refresh(); });
+captureFiche(); captureGo(); captureJoin(); captureInvite(); // bêta 2.9.12 : lien « #creer=… » de l'e-mail d'invitation
+window.addEventListener('hashchange', () => { if (captureInvite()) { if (S.session) refresh(); return; } if (captureJoin()) { if (S.session) { S.joinChecked = false; refresh(); } return; } if ((captureFiche() || captureGo()) && S.session) refresh(); });
 sb.auth.onAuthStateChange(async (ev, session) => {
   if (session) { saveSwitch(session); if (S.uid && S.uid !== session.user.id) resetUser(); S.uid = session.user.id; } else S.uid = null;
   if (ev === 'TOKEN_REFRESHED') { S.session = session; return; }
