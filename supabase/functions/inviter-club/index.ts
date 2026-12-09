@@ -5,6 +5,7 @@
 // Le lien : <adresse du site>#creer=<données en base64url> (jeton du lien, club, sport, e-mail, prénom, nom, présidente ou président).
 // Secrets : RESEND_API_KEY (déjà là pour envoyer-email) ; MAIL_FROM facultatif. SUPABASE_URL, SUPABASE_ANON_KEY et la clé du serveur
 // (compteur des e-mails) sont fournis par Supabase. « Verify JWT » activé. Aucune bibliothèque extérieure.
+// v2 (9 décembre, 17 h 45) : le lien de secours n'est plus écrit en entier (trop long, il élargissait l'e-mail sur téléphone) : « Ouvre ce lien ».
 
 export type Env = { url: string; anon: string; resendKey: string; from: string; service?: string };
 export const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -60,7 +61,7 @@ export function inviteMail(d: { club: string; sport: string; email: string; firs
 <p>Ensuite, tu crées les équipes et tu invites les membres. Je valide le club de mon côté, ce qui ouvre l’envoi des convocations.</p>
 <p>À bientôt,<br><b>Gaël</b>, mypocketclub</p>
 <p style="color:#4A5068;font-size:14px">Une question ? Réponds simplement à cet e-mail.</p>
-<p style="color:#4A5068;font-size:12px">Le bouton ne marche pas ? Copie ce lien dans ton navigateur : ${escHtml(link)}</p>`);
+<p style="color:#4A5068;font-size:12px">Le bouton ne marche pas ? <a href="${escHtml(link)}" style="color:#2F5BFF">Ouvre ce lien</a>.</p>`);
   return { subject, text, html };
 }
 

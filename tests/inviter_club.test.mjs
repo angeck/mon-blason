@@ -27,6 +27,7 @@ check('e-mail aux couleurs : logo, bouton « Créer ASLJL », prénom, « la pr�
 const link = /href="(https:\/\/mypocketclub\.fr\/#creer=[^"]+)"/.exec(m.html)?.[1] || '';
 const data = JSON.parse(Buffer.from(link.split('#creer=')[1] || '', 'base64url').toString('utf8'));
 check('lien vers le vrai site, qui porte jeton, club, sport, e-mail, prénom, nom, présidente', data.t === D.token && data.c === 'ASLJL' && data.s === 'Volley-ball' && data.e === D.email && data.f === 'Marie' && data.l === 'Essai' && data.g === 'presidente');
+check('pas de lien long écrit dans l’e-mail (il élargissait l’e-mail sur téléphone) : « Ouvre ce lien »', m.html.includes('>Ouvre ce lien</a>') && !m.html.includes('>' + link) && m.html.split(link).length === 3);
 check('texte seul aussi, avec le lien', m.text.includes(link) && m.text.includes('Bonjour Marie,'));
 check('compté dans les e-mails (invitation_club)', t.calls.some((c) => c[0].includes('mail_log_add') && JSON.parse(c[1].body).p_kind === 'invitation_club'));
 check('adresse du site : test accepté, autre refusée (vrai site)', siteOf('https://angeck.github.io/mon-blason/') === 'https://angeck.github.io/mon-blason/' && siteOf('https://pirate.example/') === 'https://mypocketclub.fr/');
