@@ -219,6 +219,7 @@ function ficheBody(k, pane) {
   // Infos du club (et contact principal)
   h += `<div class="sec"><h2>Infos du club</h2></div>${infoForm(k)}`;
   h += compteCard(k, p);
+  h += mergeCard(k);
   const on = isArmed('crmdel' + k.id);
   h += `<section class="card"><button class="btn ${on ? 'danger armed' : 'ghost'}" data-act="crmdel" data-id="${esc(k.id)}">${icon('trash', 20)}${on ? 'Confirmer : effacer cette fiche' : 'Effacer cette fiche'}</button><p class="note">Efface la fiche, ses personnes et tout son historique, définitivement. Le compte du club, s’il existe, n’est pas touché. Inscrit au journal admin.</p></section>`;
   return h;
@@ -236,6 +237,22 @@ function infoForm(k) {
     ${k && stOf(k) === 'perdu' ? field('crl', 'Pourquoi perdu', `<input id="crl" name="lost_reason" maxlength="200" value="${esc(v.lost_reason || '')}">`) : ''}
     ${k ? '' : `<div class="grid2">${field('cra', 'Prochaine action (facultatif)', `<input id="cra" name="next_action" maxlength="200">`)}${field('crd', 'Quand', `<input id="crd" name="next_at" type="date">`)}</div>`}
     <button class="btn main" type="submit">${icon('check', 20)}${k ? 'Enregistrer' : 'Créer la fiche'}</button></form>`;
+}
+// bêta 2.9.15 · n° 364 : rattacher cette fiche à une fiche existante (doublon, ex. « ASLJL » venue d'une demande de test et « ASLJL VOLLEY »).
+// Cette fiche rejoint la fiche choisie, qui est gardée : la base (admin_crm_merge) déplace échanges, devis et phrases rangées,
+// remplit les cases vides sans rien écraser, garde l'état le plus avancé, puis efface cette fiche.
+const toks = (s) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !['club', 'volley', 'basket', 'section', 'sport', 'sports', 'association'].includes(w));
+function mergeCard(k) {
+  const m = C().merge;
+  if (!m || m.id !== k.id) return `<section class="card"><button class="btn ghost" data-act="crmmg" data-id="${esc(k.id)}">${icon('swap', 20)}Rattacher à une autre fiche</button><p class="note">Pour un doublon : cette fiche rejoint une fiche existante, avec ses échanges, ses devis et ses personnes.</p></section>`;
+  const q = norm(m.q), mine = toks(k.org), others = (C().list || []).filter((x) => x.id !== k.id);
+  const hits = (q ? others.filter((x) => norm([x.org, x.city, x.contact_name].join(' ')).includes(q)) : others.filter((x) => toks(x.org).some((w) => mine.includes(w)))).slice(0, 6);
+  const pick = m.pick ? others.find((x) => x.id === m.pick) : null, on = pick && isArmed('crmmgok' + k.id + pick.id);
+  return `<section class="card crmmerge" aria-label="Rattacher à une autre fiche"><div class="kick">Rattacher « ${esc(k.org)} » à une autre fiche</div>
+    ${field('crmmq', 'Fiche à garder', `<input id="crmmq" type="search" data-crmmq="1" value="${esc(m.q || '')}" autocomplete="off" placeholder="Nom du club, ville, personne…">`)}
+    <div class="crmhits">${hits.map((x) => `<button type="button" class="crmhit" data-act="crmmgpick" data-id="${esc(x.id)}" aria-pressed="${m.pick === x.id}"><span>${esc(x.org)}${x.city ? ` · <small>${esc(x.city)}</small>` : ''}</span>${stPill(stOf(x))}</button>`).join('') || `<p class="note">${q ? 'Aucune fiche ne correspond.' : 'Aucune fiche au nom proche : tape le début du nom.'}</p>`}</div>
+    <p class="note">${pick ? `« ${esc(k.org)} » rejoint « ${esc(pick.org)} » : ses échanges, devis, personnes et les infos qui manquent à « ${esc(pick.org)} » y passent ; rien n’y est écrasé ; l’état le plus avancé est gardé. Puis « ${esc(k.org)} » est effacée. Inscrit au journal admin.` : 'Choisis la fiche à garder.'}</p>
+    <div class="btns"><button type="button" class="btn ghost small" data-act="crmmgx">Annuler</button>${pick ? `<button type="button" class="btn ${on ? 'danger armed' : 'main'}" data-act="crmmgok" data-id="${esc(k.id)}" data-into="${esc(pick.id)}">${icon('check', 20)}${on ? 'Confirmer le rattachement' : 'Rattacher'}</button>` : ''}</div></section>`;
 }
 // Compte mypocketclub : activité, formule, équipes, comptes ; relier une fiche à un club inscrit
 function compteCard(k, p) {
@@ -301,6 +318,18 @@ Object.assign(ACTIONS, {
     const k = findRow(d.id); if (!k) return; const people = (k.people || []).filter((x, i) => i !== +d.i);
     if (await run(sb.rpc('admin_crm_save', { p_id: d.id, p_data: { people } }), 'Personne retirée.')) await reload();
   },
+  crmmg: (el, d) => { C().merge = { id: d.id, q: '', pick: null }; render(true); },
+  crmmgx: () => { C().merge = null; render(true); },
+  crmmgpick: (el, d) => { const m = C().merge; if (m) { m.pick = d.id; render(true); } },
+  crmmgok: async (el, d) => {
+    if (!armed('crmmgok' + d.id + d.into)) return;
+    const into = findRow(d.into)?.org || '';
+    const id = await run(sb.rpc('admin_crm_merge', { p_from: d.id, p_into: d.into }), 'Fiche rattachée à ' + into + '.');
+    if (!id) return;
+    const c = C(); c.merge = null; c.events = null;
+    if (S.view?.type === 'crmc') { S.view = { type: 'crmc', id }; S.noStack = true; } else c.sel = id;
+    await reload(id);
+  },
   crmdel: async (el, d) => {
     if (!armed('crmdel' + d.id)) return;
     if (await run(sb.rpc('admin_crm_delete', { p_contact: d.id }), 'Fiche effacée.')) { const c = C(); c.events = null; c.sel = null; if (S.view?.type === 'crmc') { S.view = null; S.noStack = true; } S.admTab = 'clubs'; await reload(); }
@@ -343,6 +372,7 @@ FORMS.crmev = async (v, f) => {
 const keepFocus = (id, pos) => { const n = document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch { /* */ } } };
 INPUTS.push((t) => {
   if (t.dataset?.crmdict) { C().draft = t.value; return true; } // la phrase en cours survit aux rafraîchissements de l'écran
+  if (t.dataset?.crmmq) { const m = C().merge; if (m) { m.q = t.value; m.pick = null; } const pos = t.selectionStart; render(true); keepFocus('crmmq', pos); return true; }
   if (t.dataset?.crmfq) { const f = C().file; if (f) { f.q = t.value; if (f.pick === 'new') f.pick = null; } const pos = t.selectionStart; render(true); keepFocus('crmfq', pos); return true; }
   if (!t.dataset?.crmq) return false;
   C().q = t.value; const pos = t.selectionStart; render(true); keepFocus('crmq', pos);
