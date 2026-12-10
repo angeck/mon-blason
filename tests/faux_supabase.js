@@ -350,6 +350,7 @@ export function createClient() {
     functions: { invoke: async (n, o) => { window.__CALLS.push(['functions', n, o?.body]);
       // 5.10.0 · n° 161 : fausse IA (window.__AIRESP remplace la réponse)
       // bêta 1.12.0 : fausse lecture d'une capture (window.__LECTURES : une réponse par capture, dans l'ordre)
+      if (n === 'recommander-club' && o?.body?.mode === 'demande') return { data: { demande: '11111111-2222-3333-4444-555555555555' }, error: null }; // bêta 2.9.14 · S6
       if (n === 'lire-classement') { const l = window.__LECTURES || []; return { data: clone(l.length ? l.shift() : { ok: false, message: 'Pas de classement ni de score lisible sur cette capture.' }), error: null }; }
       if (n === 'generer-exercice') return { data: clone(window.__AIRESP || { ok: true, left_today: 19, steps: { v: 1, sport: o?.body?.sport, items: [{ id: 'a1', k: 'a', n: '1' }, { id: 'a2', k: 'a', n: '2' }, { id: 'b', k: 'b', n: '' }], frames: [{ c: 'Le 1 a le ballon.', p: { a1: [180, 260], a2: [300, 190], b: [192, 252] } }, { c: 'Passe au 2.', p: { b: [292, 184] } }, { c: 'Le 1 coupe, double pas.', p: { a1: [170, 70], b: [176, 62] } }] } }), error: null };
       // n° 124 : window.__MAILFAIL = { status, erreur, code } imite un refus de la fonction (compte non validé, limite, Resend)

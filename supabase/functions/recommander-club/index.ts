@@ -10,6 +10,8 @@
 // Secrets (Supabase → Edge Functions → Secrets) : RESEND_API_KEY (déjà là), TURNSTILE_SECRET (la « Secret Key » du widget
 // Turnstile, la même que dans Authentication → Bot and Abuse Protection). Facultatifs : MAIL_INFO_FROM, MAIL_REPLY_TO, APP_URL.
 // SUPABASE_URL et la clé du serveur sont fournis d'office par Supabase. Aucune bibliothèque extérieure.
+// Bêta 2.9.14 (audit de sécurité, S6) : { mode: 'demande' } = « Demander l'ajout d'un club » d'un visiteur sans compte :
+//   Turnstile, puis la base (request_club_visitor, clé du serveur) ; un compte connecté passe toujours par request_club.
 
 export type Env = { url: string; resendKey: string; service: string; turnstile: string; infoFrom: string; replyTo: string; appUrl: string };
 export const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -72,6 +74,8 @@ async function rpc(env: Env, doFetch: typeof fetch, name: string, args: unknown)
 export async function handle(req: Request, env: Env, doFetch: typeof fetch = fetch) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ erreur: 'méthode refusée' }, 405);
+  let body0: any = null; try { body0 = await req.clone().json(); } catch { /* corps vide */ }
+  if (body0?.mode === 'demande') return demande(req, body0, env, doFetch);
   if (!env.resendKey || !env.service || !env.turnstile) return json({ erreur: 'recommandation pas encore ouverte (réglage manquant)' }, 503);
   let body: any = {}; try { body = await req.json(); } catch { /* corps vide */ }
   const email = String(body?.email || '').trim().toLowerCase().slice(0, 160), first = clean(body?.first, 40), club = clean(body?.club, 80), token = String(body?.captcha || '');
@@ -104,6 +108,24 @@ export async function handle(req: Request, env: Env, doFetch: typeof fetch = fet
   try { await doFetch(env.url + '/rest/v1/rpc/mail_log_add', { method: 'POST', headers: svcHeaders(env.service), body: JSON.stringify({ p_kind: 'recommandation', p_club: null, p_ok: ok }) }); } catch { /* le compteur ne bloque rien */ }
   if (!ok) return json({ erreur: 'L’e-mail n’est pas parti : réessaie plus tard.' }, 502);
   return json({ envoye: true });
+}
+
+// S6 · demande d'ajout d'un club par un visiteur : anti-robot obligatoire, puis la base (mêmes règles et limites que request_club)
+async function demande(req: Request, body: any, env: Env, doFetch: typeof fetch) {
+  if (!env.service || !env.turnstile) return json({ erreur: 'demande pas encore ouverte (réglage manquant)' }, 503);
+  const token = String(body?.captcha || '');
+  if (!token) return json({ erreur: 'Vérification anti-robot manquante : réessaie.' }, 400);
+  const ip = req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || '';
+  const form = new URLSearchParams({ secret: env.turnstile, response: token }); if (ip) form.set('remoteip', ip);
+  const ts = await doFetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form }).then((r) => r.json()).catch(() => null);
+  if (!ts?.success) return json({ erreur: 'La vérification anti-robot a échoué : réessaie.' }, 403);
+  const share = !!body?.consent;
+  const r = await rpc(env, doFetch, 'request_club_visitor', { p_ip: ip, p_first: share ? clean(body?.first, 60) : '', p_last: share ? clean(body?.last, 60) : '',
+    p_email: share ? String(body?.email || '').trim().slice(0, 160) : '', p_club: clean(body?.club, 120), p_city: clean(body?.city, 80), p_sport: clean(body?.sport, 40),
+    p_age_ok: !!body?.age_ok, p_consent: share });
+  const id = typeof r.data === 'string' ? r.data : '';
+  if (!r.ok || !/^[0-9a-f-]{36}$/.test(id)) return json({ erreur: String(r.data?.message || 'Demande impossible pour le moment.') }, /Trop de demandes/i.test(String(r.data?.message || '')) ? 429 : 400);
+  return json({ demande: id });
 }
 
 declare const Deno: any;

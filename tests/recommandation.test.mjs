@@ -61,5 +61,27 @@ r = await F.handle(new Request('https://x', { method: 'OPTIONS' }), env, fake().
 check('appel depuis le navigateur autorisé (CORS)', r.status === 200 && r.headers.get('Access-Control-Allow-Origin') === '*');
 r = await F.handle(new Request('https://x', { method: 'GET' }), env, fake().f);
 check('seul POST est accepté', r.status === 405);
+// bêta 2.9.14 · S6 : demande d'ajout d'un club par un visiteur, avec anti-robot
+const ID = '11111111-2222-3333-4444-555555555555';
+function fakeD({ human = true, base = ID } = {}) {
+  const calls = [];
+  const f = async (url, o = {}) => { calls.push([url, o]); const res = (s, b) => ({ ok: s < 300, status: s, json: async () => b });
+    if (url.includes('turnstile/v0/siteverify')) return res(200, { success: human });
+    if (url.endsWith('/rpc/request_club_visitor')) return base ? res(200, base) : res(400, { message: 'Trop de demandes aujourd\'hui. Réessaie demain.' });
+    return res(404, {}); };
+  return { f, calls };
+}
+const D = (o = {}) => ({ mode: 'demande', club: 'Volley Club Lardy', city: 'Lardy', sport: 'Volley-ball', age_ok: true, consent: false, captcha: 'jeton-ts', ...o });
+k = fakeD(); r = await F.handle(req(D()), env, k.f); b = await r.json();
+check('S6 · demande de visiteur : anti-robot puis la base, numéro rendu', r.status === 200 && b.demande === ID && JSON.stringify(k.calls.map((c) => c[0].replace(/.*\/(rpc\/)?/, ''))) === '["siteverify","request_club_visitor"]');
+check('S6 · anonyme : aucune coordonnée transmise, IP pour la limite', (() => { const x = bodyOf(k, '/rpc/request_club_visitor'); return x.p_first === '' && x.p_email === '' && x.p_consent === false && x.p_ip === '192.0.2.9' && x.p_club === 'Volley Club Lardy'; })());
+k = fakeD({ human: false }); r = await F.handle(req(D()), env, k.f);
+check('S6 · robot : refusé (403), la base n’est pas appelée', r.status === 403 && !hit(k, 'request_club_visitor'));
+k = fakeD(); r = await F.handle(req(D({ captcha: '' })), env, k.f);
+check('S6 · sans jeton anti-robot : refusé', r.status === 400 && !hit(k, 'siteverify'));
+k = fakeD({ base: null }); r = await F.handle(req(D()), env, k.f); b = await r.json();
+check('S6 · limite du jour : message de la base (429)', r.status === 429 && /Trop de demandes/.test(b.erreur));
+k = fakeD(); r = await F.handle(req(D({ consent: true, first: 'Léa', last: 'Martin', email: 'lea@exemple.invalid' })), env, k.f);
+check('S6 · coordonnées données : transmises', (() => { const x = bodyOf(k, '/rpc/request_club_visitor'); return x.p_first === 'Léa' && x.p_last === 'Martin' && x.p_email === 'lea@exemple.invalid' && x.p_consent === true; })());
 console.log(`\n   ${ok} réussis sur ${ok + ko} tests de recommandation`);
 if (ko) process.exitCode = 1;

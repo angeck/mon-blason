@@ -61,7 +61,7 @@ function recoScreen() {
       if (has === 'non') h += `${field('rcm', 'Ton adresse e-mail', `<input id="rcm" name="pemail" type="email" required maxlength="160" autocomplete="email" value="${recoField(F, 'pemail', S.session?.user?.email)}" spellcheck="false" autocapitalize="off">`)}<p class="note" style="margin:0">Ton nom est transmis au club ; ton e-mail sert seulement à te prévenir quand ton club arrive sur ${esc(BRAND.name)}.</p>`;
       else h += `<p class="note" style="margin:0">Ton prénom apparaît dans l’e-mail du contact.</p>`;
     } else if (share === 'non') h += `<p class="note" style="margin:0">Le club saura seulement « un membre de ton club ». Nous ne gardons rien sur toi.</p>`;
-    if (has === 'oui' && TURNSTILE_SITEKEY) h += '<div id="ts" class="ts"></div>';
+    if ((has === 'oui' || !S.session) && TURNSTILE_SITEKEY) h += '<div id="ts" class="ts"></div>'; // 2.9.14 · S6 : anti-robot aussi pour la demande d'un visiteur
     h += `<button class="btn main" type="submit" ${S.recoBusy ? 'disabled' : ''}>${S.recoBusy ? 'Envoi…' : has === 'oui' ? 'Envoyer la recommandation' : 'Envoyer ma demande'}</button>
     <p class="note" style="margin:0">${has === 'oui' ? 'L’e-mail part de info.mypocketclub.fr. Nous ne gardons pas l’adresse : seulement une empreinte, pour ne jamais lui écrire deux fois.' : 'Nous écrivons ensuite au club à son adresse publiée, sans jamais donner ton adresse e-mail.'}</p>`;
   }
@@ -81,8 +81,19 @@ FORMS.recof = async (v) => {
     if (!F.city || !F.sport) return toast('Ville et sport du club obligatoires.');
     if (!F.age) return toast('Moins de 15 ans : demande à un parent de faire la demande.');
     if (share && (!F.last || !EMAIL_OK(F.pemail))) return toast('Pour donner tes coordonnées : prénom, nom et une adresse e-mail valide.');
+    // bêta 2.9.14 · S6 : un visiteur sans compte passe par la vérification anti-robot (fonction recommander-club, mode « demande »)
+    if (!S.session && TURNSTILE_SITEKEY && !S.captcha) return toast('Vérification anti-robot en cours : patiente une seconde, puis réessaie.');
+    const tk = S.captcha || '';
     S.recoBusy = true; render(true);
-    const id = await run(sb.rpc('request_club', { p_first: share ? F.first : '', p_last: share ? F.last : '', p_email: share ? F.pemail : '', p_club: F.club, p_city: F.city, p_sport: F.sport, p_age_ok: true, p_consent: share }));
+    let id = null;
+    if (S.session) id = await run(sb.rpc('request_club', { p_first: share ? F.first : '', p_last: share ? F.last : '', p_email: share ? F.pemail : '', p_club: F.club, p_city: F.city, p_sport: F.sport, p_age_ok: true, p_consent: share }));
+    else {
+      try {
+        const { data, error } = await sb.functions.invoke('recommander-club', { body: { mode: 'demande', first: share ? F.first : '', last: share ? F.last : '', email: share ? F.pemail : '', club: F.club, city: F.city, sport: F.sport, age_ok: true, consent: share, captcha: tk } });
+        let why = ''; if (error) { try { why = (await error.context?.json?.())?.erreur || ''; } catch { why = ''; } }
+        if (error || !data?.demande) toast(why || 'Demande pas envoyée : réessaie plus tard.'); else id = data.demande;
+      } catch { toast('Demande pas envoyée : réessaie plus tard.'); }
+    }
     S.recoBusy = false;
     if (id) { S.recoDone = 'admin'; S.recoShared = share; S.reco = null; }
     return render(true);
