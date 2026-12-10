@@ -4,6 +4,9 @@
 //   (tout est vérifié par la base, script beta_2_3_0.sql). Public = sur la vitrine du club (bloc « À venir au club », fiche #ev=…).
 //   Page du rendez-vous : cadre « Public » avec « Partager » (menu du téléphone), Facebook et WhatsApp sur ordinateur,
 //   « Copier le lien », « Télécharger l'affiche » ; ceux qui gèrent le rendez-vous le retirent (« Ne plus le rendre public »).
+// bêta 2.9.13 · n° 361 (point « Légal » du 10 décembre) : avec une affiche, case d'accord « aucun enfant reconnaissable, ou
+//   ses parents sont d'accord », jamais cochée d'office ; sans elle, pas de publication. L'accord vaut pour CETTE affiche
+//   (events.public_consent_image), daté et signé par la base ; une autre affiche demande un nouvel accord.
 import { S, sb, esc, run, toast, render, refresh, hooks, ACTIONS, armed, isArmed, fmtDay } from './core.js';
 import { canManageEvent } from './agenda.js';
 import { imgUrl } from './b210.js';
@@ -28,7 +31,11 @@ hooks.evFormExtra = (f) => {
   const e0 = f.id ? S.events.find((x) => x.id === f.id) : null, v = vit();
   if (v && !v.enabled && !e0?.is_public) return h + `<p class="note">${icon('share', 16)} Pour le rendre public et le partager sur les réseaux, mets d’abord la vitrine du club en ligne (Président › Vitrine).</p>`;
   const on = f.evpublic !== undefined ? f.evpublic : !!e0?.is_public;
-  return h + `<div class="card flat evpub"><input type="hidden" name="evpublicbox" value="1"><label class="check"><input type="checkbox" name="evpublic" ${on ? 'checked' : ''}><span><b>Rendre public</b><br><span class="det">Visible par tout le monde sur la vitrine du club, avec l’affiche, la date et le lieu. Pas de photo d’enfant sans l’accord de ses parents.</span></span></label></div>`;
+  const newImg = !!f.imgBlob, img = newImg || (!f.imgDel && !!e0?.image_path);
+  // l'accord déjà donné vaut pour l'affiche en place ; une nouvelle affiche demande de cocher à nouveau
+  const ok = f.evconsent !== undefined ? f.evconsent : (!newImg && !!e0?.image_path && e0.public_consent_image === e0.image_path);
+  const consent = img ? `<label class="check evconsent"><input type="checkbox" name="evconsent" ${ok ? 'checked' : ''}><span><b>Aucun enfant n’est reconnaissable sur l’affiche, ou ses parents sont d’accord</b><br><span class="det">Obligatoire pour rendre public avec cette affiche. Ton accord est gardé avec le rendez-vous.</span></span></label>` : '';
+  return h + `<div class="card flat evpub"><input type="hidden" name="evpublicbox" value="1"><label class="check"><input type="checkbox" name="evpublic" ${on ? 'checked' : ''}><span><b>Rendre public</b><br><span class="det">Visible par tout le monde sur la vitrine du club, avec l’affiche, la date et le lieu. Pas de photo d’enfant sans l’accord de ses parents.</span></span></label>${consent}</div>`;
 };
 
 // ---------- après l'enregistrement : publié ou retiré ----------
@@ -37,10 +44,17 @@ hooks.evAfterSave = async (eid, f) => {
   let changed = prevAfter ? await prevAfter(eid, f) : false;
   const e = S.events.find((x) => x.id === eid);
   if (!e || !f || !f.evpublicBox) return changed;
-  const want = !!f.evpublic && publicAllowed(e.type, e.audience);
-  if (want !== !!e.is_public) {
-    if (await run(sb.from('events').update({ is_public: want }).eq('id', e.id), want ? 'Rendez-vous public : il est sur la vitrine du club, tu peux le partager.' : 'Rendez-vous retiré de la vitrine.')) {
-      e.is_public = want; changed = true; if (hooks.vitInReset) hooks.vitInReset();
+  const img = e.image_path || null, asked = !!f.evpublic && publicAllowed(e.type, e.audience);
+  // n° 361 : avec une affiche, pas de publication sans l'accord coché pour cette affiche
+  const want = asked && (!img || !!f.evconsent);
+  const patch = { is_public: want };
+  if (want && img) patch.public_consent_image = img;
+  // la base a pu retirer le rendez-vous de la vitrine quand l'affiche a changé : on renvoie toujours si l'accord porte sur une autre affiche
+  if (want !== !!e.is_public || (want && img && e.public_consent_image !== img) || (asked && !want)) {
+    const msg = asked && !want ? 'Pas rendu public : coche l’accord des parents pour l’affiche, puis enregistre à nouveau.'
+      : want ? 'Rendez-vous public : il est sur la vitrine du club, tu peux le partager.' : 'Rendez-vous retiré de la vitrine.';
+    if (await run(sb.from('events').update(patch).eq('id', e.id), msg)) {
+      e.is_public = want; if (patch.public_consent_image) e.public_consent_image = img; changed = true; if (hooks.vitInReset) hooks.vitInReset();
     }
   }
   return changed;

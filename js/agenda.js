@@ -463,6 +463,7 @@ export function keepForm() {
   if (fm.querySelector('[name=evtheme]')) S.form.evtheme = !!v.evtheme; // bêta 1.8.0 · n° 296
   if (fm.querySelector('[name=evchat]')) S.form.evchat = !!v.evchat; // bêta 2.1.0 · n° 340
   if (fm.querySelector('[name=evpublic]')) S.form.evpublic = !!v.evpublic; // bêta 2.3.0 · n° 345
+  if (fm.querySelector('[name=evconsent]')) S.form.evconsent = !!v.evconsent; // bêta 2.9.13 · n° 361
 }
 
 // ---------- page d'un rendez-vous ----------
@@ -750,7 +751,7 @@ FORMS.evf = async (v) => {
     if (await run(sb.from('events').update({ ...base, starts_at: start.toISOString() }).eq('id', f.id), 'Rendez-vous modifié.')) {
       // Une série garde la même durée : les séances à venir suivent
       if (e0?.series_id && (e0.duration_min !== base.duration_min || !!e0.all_day !== allDay)) await run(sb.from('events').update({ duration_min: base.duration_min, all_day: allDay }).eq('series_id', e0.series_id).gte('starts_at', new Date().toISOString()).neq('id', f.id), 'Durée appliquée aux séances à venir de la série.');
-      if (hooks.evAfterSave) { if (e0) Object.assign(e0, base); f.evchat = !!v.evchat; f.evchatBox = !!v.evchatbox; f.evpublic = !!v.evpublic; f.evpublicBox = !!v.evpublicbox; await hooks.evAfterSave(f.id, f); } // bêta 2.1.0 · n° 339, 340 : image et discussion ; 2.1.2 · n° 342 : case décochée = discussion fermée
+      if (hooks.evAfterSave) { if (e0) Object.assign(e0, base); f.evchat = !!v.evchat; f.evchatBox = !!v.evchatbox; f.evpublic = !!v.evpublic; f.evpublicBox = !!v.evpublicbox; f.evconsent = !!v.evconsent; await hooks.evAfterSave(f.id, f); } // bêta 2.1.0 · n° 339, 340 : image et discussion ; 2.1.2 · n° 342 : case décochée = discussion fermée
       S.view = { type: 'event', id: f.id }; S.form = null; await refresh();
     }
     return;
@@ -774,7 +775,7 @@ FORMS.evf = async (v) => {
     // n° 84 : on relie le rendez-vous créé au match du document reçu
     if (fc) { const e = S.events.filter((x) => x.created_by === S.me.id && x.title === base.title && Math.abs(new Date(x.starts_at) - start) < 6e4).pop(); if (e && await run(sb.rpc('link_convocation', { p_send: fc.send, p_source: fc.src, p_event: e.id }))) S.cvev = null; }
     // bêta 2.1.0 · n° 339, 340 : l'image et la discussion suivent le rendez-vous qu'on vient de créer
-    if (hooks.evAfterSave && !series && (f.imgBlob || v.evchat || v.evpublic)) { f.evchat = !!v.evchat; f.evpublic = !!v.evpublic; f.evpublicBox = !!v.evpublicbox; // bêta 2.3.0 · n° 345
+    if (hooks.evAfterSave && !series && (f.imgBlob || v.evchat || v.evpublic)) { f.evchat = !!v.evchat; f.evpublic = !!v.evpublic; f.evpublicBox = !!v.evpublicbox; f.evconsent = !!v.evconsent; // bêta 2.3.0 · n° 345 ; 2.9.13 · n° 361
       const e = S.events.filter((x) => x.created_by === S.me.id && x.title === base.title && Math.abs(new Date(x.starts_at) - start) < 6e4).pop(); if (e && await hooks.evAfterSave(e.id, f)) await refresh(); }
     // Convocation demandée à la création : on retrouve le rendez-vous qu'on vient de créer
     if (v.mkconv && base.at_home && ACTIONS.convoc) { const e = S.events.filter((x) => x.created_by === S.me.id && x.title === base.title && Math.abs(new Date(x.starts_at) - start) < 6e4).pop(); if (e) await ACTIONS.convoc(null, { id: e.id, v: 'P' }); }

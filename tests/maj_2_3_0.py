@@ -54,7 +54,7 @@ with sync_playwright() as p:
     edit('e1')
     check('form · pas d’interrupteur pour un entraînement', not pg.evaluate("!!document.querySelector('#evf [name=evpublic]')"))
     edit('ef')
-    pg.check('#evf [name=evpublic]'); pg.click('#evf [type=submit]'); pg.wait_for_timeout(1200)
+    pg.check('#evf [name=evpublic]'); pg.check('#evf [name=evconsent]'); pg.click('#evf [type=submit]'); pg.wait_for_timeout(1200)  # 2.9.13 · n° 361 : accord pour l'affiche
     u = upd()
     check('form · cocher puis enregistrer rend public (is_public = true)', len(u) == 1 and u[0][2]['is_public'] is True)
     n = len(upd())

@@ -127,10 +127,10 @@ hooks.evAfterSave = async (eid, f) => {
     if (up?.error) toast('L’image n’est pas partie : réessaie depuis « Modifier ».');
     else if (await run(sb.from('events').update({ image_path: path }).eq('id', e.id))) {
       if (e.image_path) sb.storage.from(BUCKET).remove([e.image_path]).then(() => {}, () => {});
-      changed = true;
+      e.image_path = path; changed = true; // bêta 2.9.13 · n° 361 : la nouvelle affiche, pour l'accord du rendez-vous public
     }
   } else if (f.imgDel && e.image_path) {
-    if (await run(sb.from('events').update({ image_path: null }).eq('id', e.id))) { sb.storage.from(BUCKET).remove([e.image_path]).then(() => {}, () => {}); changed = true; }
+    if (await run(sb.from('events').update({ image_path: null }).eq('id', e.id))) { sb.storage.from(BUCKET).remove([e.image_path]).then(() => {}, () => {}); e.image_path = null; changed = true; }
   }
   const c = chatOf(e.id);
   if (f.evchat && chatAllowed(e.type, e.audience) && (!c || c.closed)) { if (await run(sb.rpc('event_chat_open', { p_event: e.id }), c ? 'Discussion rouverte.' : null)) changed = true; }

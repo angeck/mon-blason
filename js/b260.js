@@ -140,7 +140,7 @@ function printHtml(m, f, p) {
     <h3>Comptes</h3><table><tr><th>Compte</th><th>Au ${dlong(f.start)}</th><th>${stateOf(f) === 'cours' ? 'Au ' + dlong(today()) : 'Au ' + dlong(f.end)}</th></tr>${f.accounts.map((x) => `<tr><td>${esc(x.a.name)}</td><td>${money(x.start)}</td><td>${money(x.end)}</td></tr>`).join('')}</table>
     ${f.acts.length ? `<h3>Actions</h3><table><tr><th>Action</th><th>Recettes</th><th>Dépenses</th><th>Solde</th></tr>${f.acts.map((a) => `<tr><td>${esc(a.name)}</td><td>${fmt(a.rec)}</td><td>${fmt(a.dep)}</td><td>${signed(r2(a.rec - a.dep))}</td></tr>`).join('')}</table>` : ''}
     <p class="sm" style="margin-top:18px">Comptabilité de trésorerie tenue dans mypocketclub. L’argent ne passe pas par mypocketclub.</p>`;
-  return docPage({ club: club() || {}, title: `Bilan ${cname} ${fyLabel(f.start)}`, tag: 'Bilan des comptes', ref: docRef('BI', cname), body,
+  return docPage({ club: club() || {}, title: `Bilan ${cname} ${fyLabel(f.start)}`, tag: 'Bilan des comptes', ref: docRef('BI', cname), confidential: true, body, // n° 363
     css: '.ct h3{font-size:15px;margin:18px 0 0}.ct th,.ct td{text-align:right}.ct th:first-child,.ct td:first-child{text-align:left}.ct tr.t td{font-weight:700;border-top:2px solid #11162E}.box.r{font-size:15px;font-weight:700}' });
 }
 

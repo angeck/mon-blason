@@ -60,7 +60,7 @@ update events set is_public = false where id = '00000000-0000-0000-0000-00000043
 select pg_temp.ok('Parent · il ne retire pas la publication', (select is_public from events where id = '00000000-0000-0000-0000-0000004300e1'));
 select pg_temp.as_('00000000-0000-0000-0000-0000000430a1');
 select pg_temp.err('Personnes choisies · jamais public', $$update events set is_public = true where id = '00000000-0000-0000-0000-0000004300e4'$$);
-update events set is_public = true where id in ('00000000-0000-0000-0000-0000004300e2', '00000000-0000-0000-0000-0000004300e7');
+update events set is_public = true, public_consent_image = image_path where id in ('00000000-0000-0000-0000-0000004300e2', '00000000-0000-0000-0000-0000004300e7'); -- 2.9.13 · n° 361 : accord pour l'affiche
 select pg_temp.ok('Présidente · elle rend publics la fête et le tournoi', (select count(*) from events where is_public and id in ('00000000-0000-0000-0000-0000004300e2','00000000-0000-0000-0000-0000004300e7')) = 2);
 select pg_temp.err('Type · un rendez-vous public ne devient pas un entraînement', $$update events set type = 'Entraînement' where id = '00000000-0000-0000-0000-0000004300e2'$$);
 select pg_temp.as_('00000000-0000-0000-0000-0000000430a5');

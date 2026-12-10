@@ -478,7 +478,7 @@ export const plansForEvent = (eid) => (S.evPlans || []).filter((p) => p.event_id
 // bêta 2.9.0 · n° 280 : en-tête et pied de page des convocations (js/docframe.js), contenu inchangé
 function printHtml(title, body, o = {}) {
   const c = club() || {}, { soft } = colorsOf(c);
-  showDoc(docPage({ club: c, title: title + ' · ' + (c.name || ''), tag: o.tag, ref: docRef(o.prefix || 'DOC', title), landscape: o.landscape, body,
+  showDoc(docPage({ club: c, title: title + ' · ' + (c.name || ''), tag: o.tag, ref: docRef(o.prefix || 'DOC', title), landscape: o.landscape, confidential: o.confidential, body,
     css: `.ct h1{font-size:24px}.ct table{font-size:12px}.ct td.P{background:#C8F0D4}.ct td.R{background:#FFE8A3}.ct td.A{background:#FFC9C9}.ct td{border:1px solid ${soft}}
 .ex{border:1px solid #D8DCEA;border-radius:12px;padding:12px;margin:10px 0;page-break-inside:avoid}.ex svg{max-width:360px;display:block;margin:8px 0}` }), { title }); // bêta 1.5.1 · n° 285 : dans l'appli
 }
@@ -550,7 +550,7 @@ async function statsXlsx() {
 function statsPdf() {
   const st = S.st, evs = [...new Map(st.detail.map((d) => [d.event_id, d])).values()].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
   const dd = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-  printHtml('Présences ' + teamName(st.team), `<h2>Feuille de présences</h2><h1>${esc(teamName(st.team))}</h1><p>${plural(evs.length, 'séance pointée', 'séances pointées')} · P présent, R retard, A absent</p><table><thead><tr><th>Joueur</th>${evs.map((e) => `<th>${dd(e.starts_at)}</th>`).join('')}<th>Assiduité</th><th>Oui mais absent</th></tr></thead><tbody>${st.rows.map((r) => `<tr><td>${esc(r.first_name)} ${esc(r.last_name)}</td>${evs.map((e) => { const s = ST[(st.detail.find((d) => d.event_id === e.event_id && d.player_id === r.player_id) || {}).status]; return `<td class="${s ? s[0] : ''}">${s ? s[0] : ''}</td>`; }).join('')}<td>${pct(r.present + r.late, r.sessions)}</td><td>${r.yes_absent}</td></tr>`).join('')}</tbody></table>`, { tag: 'Feuille de présences', prefix: 'PR', landscape: evs.length > 10 });
+  printHtml('Présences ' + teamName(st.team), `<h2>Feuille de présences</h2><h1>${esc(teamName(st.team))}</h1><p>${plural(evs.length, 'séance pointée', 'séances pointées')} · P présent, R retard, A absent</p><table><thead><tr><th>Joueur</th>${evs.map((e) => `<th>${dd(e.starts_at)}</th>`).join('')}<th>Assiduité</th><th>Oui mais absent</th></tr></thead><tbody>${st.rows.map((r) => `<tr><td>${esc(r.first_name)} ${esc(r.last_name)}</td>${evs.map((e) => { const s = ST[(st.detail.find((d) => d.event_id === e.event_id && d.player_id === r.player_id) || {}).status]; return `<td class="${s ? s[0] : ''}">${s ? s[0] : ''}</td>`; }).join('')}<td>${pct(r.present + r.late, r.sessions)}</td><td>${r.yes_absent}</td></tr>`).join('')}</tbody></table>`, { tag: 'Feuille de présences', prefix: 'PR', landscape: evs.length > 10, confidential: true }); // n° 363
 }
 
 // ---------- heures des coachs ----------

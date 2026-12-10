@@ -1210,6 +1210,7 @@ button:not(:disabled):active,a.btn:active,[role=button]:active{opacity:.72}
 .stdet{display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:-4px 0 4px;border-radius:16px;background:var(--pc-fond);font-size:15px;line-height:1.45}
 .stdet .btn{align-self:flex-start}
 .evpubc{border:2px solid var(--pc-jaune)} /* bêta 2.3.0 · n° 345 : rendez-vous public */
+.evpub .evconsent{margin-top:10px;padding-top:10px;border-top:1px solid var(--pc-ligne,#D8DCEA)} /* bêta 2.9.13 · n° 361 */
 
 /* bêta 2.4.0 · n° 346 (chantier claude/80) : comptes du club. Tablette et ordinateur : tout ; téléphone : consultation seule. */
 .cpt{display:flex;flex-direction:column;gap:16px}
