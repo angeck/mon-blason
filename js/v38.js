@@ -43,7 +43,7 @@ function dupBlock() {
 export function teamToolsBlock(inFold = false) {
   if (!(isPresident() || hasArea('technique'))) return '';
   // n° 116 : dans le dépliant « Équipes » du président, sans titre à part
-  return `${inFold ? '' : '<div class="sec"><h2>Créer des équipes</h2></div>'}${dupBlock()}<details class="card" data-tcreate="1" ${S.tcreate ? 'open' : ''}><summary>${icon('plus', 18)} Créer une équipe</summary>${teamForm({}, 'teamnew')}<p class="note">Une nouvelle équipe reste en mode fantôme (invisible des familles) jusqu'à ce que son coach, le bureau ou le président la rende visible.</p></details><button class="btn" data-act="timport">${icon('down', 20)}Importer des équipes (Excel, liste ou photo)</button>${hooks.clubImportBtn ? hooks.clubImportBtn() : ''}`; // bêta 1.13.0 · n° 334
+  return `${inFold ? '' : '<div class="sec"><h2>Créer des équipes</h2></div>'}${dupBlock()}<details class="card" data-tcreate="1" ${S.tcreate ? 'open' : ''}><summary>${icon('plus', 18)} Créer une équipe</summary>${teamForm({}, 'teamnew')}<p class="note">Une nouvelle équipe reste en préparation (invisible des familles) jusqu'à ce que son coach, le bureau ou le président la rende visible.</p></details><button class="btn" data-act="timport">${icon('down', 20)}Importer des équipes (Excel, liste ou photo)</button>${hooks.clubImportBtn ? hooks.clubImportBtn() : ''}`; // bêta 1.13.0 · n° 334
 }
 
 // ---------- n° 102 · page « Importer des équipes » ----------
@@ -64,7 +64,7 @@ function teamImportPage0() {
   }
   const opt = (l, v) => `<option value="">—</option>${l.map((x) => `<option ${v === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}${v && !l.includes(v) ? `<option selected>${esc(v)}</option>` : ''}`;
   const n = I.rows.filter((r) => !r.exists && !r.skip).length;
-  let h = `<div class="card lift"><div class="kick">Vérification · ${plural(I.rows.length, 'équipe')}</div><p class="note">Les cases en orange sont à vérifier ou à compléter. Les équipes créées restent en mode fantôme (invisibles des familles).</p>`;
+  let h = `<div class="card lift"><div class="kick">Vérification · ${plural(I.rows.length, 'équipe')}</div><p class="note">Les cases en orange sont à vérifier ou à compléter. Les équipes créées restent en préparation (invisibles des familles).</p>`;
   I.rows.forEach((r, i) => {
     const dz = teamDoubts(r, club()?.sport), cls = (k) => (dz.has(k) ? 'doubt' : ''), fx = catFix(r.category, club()?.sport); // n° 336
     h += `<div class="card flat" style="${r.exists || r.skip ? 'opacity:.6' : ''}"><div class="grid2">${field(`ti${i}c`, 'Catégorie', `<select id="ti${i}c" data-timp="${i}" data-k="category" class="${cls('category')}">${opt(catsFor(club()?.sport), r.category)}</select>`)}${field(`ti${i}g`, 'Genre', `<select id="ti${i}g" data-timp="${i}" data-k="gender" class="${cls('gender')}">${opt(GENRES, r.gender)}</select>`)}</div>
@@ -75,7 +75,7 @@ function teamImportPage0() {
     <button class="btn link" data-act="timpdel" data-i="${i}" style="align-self:flex-start">Retirer cette ligne</button></div>`;
   });
   h += '</div>';
-  return h + `<button class="btn main" data-act="timpok" ${n ? '' : 'disabled'}>${n ? `Créer ${plural(n, 'équipe')} (mode fantôme)` : 'Aucune équipe à créer'}</button><button class="btn ghost" data-act="timpback">Modifier la liste</button>`;
+  return h + `<button class="btn main" data-act="timpok" ${n ? '' : 'disabled'}>${n ? `Créer ${plural(n, 'équipe')} (en préparation)` : 'Aucune équipe à créer'}</button><button class="btn ghost" data-act="timpback">Modifier la liste</button>`;
 }
 // Une équipe de même nom, catégorie et genre déjà dans le club (saison en cours) n'est jamais créée deux fois
 function markExisting() {
@@ -105,7 +105,7 @@ Object.assign(ACTIONS, {
     if (l.some((r) => !(r.name || '').trim())) return toast('Chaque équipe doit avoir un nom (ou une catégorie).');
     if (l.some((r) => catFix(r.category, club()?.sport))) return toast('Une catégorie est celle d’un autre sport : touche « Mettre … » sur la ligne en orange.'); // n° 336
     const rows = l.map((r) => ({ club_id: S.clubId, name: r.name.trim(), category: r.category || r.name.trim(), gender: r.gender || '', slots: r.slots || '', season: SEASON }));
-    if (await run(sb.from('teams').insert(rows), plural(rows.length, 'équipe créée', 'équipes créées') + ' en mode fantôme : rends-les visibles quand elles sont prêtes.')) {
+    if (await run(sb.from('teams').insert(rows), plural(rows.length, 'équipe créée', 'équipes créées') + ' en préparation : quand elles sont prêtes, « Rendre visibles toutes les équipes » (Équipes).')) {
       S.timp = null; S.view = (S.stack || []).pop() || { type: 'espace' }; delete S.view._y; S.noStack = true; await refresh();
     }
   },

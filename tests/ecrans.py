@@ -438,7 +438,7 @@ with sync_playwright() as p:
     act('[data-act=tab][data-i="4"]')
     check('n° 29 · bêta 1.11.0 : onglet Club = vitrine : une équipe fantôme n’y est pas', pg.locator('.vitin a.tlink').count() >= 1 and pg.locator('.vitin a.tlink[href$="t-u13"]').count() == 0)
     fsp('f:Trésorier', 'rubs'); act('[data-act=rub][data-id=technique]')
-    check('n° 29 : équipe fantôme en attente de validation (rubrique Technique)', has('Fantôme · en attente de validation') or has('fantôme'))
+    check('n° 29 : équipe fantôme en attente de validation (rubrique Technique)', has('En préparation · pas encore visible des familles') or has('en préparation'))
     check('n° 31 : coachs et effectif comptés à part', has('Coachs : 1 · Effectif'))
     act('[data-act=tab][data-i="4"]')
     check('n° 42 : contacter le club', has('Contacter le club'))

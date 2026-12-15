@@ -11,7 +11,7 @@
 // Rappel : chaque droit est vérifié par la base ; l'écran n'est qu'un confort. Rien ici n'ouvre une donnée de plus.
 import {
   S, sb, esc, hooks, ACTIONS, FORMS, render, run, toast, refresh, club, isPresident, hasArea, FONCTIONS, fl, name, plural, fmtShort,
-  evTeams, team, teamName, toValidate, SEASON, catsFor, active, canAllStats,
+  evTeams, team, teamName, toValidate, SEASON, catsFor, active, canAllStats, armed, isArmed,
 } from './core.js';
 import { icon, crest } from './ui.js';
 import { missing } from './vie.js';
@@ -169,7 +169,7 @@ export function playersCard(link = '') {
 // =====================================================================
 // Espace du président (onglets dans js/v310.js)
 // =====================================================================
-const TFLT = { arch: ['Archivées', () => false], nocoach: ['Sans coach', (t) => !coachIdsOf(t.id).length], ghost: ['Mode fantôme', (t) => t.state === 'Fantôme'] };
+const TFLT = { arch: ['Archivées', () => false], nocoach: ['Sans coach', (t) => !coachIdsOf(t.id).length], ghost: ['En préparation', (t) => t.state === 'Fantôme'] };
 function gymsNow() {
   if (S.gymsClub !== S.clubId) { S.gymsClub = S.clubId; S.gyms = null; const cid = S.clubId; sb.from('club_gyms').select('id,name,address,position,created_at').eq('club_id', cid).order('position').order('created_at').then(({ data }) => { if (S.clubId === cid) { S.gyms = Array.isArray(data) ? data : []; render(true); } }, () => {}); }
   return S.gyms || [];
@@ -219,7 +219,7 @@ function presTodo() {
     { n: vp.length + nv + na, l: 'Demandes à valider', s: [vs, nv ? plural(nv, 'demande de la vitrine', 'demandes de la vitrine') : '', na ? plural(na, 'attestation à délivrer', 'attestations à délivrer') : ''].filter(Boolean).join(' · '), act: 'ptab', attrs: 'data-v="demandes"' }, // bêta 1.9.7 · n° 318
     { n: f.late.length, l: 'Cotisations à relancer', s: f.late.length ? eur(f.rest) + ' restent dus' : '', act: 'fview', attrs: 'data-v="Trésorier" data-tab="cotis"' },
     { n: nc.length, l: nc.length > 1 ? 'Équipes sans coach' : 'Équipe sans coach', s: names(nc), act: 'tflt', attrs: 'data-v="nocoach"' },
-    { n: gh.length, l: 'Équipes en mode fantôme', s: names(gh), act: 'tflt', attrs: 'data-v="ghost"', hot: false },
+    { n: gh.length, l: 'Équipes en préparation', s: names(gh), act: 'tflt', attrs: 'data-v="ghost"', hot: false },
     { n: empty.length, l: 'Fonctions sans titulaire', s: empty.map(fl).join(' · '), act: 'ptab', attrs: 'data-v="bureau"', hot: false },
   ].map((x, i) => ({ ...x, _i: i })).sort((a, b) => ((b.hot ?? b.n > 0) && b.n > 0) - ((a.hot ?? a.n > 0) && a.n > 0) || a._i - b._i)); // bêta 1.5.0 · n° 277 : seules les tuiles à traiter, les urgentes en tête ; tout à 0 : « Rien à traiter »
 }
@@ -272,20 +272,25 @@ hooks.presEquipes = (tools = '', add = '') => {
   const arch = S.teams.filter((t) => !t.deleted_at && t.state === 'Archivée' && !t.foreign);
   const all = live(), flt = TFLT[S.tflt], l = S.tflt === 'arch' ? arch : flt ? all.filter(flt[1]) : all, pres = Object.fromEntries(presenceByTeam().map((x) => [x.t.id, x]));
   const chip = (v, lab, n) => `<button class="chip" data-act="tflt" data-v="${v}" aria-pressed="${(S.tflt || '') === v}">${esc(lab)} · ${n}</button>`;
-  const head = `<div class="chips">${chip('', 'Toutes', all.length)}${chip('nocoach', 'Sans coach', all.filter(TFLT.nocoach[1]).length)}${chip('ghost', 'Mode fantôme', all.filter(TFLT.ghost[1]).length)}${arch.length ? chip('arch', 'Archivées', arch.length) : ''}</div>`;
+  const head = `<div class="chips">${chip('', 'Toutes', all.length)}${chip('nocoach', 'Sans coach', all.filter(TFLT.nocoach[1]).length)}${chip('ghost', 'En préparation', all.filter(TFLT.ghost[1]).length)}${arch.length ? chip('arch', 'Archivées', arch.length) : ''}</div>`;
+  // bêta 2.9.16 · n° 366 (Gaël, 15 décembre) : le bureau prépare ses équipes (import, coachs, créneaux), puis les lance toutes d'un coup.
+  // Deux touches, comme les autres actions qui touchent tout le club.
+  const prep = all.filter((t) => TFLT.ghost[1](t) && !t.foreign);
+  const launch = tools && prep.length ? `<div class="card pale" data-tlaunch="1"><b>${plural(prep.length, 'équipe en préparation', 'équipes en préparation')}</b><span class="note">Invisibles des familles, aucune notification. Quand tes réglages sont faits, lance-les en une fois.</span>
+    <button class="btn small main ${isArmed('tlaunch') ? 'ink' : ''}" data-act="tlaunch" style="align-self:flex-start">${isArmed('tlaunch') ? `Confirmer : rendre visibles ${plural(prep.length, 'équipe', 'équipes')}` : prep.length > 1 ? `Rendre visibles toutes les équipes · ${prep.length}` : 'Rendre l’équipe visible'}</button></div>` : '';
   // bêta 1.15.1 · n° 337 : l'effectif du club est un onglet à part (Président › Effectif) ; plus de bouton « Équipes / Joueurs »
   const top = tools ? `<div class="eqtop"><button class="btn small main" data-act="tcreateopen">${icon('plus', 18)}Créer une équipe</button></div>` : '';
-  const stat = (t) => (t.state === 'Fantôme' ? tag('Mode fantôme', '') : !coachIdsOf(t.id).length ? tag('Sans coach', 'wait') : tag('Active', 'ok'));
+  const stat = (t) => (t.state === 'Fantôme' ? tag('En préparation', '') : !coachIdsOf(t.id).length ? tag('Sans coach', 'wait') : tag('Active', 'ok'));
   const fee = (t) => { const r = ownPlayers().filter((p) => p.team_id === t.id).map((p) => S.padmin.find((a) => a.player_id === p.id)).filter((a) => a && !a.nofee && a.fee_amount != null); return r.length ? pct(r.filter((a) => (+a.fee_paid || 0) >= +a.fee_amount).length, r.length) + ' %' : '—'; };
   const lic = (t) => { const r = ownPlayers().filter((p) => p.team_id === t.id); return r.filter((p) => S.padmin.find((a) => a.player_id === p.id)?.licence_state === 'Licencié').length + ' / ' + r.length; };
   const nb = (t) => ownPlayers().filter((p) => p.team_id === t.id).length;
   const sorted = [...l].sort((a, b) => String(a.category).localeCompare(String(b.category), 'fr', { numeric: true }) || a.name.localeCompare(b.name, 'fr'));
   const bar = (t) => { const p = pres[t.id]; return p?.pct == null ? '<span class="det">—</span>' : `<span class="mbar"><span style="width:${p.pct}%"></span></span><b>${p.pct} %</b>`; };
   const table = sorted.length ? `<div class="gtab card"><table class="ptable"><thead><tr><th scope="col">Équipe</th><th scope="col">Catégorie</th><th scope="col">Coachs</th><th scope="col" class="r">Joueurs</th><th scope="col">Présence · 4 semaines</th><th scope="col" class="r">Cotisations à jour</th><th scope="col" class="r">Licences</th><th scope="col">Statut</th></tr></thead><tbody>${sorted.map((t) => `<tr><td><button class="tlink" data-act="tsopen" data-id="${t.id}">${esc(t.name)}</button></td><td>${esc(t.category || '')}</td><td>${coachIdsOf(t.id).length ? esc(coachIdsOf(t.id).map(name).join(', ')) : '<span class="nobody">Aucun coach</span>'}</td><td class="r">${nb(t)}</td><td class="pres">${bar(t)}</td><td class="r">${fee(t)}</td><td class="r">${lic(t)}</td><td>${stat(t)}</td></tr>`).join('')}</tbody></table></div>` : '';
-  const list = `<div class="card notpc"><div class="list">${sorted.map((t) => `<button class="row" data-act="tsopen" data-id="${t.id}"><span class="g">${esc(t.name)}<small>${esc([t.category !== t.name ? t.category : '', coachIdsOf(t.id).length ? coachIdsOf(t.id).map(name).join(', ') : 'sans coach', plural(nb(t), 'joueur')].filter(Boolean).join(' · '))}</small></span>${t.state === 'Fantôme' ? tag('fantôme', '') : ''}<span class="chev"></span></button>`).join('')}</div></div>`;
+  const list = `<div class="card notpc"><div class="list">${sorted.map((t) => `<button class="row" data-act="tsopen" data-id="${t.id}"><span class="g">${esc(t.name)}<small>${esc([t.category !== t.name ? t.category : '', coachIdsOf(t.id).length ? coachIdsOf(t.id).map(name).join(', ') : 'sans coach', plural(nb(t), 'joueur')].filter(Boolean).join(' · '))}</small></span>${t.state === 'Fantôme' ? tag('en préparation', '') : ''}<span class="chev"></span></button>`).join('')}</div></div>`;
   const body = sorted.length ? table + list : `<p class="empty">${flt ? 'Aucune équipe dans ce cas.' : 'Aucune équipe pour l’instant.'}</p>`;
   const stats = canAllStats() ? `<button class="btn small" data-act="cstats" style="align-self:flex-start">${icon('team', 18)}Statistiques des équipes</button>` : ''; // n° 286
-  return `<div class="dash" data-pro="1">${top}<div class="eqhead"><div class="det">${plural(all.length, 'équipe')} · ${plural(ownPlayers().length, 'joueur')} · ${plural(new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active').map((m) => m.user_id)).size, 'coach', 'coachs')}</div>${head}${stats}</div>${body}<div class="dsec" id="eqtools"><div class="kick">Créer, importer, doublons</div>${tools}${add}</div></div>`;
+  return `<div class="dash" data-pro="1">${top}${launch}<div class="eqhead"><div class="det">${plural(all.length, 'équipe')} · ${plural(ownPlayers().length, 'joueur')} · ${plural(new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active').map((m) => m.user_id)).size, 'coach', 'coachs')}</div>${head}${stats}</div>${body}<div class="dsec" id="eqtools"><div class="kick">Créer, importer, doublons</div>${tools}${add}</div></div>`;
 };
 
 // bêta 1.15.1 · n° 337 : Président › Effectif (l'effectif du club, même liste que le secrétariat)
@@ -337,3 +342,10 @@ Object.assign(ACTIONS, {
   eqtools: () => { S.ptab = 'equipes'; S.eqsub = 'outils'; S.casq = hooks.presK ? hooks.presK() : 'president'; if (S.view?.type !== 'espace') S.view = { type: 'espace' }; render(true); setTimeout(() => document.getElementById('eqtools')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); },
 });
 void toast; void refresh; void hasArea; void teamName;
+
+// bêta 2.9.16 · n° 366 : « Rendre visibles toutes les équipes » (deux touches)
+ACTIONS.tlaunch = async () => {
+  const ids = live().filter((t) => TFLT.ghost[1](t) && !t.foreign).map((t) => t.id); if (!ids.length) return;
+  if (!armed('tlaunch')) return;
+  if (await run(sb.from('teams').update({ state: 'Visible' }).in('id', ids), ids.length > 1 ? `${ids.length} équipes visibles : les familles peuvent les rejoindre.` : 'Équipe visible : les familles peuvent la rejoindre.')) { S.tflt = ''; await refresh(); }
+};

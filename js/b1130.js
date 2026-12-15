@@ -131,7 +131,7 @@ export function clubImportPage() {
     const l = P.map((x, i) => [x, i]).filter(([x]) => x.team === t.key);
     const a = l.filter(([x]) => x.action === 'create').length, b = l.filter(([x]) => x.action === 'link').length, o = l.filter(([x]) => x.action === '').length;
     h += `<details class="card"${o ? ' open' : ''}><summary><b>${esc(t.name)}</b> · ${t.existing ? 'déjà là' : 'nouvelle équipe'} · ${plural(a, 'nouveau', 'nouveaux')}, ${b} déjà sur le site${o ? ` · <b>${o} à vérifier</b>` : ''}</summary>
-      ${!t.existing ? `<p class="note">${esc([t.category, t.gender, t.slots].filter(Boolean).join(' · ') || 'Sans créneau : à compléter dans les réglages de l’équipe.')} · créée en mode fantôme</p>` : ''}
+      ${!t.existing ? `<p class="note">${esc([t.category, t.gender, t.slots].filter(Boolean).join(' · ') || 'Sans créneau : à compléter dans les réglages de l’équipe.')} · créée en préparation</p>` : ''}
       ${!t.existing && catFix(t.category, club()?.sport) ? `<p class="note warn">« ${esc(t.category)} » n’est pas une catégorie du ${/volley/i.test(club()?.sport || '') ? 'volley' : 'basket'}. <button type="button" class="btn link" data-act="cimpfix" data-k="${esc(t.key)}">Mettre ${esc(catFix(t.category, club()?.sport))}</button></p>` : ''}
       <div class="list">${l.map(([x, i]) => rowHtml(x, i)).join('') || '<p class="empty">Aucun joueur dans le fichier pour cette équipe.</p>'}</div></details>`;
   });
@@ -175,7 +175,7 @@ Object.assign(ACTIONS, {
           n += data || 0;
         }
       }
-      toast(`${plural(need.length, 'équipe créée', 'équipes créées')}, ${plural(n, 'joueur ajouté ou complété', 'joueurs ajoutés ou complétés')}.` + (fails.length ? ' Refusé pour : ' + fails.join(', ') + '.' : ''));
+      toast(`${plural(need.length, 'équipe créée', 'équipes créées')}${need.length ? ' en préparation' : ''}, ${plural(n, 'joueur ajouté ou complété', 'joueurs ajoutés ou complétés')}.${need.length ? ' Quand tout est prêt : « Rendre visibles toutes les équipes ».' : ''}` + (fails.length ? ' Refusé pour : ' + fails.join(', ') + '.' : ''));
       S.cimp = null; S.view = (S.stack || []).pop() || { type: 'espace' }; delete S.view._y; S.noStack = true; await refresh();
     } finally { if (el) el.disabled = false; }
   },

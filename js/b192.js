@@ -87,6 +87,17 @@ ACTIONS.admtestdone = async (el, d) => { if (await run(sb.rpc('admin_test_done',
 
 // ---------- « S'inscrire » depuis la vitrine ----------
 export function captureJoin() {
+  // bêta 2.9.16 · n° 365 : « #rejoindre=CODE » (lien « Partager l'invitation ») : le code est gardé 2 h, comme le club choisi ;
+  // sans compte, « Crée ton compte » s'ouvre ; après la connexion, « Rejoindre » s'ouvre avec le code déjà vérifié.
+  // Limite acceptée (Gaël) : adresse confirmée dans un autre navigateur, le code est perdu (la personne le tape).
+  const k = /^#rejoindre=([A-Za-z0-9]{8})$/.exec(location.hash || '');
+  if (k) {
+    history.replaceState(null, '', location.pathname + location.search);
+    store.set('pc_join', JSON.stringify({ code: k[1].toUpperCase(), name: 'ton club', at: Date.now() })); S.authMode = 'signup'; S.joinFresh = true;
+    const ses = typeof sb.auth.getSession === 'function' ? sb.auth.getSession() : Promise.resolve({ data: { session: S.session } });
+    ses.then(({ data }) => { if (!data?.session) { S.authMode = 'signup'; S.view = { type: 'auth' }; render(true); } }).catch(() => {});
+    return true;
+  }
   const m = /^#rejoindre=([0-9a-f-]{36})$/.exec(location.hash || ''); if (!m) return false;
   const id = m[1];
   history.replaceState(null, '', location.pathname + location.search);

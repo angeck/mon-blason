@@ -43,7 +43,7 @@ function page(q) {
   const t = team(q.id);
   if (!t || t.deleted_at) { S.peq = null; return ''; }
   const nav = `<div class="chips peqtabs" role="tablist" aria-label="Onglets de l’équipe ${esc(t.name)}">${tabsOf(q).map(([k, l]) => `<button class="chip" role="tab" data-act="peqtab" data-v="${k}" aria-pressed="${q.tab === k}" aria-selected="${q.tab === k}">${l}</button>`).join('')}</div>`;
-  const sub = [t.category && t.category !== t.name ? t.category : '', t.state === 'Fantôme' ? 'mode fantôme' : t.state === 'Archivée' ? 'archivée' : ''].filter(Boolean).join(' · ');
+  const sub = [t.category && t.category !== t.name ? t.category : '', t.state === 'Fantôme' ? 'en préparation' : t.state === 'Archivée' ? 'archivée' : ''].filter(Boolean).join(' · ');
   let body;
   if (q.tab === 'reglages') body = teamPage(q.id, { part: 'reglages', inline: true });
   else if (q.tab === 'stats') { if (S.st?.team !== q.id || !S.st?.all) statsLoad(q.id); body = `<div class="peqstats">${statsPage()}</div>`; }

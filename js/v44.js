@@ -144,7 +144,7 @@ const BANDS = {
       tile(noCoachTeams().length, 'Équipes sans coach', 'ftab', go(key, 'equipes')),
       tile(cc.exos || 0, 'Exercices à valider', 'cexos', 'data-tab="club"'),
       tile(dupGroups().length, 'Doublons d’équipes', 'ftab', go(key, 'equipes')),
-      tile(live().filter((t) => t.state === 'Fantôme').length, 'Équipes en mode fantôme', 'ftab', go(key, 'equipes')), // bêta 1.0.1 · n° 261
+      tile(live().filter((t) => t.state === 'Fantôme').length, 'Équipes en préparation', 'ftab', go(key, 'equipes')), // bêta 1.0.1 · n° 261
     ]);
   },
 };
@@ -244,7 +244,7 @@ const BODY = {
   // n° 152 : les coachs sont dans l'onglet Équipes (demandes de coachs, coach de chaque équipe, « Nommer » sur la fiche)
   equipes: () => {
     const req = toValidate().filter((m) => m.role === 'coach');
-    const rows = live().map((t) => { const cs = [...new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active' && m.team_id === t.id).map((m) => m.user_id))]; return `<button class="row" data-act="tsopen" data-id="${t.id}"><span class="g">${esc(t.name)}${t.state === 'Fantôme' ? ' · fantôme' : ''}${entTag(t.id)}<small>${cs.length ? esc(cs.map(name).join(', ')) : 'Sans coach'}</small></span><span class="pill ${cs.length ? 'blue' : 'wait'}" style="flex:none">${cs.length ? 'Coachs' : 'Nommer'}</span></button>`; }).join('');
+    const rows = live().map((t) => { const cs = [...new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active' && m.team_id === t.id).map((m) => m.user_id))]; return `<button class="row" data-act="tsopen" data-id="${t.id}"><span class="g">${esc(t.name)}${t.state === 'Fantôme' ? ' · en préparation' : ''}${entTag(t.id)}<small>${cs.length ? esc(cs.map(name).join(', ')) : 'Sans coach'}</small></span><span class="pill ${cs.length ? 'blue' : 'wait'}" style="flex:none">${cs.length ? 'Coachs' : 'Nommer'}</span></button>`; }).join('');
     return [blk('demandes', 'Demandes de coachs', req.length ? `<div class="sec"><h2>Demandes de coachs</h2><span class="pill wait">${req.length}</span></div><div class="card lift">${pendRows(req)}</div>` : ''),
       blk('coachs', 'Coachs par équipe', `<div class="sec"><h2>Coachs par équipe</h2></div><div class="card"><div class="list">${rows || '<p class="empty">Aucune équipe.</p>'}</div></div><p class="note">Touche une équipe pour nommer son coach ou un coach assistant.</p><button class="btn" data-act="choursb">${icon('check', 20)}Heures des coachs</button>`),
       blk('outils', 'Créer, importer, doublons', teamToolsBlock()), blk('equipes', 'Équipes', teamsBlock())]; // bêta 1.15.1 · n° 337 : l'effectif du club et « Ajouter des joueurs » passent dans l'onglet Effectif
@@ -361,7 +361,7 @@ const APERCU = {
     const pres = Object.fromEntries(presenceByTeam().map((x) => [x.t.id, x]));
     const coachOfT = (t) => [...new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active' && m.team_id === t.id).map((m) => m.user_id))];
     return {
-      todo: [{ n: req.length, l: 'Demandes de coachs', s: '', act: 'ftab', attrs: go('equipes') }, { n: nc.length, l: nc.length > 1 ? 'Équipes sans coach' : 'Équipe sans coach', s: nc.slice(0, 3).map((t) => t.name).join(' · '), act: 'ftab', attrs: go('equipes') }, { n: cc.exos || 0, l: 'Exercices à valider', s: '', act: 'cexos', attrs: 'data-tab="club"' }, { n: dupGroups().length, l: 'Doublons d’équipes', s: '', act: 'ftab', attrs: go('equipes') }, { n: ghost.length, l: 'Équipes en mode fantôme', s: '', act: 'ftab', attrs: go('equipes'), hot: false }],
+      todo: [{ n: req.length, l: 'Demandes de coachs', s: '', act: 'ftab', attrs: go('equipes') }, { n: nc.length, l: nc.length > 1 ? 'Équipes sans coach' : 'Équipe sans coach', s: nc.slice(0, 3).map((t) => t.name).join(' · '), act: 'ftab', attrs: go('equipes') }, { n: cc.exos || 0, l: 'Exercices à valider', s: '', act: 'cexos', attrs: 'data-tab="club"' }, { n: dupGroups().length, l: 'Doublons d’équipes', s: '', act: 'ftab', attrs: go('equipes') }, { n: ghost.length, l: 'Équipes en préparation', s: '', act: 'ftab', attrs: go('equipes'), hot: false }],
       cards: [presenceCard(klink('Équipes', 'ftab', go('equipes'))),
         kcard({ id: 'coachs', title: 'Coachs', hero: String(coachs), cap: `${plural(live().length - nc.length, 'équipe')} avec un coach · ${nc.length} sans`, link: klink('Équipes', 'ftab', go('equipes')), chart: live().length ? stack([{ l: 'Équipes avec un coach', n: live().length - nc.length, c: 'c-b1' }, { l: 'Équipes sans coach', n: nc.length, c: 'c-due' }], `Équipes : ${live().length - nc.length} avec un coach, ${nc.length} sans`) : '' }),
         kcard({ id: 'carnet', title: 'Carnet du club', hero: clubEx == null ? '…' : String(clubEx), cap: 'exercices partagés au club', link: klink('Exercices', 'ftab', go('exos')), chart: clubEx ? hbars([{ l: 'Exercices du club', n: clubEx }, { l: 'À valider', n: cc.exos || 0 }], { label: 'Exercices du club et à valider' }) : '' })],
@@ -414,7 +414,7 @@ function apercu(set, key, f, mine) {
 hooks.seasonBlock = () => {
   const TO = passSeason(live()), l = live().filter((t) => (t.season || '') !== TO), on = isArmed('season');   // 5.4.0 : saison calculée
   if (!l.length) return `<div class="card"><p class="note" style="margin:0">Toutes les équipes sont déjà sur la saison ${esc(TO)}.</p></div>`;
-  return `<div class="card"><b>Passer tout le club en ${esc(TO)}</b><p class="note">${plural(l.length, 'équipe', 'équipes')} de ${esc([...new Set(l.map((t) => t.season || SEASON))].join(', '))} : chacune est archivée (elle reste consultable) et recréée pour ${esc(TO)}, en mode fantôme, avec ses coachs. Les joueurs restent dans l’équipe archivée : ajoute-les ensuite à la nouvelle. La case « Je participe au bénévolat du club » repart cochée pour les membres. Le passage est inscrit au journal.</p><button class="btn ${on ? 'danger armed' : ''}" data-act="seasonall">${on ? `Confirmer : passer ${plural(l.length, 'équipe', 'équipes')} en ${esc(TO)}` : `Passer le club en ${esc(TO)}`}</button><p class="note">Pour une seule équipe : Équipes › l’équipe › Effectif › « Archiver et reconduire ».</p></div>`;
+  return `<div class="card"><b>Passer tout le club en ${esc(TO)}</b><p class="note">${plural(l.length, 'équipe', 'équipes')} de ${esc([...new Set(l.map((t) => t.season || SEASON))].join(', '))} : chacune est archivée (elle reste consultable) et recréée pour ${esc(TO)}, en préparation, avec ses coachs. Les joueurs restent dans l’équipe archivée : ajoute-les ensuite à la nouvelle. La case « Je participe au bénévolat du club » repart cochée pour les membres. Le passage est inscrit au journal.</p><button class="btn ${on ? 'danger armed' : ''}" data-act="seasonall">${on ? `Confirmer : passer ${plural(l.length, 'équipe', 'équipes')} en ${esc(TO)}` : `Passer le club en ${esc(TO)}`}</button><p class="note">Pour une seule équipe : Équipes › l’équipe › Effectif › « Archiver et reconduire ».</p></div>`;
 };
 
 // ---------- chargement (trésorerie : heures validées du mois dernier et leur montant) ----------
@@ -458,7 +458,7 @@ Object.assign(ACTIONS, {
     const TO = passSeason(live());
     const r = await run(sb.rpc('renew_club_season', { p_club: S.clubId, p_season: TO }));
     if (!r) return;
-    toast(`Club passé en ${TO} : ${plural(r.teams, 'équipe recréée', 'équipes recréées')} en mode fantôme${r.kept ? ', ' + plural(r.kept, 'déjà prête', 'déjà prêtes') : ''}.`);
+    toast(`Club passé en ${TO} : ${plural(r.teams, 'équipe recréée', 'équipes recréées')} en préparation${r.kept ? ', ' + plural(r.kept, 'déjà prête', 'déjà prêtes') : ''}.`);
     await refresh();
   },
 });
@@ -476,7 +476,7 @@ function rosterBlock() {
   const ts = live().sort((a, b) => String(a.category).localeCompare(String(b.category), 'fr', { numeric: true }) || a.name.localeCompare(b.name, 'fr'));
   const total = new Set(S.players.filter((p) => !p.deleted_at && !p.from_partner).map((p) => p.id)).size;
   const blocks = ts.map((t) => { const l = ofTeam(t.id); if (q && !l.length) return '';
-    return `<details class="card" ${q ? 'open' : ''}><summary>${esc(t.name)}${t.state === 'Fantôme' ? ' · fantôme' : ''} <span class="det">${plural(l.length, 'joueur')}</span></summary><div class="list">${l.length ? l.map((p) => `<button class="row" data-act="player" data-id="${p.id}"><span class="g">${esc(`${p.first_name} ${p.last_name || ''}`.trim())}${p.birth_date ? `<small>Année de naissance ${esc(p.birth_date.slice(0, 4))}</small>` : ''}</span><span class="chev"></span></button>`).join('') : '<p class="empty">Aucun joueur pour l’instant.</p>'}</div></details>`; }).join('');
+    return `<details class="card" ${q ? 'open' : ''}><summary>${esc(t.name)}${t.state === 'Fantôme' ? ' · en préparation' : ''} <span class="det">${plural(l.length, 'joueur')}</span></summary><div class="list">${l.length ? l.map((p) => `<button class="row" data-act="player" data-id="${p.id}"><span class="g">${esc(`${p.first_name} ${p.last_name || ''}`.trim())}${p.birth_date ? `<small>Année de naissance ${esc(p.birth_date.slice(0, 4))}</small>` : ''}</span><span class="chev"></span></button>`).join('') : '<p class="empty">Aucun joueur pour l’instant.</p>'}</div></details>`; }).join('');
   return `<div class="sec"><h2>Effectif du club</h2><span class="det">${plural(total, 'joueur')} · ${plural(ts.length, 'équipe')}</span></div><div class="field"><input id="rq" type="search" placeholder="Rechercher un joueur (prénom ou nom)" value="${esc(S.rosterQ || '')}" data-rq="1" aria-label="Rechercher un joueur"></div>${blocks || '<p class="empty">Aucun joueur ne correspond.</p>'}<p class="note">Licences et cotisations : secrétariat et trésorerie.</p>`;
 }
 document.addEventListener('input', (e) => { if (!e.target?.matches?.('[data-rq]')) return; S.rosterQ = e.target.value; const pos = e.target.selectionStart; render(true); const i = document.getElementById('rq'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch { /* */ } } });

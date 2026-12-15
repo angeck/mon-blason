@@ -200,6 +200,13 @@ export async function loadPublicClub(id) {
 // Après connexion : ouvrir la demande d'adhésion au club choisi dans la recherche
 export async function openPendingJoin() {
   const pj = pendingJoin(); if (!pj || !S.me) return;
+  if (pj.code) { // bêta 2.9.16 · n° 365 : lien d'invitation avec le code ; le club est retrouvé par le code, comme « Vérifier le code »
+    S.join = { code: pj.code, role: 'supporteur', teams: [], fromLink: true }; S.onb = 'join'; S.view = null;
+    const { data, error } = await sb.rpc('teams_for_code', { p_code: pj.code });
+    if (error || !data?.length) { store.set('pc_join', ''); S.join = { code: pj.code, role: 'supporteur', teams: [] }; toast('Ce lien d’invitation ne correspond à aucun club : vérifie le code avec le club.'); return; }
+    S.join.teams = data.filter((x) => x.id); S.join.clubName = data[0].club_name;
+    return;
+  }
   if (S.mems.some((m) => m.club_id === pj.id)) { store.set('pc_join', ''); return; }
   if (!(S.pclubs || {})[pj.id]) await loadPublicClub(pj.id);
   const c = S.pclubs[pj.id]; if (!c) { store.set('pc_join', ''); return; }
@@ -377,7 +384,7 @@ Object.assign(ACTIONS, {
     const args = { p_role: j.role, p_team: j.team || null, p_child_first: j.childf || null, p_child_last: j.childl || null };
     const cid = await run(j.role === 'bureau' ? sb.rpc('request_bureau', { p_club: j.byId || null, p_code: j.byId ? null : j.code, p_fonction: j.fonction || 'Membre du bureau' })
       : j.byId ? sb.rpc('join_club_by_id', { p_club: j.byId, ...args }) : sb.rpc('join_club', { p_code: j.code, ...args }));
-    if (j.byId && cid) store.set('pc_join', '');
+    if ((j.byId || j.fromLink) && cid) store.set('pc_join', '');
     if (cid === null) return;
     if (cid === true || !cid) return toast('Code inconnu. Vérifie les 8 caractères.');
     toast(j.role === 'supporteur' ? 'Bienvenue dans le club !' : 'Demande envoyée au club.');
