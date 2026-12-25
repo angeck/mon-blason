@@ -113,6 +113,7 @@ export const club = () => S.clubs[S.clubId];
 export const myMem = () => S.mems.filter((m) => m.club_id === S.clubId);
 export const active = () => myMem().filter((m) => m.status === 'active');
 export const isActive = () => active().length > 0;
+export const activeIn = (cid) => S.mems.some((m) => m.club_id === cid && m.status === 'active'); // n° 378
 export const isBoard = () => active().some((m) => ['president', 'bureau'].includes(m.role));
 export const isPresident = () => active().some((m) => m.role === 'president');
 export const coachTeams = () => [...new Set(active().filter((m) => m.role === 'coach' && m.team_id).map((m) => m.team_id))];
@@ -244,7 +245,8 @@ export async function loadMe() {
   const ids = [...new Set(S.mems.map((m) => m.club_id))];
   S.clubs = {};
   if (ids.length) { const { data } = await sb.from('clubs').select('*').in('id', ids); (data || []).forEach((c) => (S.clubs[c.id] = c)); }
-  if (!S.clubs[S.clubId]) { const act = S.mems.find((m) => m.status === 'active'); S.clubId = act ? act.club_id : ids[0] || null; }
+  // bêta 2.9.20 · n° 378 : un club où ma demande attend encore ne s'ouvre pas à la place d'un club dont je suis membre
+  if (!S.clubs[S.clubId] || !activeIn(S.clubId)) { const act = S.mems.find((m) => m.status === 'active' && S.clubs[m.club_id]); if (act) S.clubId = act.club_id; else if (!S.clubs[S.clubId]) S.clubId = ids[0] || null; }
   if (S.clubId) store.set('pc_club', S.clubId);
 }
 // 4.4.0 (n° 114) : la table des fiches ne donne plus les coordonnées (contact du parent importé, contact d'urgence)

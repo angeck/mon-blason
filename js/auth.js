@@ -2,7 +2,7 @@
 import { contactCardHtml } from './club.js'; // n° 122
 import { BRAND, VERSION, CGU_VERSION, TURNSTILE_SITEKEY, IS_PROD } from '../config.js';
 import { notListedLine } from './v37.js';
-import { S, sb, esc, run, toast, render, refresh, store, remember, fl, ROLES, JOIN_ROLES, SPORTS, ficheSport, FONCTIONS, niceFirst, niceLast, lum, onColor, isActive, club, ACTIONS, FORMS, INPUTS, CHANGES, hooks } from './core.js';
+import { S, sb, esc, run, toast, render, refresh, store, remember, fl, ROLES, JOIN_ROLES, SPORTS, ficheSport, FONCTIONS, niceFirst, niceLast, lum, onColor, isActive, activeIn, club, ACTIONS, FORMS, INPUTS, CHANGES, hooks } from './core.js';
 import { sportsEnPhrase } from './sports.js';
 import { header, wordmark, crest, field, icon } from './ui.js';
 import { unlinkPush, standalone } from './notif.js';
@@ -398,8 +398,11 @@ Object.assign(ACTIONS, {
     if ((j.byId || j.fromLink) && cid) store.set('pc_join', '');
     if (cid === null) return;
     if (cid === true || !cid) return toast('Code inconnu. Vérifie les 8 caractères.');
-    toast(j.role === 'supporteur' ? 'Bienvenue dans le club !' : 'Demande envoyée au club.');
-    S.clubId = cid; store.set('pc_club', cid); S.onb = null; S.join = { code: '', role: 'supporteur', teams: [] }; await refresh();
+    // bêta 2.9.20 · n° 378 (Gaël, 25 décembre 2026) : déjà membre d'un autre club, on y reste pendant que la demande attend
+    const stay = j.role !== 'supporteur' && !activeIn(cid) && activeIn(S.clubId);
+    toast(j.role === 'supporteur' ? 'Bienvenue dans le club !' : stay ? `Demande envoyée${j.clubName ? ` à ${j.clubName}` : ' au club'}. On te prévient quand elle est validée.` : 'Demande envoyée au club.');
+    if (stay) { S.tab = 0; S.view = null; S.stack = []; } else { S.clubId = cid; store.set('pc_club', cid); }
+    S.onb = null; S.join = { code: '', role: 'supporteur', teams: [] }; await refresh();
   },
 });
 Object.assign(FORMS, {
