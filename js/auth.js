@@ -2,7 +2,8 @@
 import { contactCardHtml } from './club.js'; // n° 122
 import { BRAND, VERSION, CGU_VERSION, TURNSTILE_SITEKEY, IS_PROD } from '../config.js';
 import { notListedLine } from './v37.js';
-import { S, sb, esc, run, toast, render, refresh, store, remember, fl, ROLES, JOIN_ROLES, SPORTS, FONCTIONS, niceFirst, niceLast, lum, onColor, isActive, club, ACTIONS, FORMS, INPUTS, CHANGES, hooks } from './core.js';
+import { S, sb, esc, run, toast, render, refresh, store, remember, fl, ROLES, JOIN_ROLES, SPORTS, ficheSport, FONCTIONS, niceFirst, niceLast, lum, onColor, isActive, club, ACTIONS, FORMS, INPUTS, CHANGES, hooks } from './core.js';
+import { sportsEnPhrase } from './sports.js';
 import { header, wordmark, crest, field, icon } from './ui.js';
 import { unlinkPush, standalone } from './notif.js';
 import { legalBody, legalTitle, legalLinks, LEGAL } from './legal.js';
@@ -94,7 +95,7 @@ function resultCard(c) {
 export function searchBlock(part = '') {
   const P = S.ps || (S.ps = { q: '', sport: '', res: null });
   const form = `<form id="psf" class="card lift" role="search">${field('psq', 'Chercher un club', `<input id="psq" type="search" data-psq="1" value="${esc(P.q)}" placeholder="Nom du club, ville ou code postal" autocomplete="off" minlength="2">`)}
-  <div class="chips">${[['', 'Tous les sports'], ['Basket-ball', 'Basket'], ['Volley-ball', 'Volley']].map(([v, l]) => `<button type="button" class="chip" data-act="pssport" data-v="${v}" aria-pressed="${P.sport === v}">${l}</button>`).join('')}</div>
+  <div class="chips">${[['', 'Tous les sports'], ...SPORTS.map((s) => [s, ficheSport(s).court])].map(([v, l]) => `<button type="button" class="chip" data-act="pssport" data-v="${v}" aria-pressed="${P.sport === v}">${l}</button>`).join('')}</div>
   <button class="btn main" type="submit">Chercher</button></form>`;
   const res = `${P.res === null ? '' : P.res.length ? `<div class="stack">${P.res.map(resultCard).join('')}</div>` : '<p class="empty">Aucun club trouvé. Essaie la ville, ou demande le code du club à ton coach.</p>'}${P.res === null ? '' : notListedLine(P.done, P.res.length > 0)}`;
   return part === 'form' ? form : part === 'results' ? res : form + res;
@@ -111,7 +112,7 @@ const PITCH = [
 function webHome() {
   const disc = '<a class="btn jaune" href="accueil.html">Découvrir mypocketclub →</a>';
   return `<div class="ouvert web" data-ouv="1"><header class="wtop"><span class="wlogo">${wordmark(28)}</span><nav class="wnav"><a class="wlink" href="accueil.html">Découvrir mypocketclub</a><button class="btn ghost small" data-act="auth" data-v="login">Se connecter</button><button class="btn main small" data-act="auth" data-v="signup">S'inscrire</button></nav></header>
-  <main class="whero"><div class="wtxt"><span class="wkick">Application pour clubs sportifs · basket et volley</span><h1 class="wh1">Tout ton club dans ta <span class="jaune">poche</span>.</h1>${hooks.installBlock ? hooks.installBlock() : ''}
+  <main class="whero"><div class="wtxt"><span class="wkick">Application pour clubs sportifs · ${sportsEnPhrase()}</span><h1 class="wh1">Tout ton club dans ta <span class="jaune">poche</span>.</h1>${hooks.installBlock ? hooks.installBlock() : ''}
   <p class="wlead">Agenda, réponses, présences, convocations, messages, cotisations et vitrine du club : ce que les bénévoles font aujourd'hui avec une dizaine d'outils, au même endroit.</p>
   <div class="btns">${disc}<a class="btn ghost" href="accueil.html#test">Demander un test</a></div><p class="note">Sur téléphone, tablette et ordinateur. Sans magasin d'applications.</p></div>
   <div class="wsearch"><h2>Trouve ton club</h2>${searchBlock('form')}${searchBlock('results')}<button class="btn link" data-act="reco">Recommander ${esc(BRAND.name)} à mon club</button></div></main>

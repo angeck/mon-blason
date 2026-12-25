@@ -1,6 +1,7 @@
 // mypocketclub · cœur de l'application : connexion à la base, état, outils, chargement des données, droits vus à l'écran.
 // Rappel : l'écran n'est qu'un confort. Chaque droit est vérifié par la base (règles d'accès et fonctions).
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { ficheSport, moduleSport } from './sports.js';
 import { SUPABASE_URL, SUPABASE_KEY, VERSION } from '../config.js';
 
 // N° 44 « Rester connecté » : la session est gardée sur l'appareil (localStorage) ou seulement le temps de l'onglet (sessionStorage)
@@ -28,20 +29,15 @@ export const fl = (f) => String(f ?? '').replace(/^Correspondant /, 'Contact ');
 export const fonctionLabel = (m) => fl((m.fonction || 'Membre du bureau') === 'Membre du bureau' && m.title ? m.title : m.fonction || 'Membre du bureau');
 export const roleLabel = (m) => (m.role === 'bureau' ? 'Bureau · ' + fonctionLabel(m) : ROLES[m.role]);
 export const JOIN_ROLES = ['supporteur', 'parent', 'joueur', 'coach', 'bureau'];
-export const SPORTS = ['Basket-ball', 'Volley-ball'];
+// bêta 2.9.17 · n° 368 : tout ce qui change d'un sport à l'autre est dans js/sports.js (une fiche par sport)
+export { SPORTS, ficheSport } from './sports.js';
+export const fiche = () => ficheSport(club()?.sport);           // la fiche du sport du club
+export const moduleOn = (k) => moduleSport(k, club()?.sport);   // « carnet » (Carnet du coach), « classement »
 export const TEAM_TYPES = ['Entraînement', 'Match', 'Plateau', 'Tournoi'];
-// 5.9.0 · n° 226 (Gaël, 13 novembre 2026) : catégories FFBB 2026-2027 (plus de U17 ni de U20) ; le volley a les siennes (FFVolley)
-export const BCATS = ['U7 (baby)', 'U9', 'U11', 'U13', 'U15', 'U18', 'U21', 'Seniors', 'Loisirs', 'Vétérans'];
-export const VCATS = ['M7', 'M9', 'M11', 'M13', 'M15', 'M18', 'M21', 'Seniors', 'Loisirs', 'Masters']; // bêta 1.15.0 · n° 336 : Loisirs (F, M ou mixte) aussi en volley
-export const catsFor = (sport) => (/volley/i.test(sport || '') ? VCATS : BCATS);
+// n° 226 et n° 336 : chaque sport a ses catégories (cats de sa fiche)
+export const catsFor = (sport) => ficheSport(sport).cats;
 // bêta 2.9.3 (cohérence entre sports) : les exemples des champs suivent le sport du club (jamais un exemple de basket dans un club de volley)
-const SPORT_EX = {
-  basket: { team: 'Ex. U13 F, Reines', group: 'Ex. U9 · Parents et coachs', lead: 'Ex. Le basket pour tout le monde, de 5 à 77 ans.', action: 'ex. École de basket',
-    list: 'U11 F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; salle Coubertin', cats: 'U9, U13, Seniors…' },
-  volley: { team: 'Ex. M13 F, Reines', group: 'Ex. M11 · Parents et coachs', lead: 'Ex. Le volley pour tout le monde, de 7 à 77 ans.', action: 'ex. École de volley',
-    list: 'M11 F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; salle Coubertin', cats: 'M9, M13, Seniors…' },
-};
-export const sportEx = (k, sport = club()?.sport) => SPORT_EX[/volley/i.test(sport || '') ? 'volley' : 'basket'][k];
+export const sportEx = (k, sport = club()?.sport) => ficheSport(sport).ex[k];
 export const GENRES = ['Féminine', 'Masculine', 'Mixte'];
 // 5.4.0 : la saison se calcule d'après la date (1er juillet au 30 juin) : « 2026-2027 », puis « 2027-2028 », etc.
 export const seasonOf = (d = new Date()) => { const y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-${y + 1}`; };
@@ -125,7 +121,8 @@ export const isStaff = () => isBoard() || isCoach();
 // bêta 2.9.10 · n° 358 : le référent a une adhésion de coach (referent = true) : les droits du coach, sans Carnet du coach ni « Mes heures »
 const coachMems = (tid) => active().filter((m) => m.role === 'coach' && (tid === undefined || m.team_id === tid));
 export const refOn = (tid) => !!tid && coachMems(tid).length > 0 && coachMems(tid).every((m) => m.referent); // référent (et pas coach) de cette équipe
-export const carnetOn = (tid) => !!tid && coachMems(tid).some((m) => !m.referent); // vrai coach de cette équipe
+export const coachOn = (tid) => !!tid && coachMems(tid).some((m) => !m.referent); // vrai coach de cette équipe
+export const carnetOn = (tid) => moduleOn('carnet') && coachOn(tid); // et le sport du club a un Carnet du coach (n° 368)
 export const fullCoach = () => coachMems().some((m) => !m.referent); // vrai coach d'au moins une équipe
 export const refOnly = () => isCoach() && !fullCoach(); // référent seulement
 export const myTeamIds = () => [...new Set(active().filter((m) => m.team_id).map((m) => m.team_id).concat(myPlayers().flatMap((p) => teamsOfPlayer(p))))];

@@ -11,6 +11,7 @@ import { icon, field, header } from './ui.js';
 import { VIE_VIEWS, currentCasq, casqTabs, roleKicker } from './vie.js';
 import { loadXlsx } from './equipe.js';
 import { parseTeams, teamCategory, teamGender, autoName, catFix } from './equipes_import.js';
+import { ficheSport } from './sports.js';
 import { analyse, fromMapping, decodeText, sheetsOf, pickSheet, sheetLooks } from './importer.js';
 
 const live = () => S.teams.filter((t) => !t.deleted_at && t.state !== 'Archivée' && !t.foreign);
@@ -132,7 +133,7 @@ export function clubImportPage() {
     const a = l.filter(([x]) => x.action === 'create').length, b = l.filter(([x]) => x.action === 'link').length, o = l.filter(([x]) => x.action === '').length;
     h += `<details class="card"${o ? ' open' : ''}><summary><b>${esc(t.name)}</b> · ${t.existing ? 'déjà là' : 'nouvelle équipe'} · ${plural(a, 'nouveau', 'nouveaux')}, ${b} déjà sur le site${o ? ` · <b>${o} à vérifier</b>` : ''}</summary>
       ${!t.existing ? `<p class="note">${esc([t.category, t.gender, t.slots].filter(Boolean).join(' · ') || 'Sans créneau : à compléter dans les réglages de l’équipe.')} · créée en préparation</p>` : ''}
-      ${!t.existing && catFix(t.category, club()?.sport) ? `<p class="note warn">« ${esc(t.category)} » n’est pas une catégorie du ${/volley/i.test(club()?.sport || '') ? 'volley' : 'basket'}. <button type="button" class="btn link" data-act="cimpfix" data-k="${esc(t.key)}">Mettre ${esc(catFix(t.category, club()?.sport))}</button></p>` : ''}
+      ${!t.existing && catFix(t.category, club()?.sport) ? `<p class="note warn">« ${esc(t.category)} » n’est pas une catégorie du ${ficheSport(club()?.sport).mot}. <button type="button" class="btn link" data-act="cimpfix" data-k="${esc(t.key)}">Mettre ${esc(catFix(t.category, club()?.sport))}</button></p>` : ''}
       <div class="list">${l.map(([x, i]) => rowHtml(x, i)).join('') || '<p class="empty">Aucun joueur dans le fichier pour cette équipe.</p>'}</div></details>`;
   });
   if (noTeam.length) h += `<details class="card" open><summary><b>Sans équipe dans le fichier</b> · ${noTeam.length}</summary><p class="note">Ajoute l’équipe dans le fichier, ou mets ces lignes de côté.</p><div class="list">${noTeam.map(([x, i]) => rowHtml(x, i)).join('')}</div></details>`;

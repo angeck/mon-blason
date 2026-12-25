@@ -6,7 +6,7 @@
 import { BRAND } from '../config.js';
 import {
   S, sb, esc, hooks, run, toast, render, ACTIONS, active, isBoard, isPresident, isVP, hasArea, coachOf, coachTeams, toValidate, playersOfTeam,
-  myFonctions, isMajor, myKids, mySelf, teamName, pl, pname, download, plural, casquettes, isCoachCasq, isActive, fullCoach, refOnly,
+  myFonctions, isMajor, myKids, mySelf, teamName, pl, pname, download, plural, casquettes, isCoachCasq, isActive, fullCoach, refOnly, moduleOn,
 } from './core.js';
 import { header, icon } from './ui.js';
 import { V310_VIEWS } from './v310.js';
@@ -768,5 +768,5 @@ export const obProgress = (id) => { const L = showOf(FICHES[id] || {}), s = S.ob
 // bêta 2.9.10 · n° 358 : le référent n'a pas le Carnet du coach (séances, tactiques, exercices, IA, dictée) ni « Mes heures » : ces fiches ne lui sont pas montrées
 for (const id of ['C6', 'C8', 'C9', 'C10', 'C11', 'C12', 'C13']) {
   const f = FICHES[id]; if (!f) continue;
-  const w = f.who; f.who = () => (!w || w()) && (fullCoach() || isBoard());
+  const w = f.who; f.who = () => (!w || w()) && moduleOn('carnet') && (fullCoach() || isBoard());
 }

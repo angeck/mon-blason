@@ -3,7 +3,7 @@
 //   Qui n'a que ces rôles : un bouton distinctif à côté de Mon compte (pas les quatre carrés). Le supporteur n'a pas ce bouton.
 //   Onglet Équipe = vue simplifiée de la page de l'équipe de la vitrine (+ ce qui n'est pas public), avec un bouton vers la page complète.
 //   Onglet Club = vue simplifiée de la vitrine du club (+ code, contacts), avec un bouton vers la vitrine.
-import { S, sb, esc, hooks, render, ACTIONS, club, team, teamName, plural, mySelf, myKids, myTeamIds, follows, evTeams, coachOf, isBoard, SEASON } from './core.js';
+import { S, sb, esc, hooks, render, ACTIONS, ficheSport, club, team, teamName, plural, mySelf, myKids, myTeamIds, follows, evTeams, coachOf, isBoard, SEASON } from './core.js';
 import { icon } from './ui.js';
 import { makeRender } from './vitrine_render.js';
 
@@ -55,7 +55,7 @@ const waitCard = '<div class="card"><p class="empty">Chargement…</p></div>';
 const vitBase = () => (S.vitLink ? new URL('./' + S.vitLink, location.href.split('#')[0].replace(/[^/]*$/, '')).href : '');
 const vitBtn = (href, label) => (href ? `<a class="btn ghost" href="${esc(href)}" target="_blank" rel="noopener">${icon('search', 20)}${esc(label)}</a>` : '');
 const upcomingOf = (tid, types) => S.events.filter((e) => !e.cancelled && evTeams(e).includes(tid) && types.includes(e.type) && new Date(e.starts_at).getTime() >= Date.now() - 2 * 3600e3).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-const sportOf = (c) => (c.sport === 'Volley-ball' ? 'Volley' : 'Basket');
+const sportOf = (c) => ficheSport(c.sport).court;
 // ligne de chiffres sous l'en-tête (comme les chiffres du bandeau de la vitrine)
 const nums = (l) => `<div class="tvnums">${l.filter(Boolean).map(([n, w]) => `<div><b>${esc(n)}</b><span>${esc(w)}</span></div>`).join('')}</div>`;
 const pl = (n, w) => [n, w + (+n > 1 ? 's' : '')];

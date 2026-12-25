@@ -4,13 +4,13 @@
 //   Accueil : carte « Résultats » : « Mon équipe » / « Mes équipes » / « Tout le club » ; un résultat reste 36 h, ou jusqu'à ce qu'on le touche.
 //   Admin › À traiter › Classements : basket par captures d'écran lues par l'IA (fonction « lire-classement ») et vérifiées ;
 //   volley : adresse de la page de la poule FFVolley, lue chaque nuit par la base.
-import { S, sb, esc, hooks, render, ACTIONS, store, myTeamIds, team, teamName, run, toast } from './core.js';
+import { S, sb, esc, hooks, render, ACTIONS, store, myTeamIds, team, teamName, run, toast, moduleOn } from './core.js';
 import { header } from './ui.js';
 import { V37_TOP } from './v37.js';
 
 const arr = (x) => (Array.isArray(x) ? x : []);
 // les classements arrivent avec la vitrine du club (vitrine_member), une seule lecture pour l'Accueil, le Club et l'Équipe
-hooks.standings = () => { const d = hooks.vitData ? hooks.vitData() : null; return (d && d.standings) || {}; };
+hooks.standings = () => { if (!moduleOn('classement')) return {}; const d = hooks.vitData ? hooks.vitData() : null; return (d && d.standings) || {}; };
 const ord = (n) => (n === 1 ? '1er' : n + 'e');
 hooks.rankOf = (tid) => { const st = hooks.standings()[tid], me = arr(st?.rows).find((x) => x.me); return me ? `${ord(me.r)} sur ${arr(st.rows).length}` : ''; };
 

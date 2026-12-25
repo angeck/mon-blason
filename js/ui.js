@@ -1,13 +1,13 @@
 // mypocketclub · éléments d'interface communs : logos, icônes, blason du club, en-tête, onglets, thème.
 import { BRAND, CGU_VERSION } from '../config.js';
-import { S, sb, esc, club, onColor, contrast, lum, initials, isActive, toValidate, myTeamIds, casquettes, store, hooks } from './core.js';
+import { S, sb, esc, club, ficheSport, onColor, contrast, lum, initials, isActive, toValidate, myTeamIds, casquettes, store, hooks } from './core.js';
 
 // ---------- Ballons (n° 97 · charte mypocketclub validée le 3 novembre 2026 · fichiers dans img/, copies de claude/logos/mypocketclub/) ----------
 // Une seule famille, jaune et encre. Hors club, ou club d'un autre sport (ou omnisports) : ballon de la marque « étoile creuse » (n° 106) ;
 // dans un club de basket, foot, volley ou rugby : le ballon du sport (en-tête, espaces, convocations, blason de secours, « o » du logo).
-const BALLS = { 'Basket-ball': 'basket', 'Basketball': 'basket', 'Volley-ball': 'volley', 'Volleyball': 'volley', 'Football': 'foot', 'Rugby': 'rugby' };
+// n° 368 : le ballon est dans la fiche du sport ; foot et rugby ont déjà leur dessin, sans fiche pour l'instant
 export const BRAND_BALL = 'mypocketclub-etoile';
-export const ballName = (sport) => (!sport ? BRAND_BALL : BALLS[sport] || (/basket/i.test(sport) ? 'basket' : /volley/i.test(sport) ? 'volley' : /foot/i.test(sport) ? 'foot' : /rugby/i.test(sport) ? 'rugby' : BRAND_BALL));
+export const ballName = (sport) => (!sport ? BRAND_BALL : ficheSport(sport).ballon || (/foot/i.test(sport) ? 'foot' : /rugby/i.test(sport) ? 'rugby' : BRAND_BALL));
 export const ballSrc = (sport) => `img/ballon-${ballName(sport)}.svg`;
 // bêta 1.8.0 · n° 296 : thèmes de fêtes. Le chapeau est un calque commun (cadre 56 × 56 de tous les ballons), posé sur le ballon
 // de chaque sport quand l'administrateur a activé un thème (S.fete) ; le rugby (ovale incliné) a sa propre position.

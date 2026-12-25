@@ -2,20 +2,19 @@
 // Reconnaît : en-tête n'importe où dans les 10 premières lignes (équipe, catégorie, genre, gymnase, jour, heure, créneau), ou lignes libres
 // (« U11 F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin »). Une ligne par équipe ou par créneau : les lignes d'une même équipe sont regroupées.
 // Aucune donnée n'est envoyée ici, aucun nom de personne n'est attendu. Fichier sans dépendance (testé par tests/import.test.mjs).
-// 5.9.0 · n° 226 : mêmes listes que BCATS et VCATS de core.js (recopiées : ce fichier reste sans dépendance)
-const BCATS = ['U7 (baby)', 'U9', 'U11', 'U13', 'U15', 'U18', 'U21', 'Seniors', 'Loisirs', 'Vétérans'];
-const VCATS = ['M7', 'M9', 'M11', 'M13', 'M15', 'M18', 'M21', 'Seniors', 'Loisirs', 'Masters'];
-export const CATS = [...BCATS, ...VCATS.filter((c) => !BCATS.includes(c))];
+// n° 368 : les catégories viennent de la fiche de chaque sport (js/sports.js, sans dépendance non plus)
+import { SPORTS, ficheSport } from './sports.js';
+export const CATS = [...new Set(SPORTS.flatMap((s) => ficheSport(s).cats))];
 // bêta 1.15.0 · n° 336 : catégories du sport du club ; une catégorie de l'autre sport (U13 dans un club de volley, M13 au basket) est refusée,
 // avec la catégorie qui lui correspond proposée (U13 → M13, Vétérans → Masters, et l'inverse)
-export const catsOf = (sport) => (/volley/i.test(sport || '') ? VCATS : BCATS);
+export const catsOf = (sport) => ficheSport(sport).cats;
 export function catFix(cat, sport) {
-  const L = catsOf(sport), volley = /volley/i.test(sport || '');
+  const { cats: L, lettre } = ficheSport(sport);
   if (!cat || !sport || L.includes(cat)) return '';
   const m = /^([UM])(\d{1,2})\b/.exec(cat);
-  if (m && m[1] === (volley ? 'U' : 'M')) { const n = +m[2] === 17 ? 18 : +m[2] === 20 ? 21 : +m[2]; const c = volley ? 'M' + n : n === 7 ? 'U7 (baby)' : 'U' + n; return L.includes(c) ? c : ''; }
-  if (volley && cat === 'Vétérans') return 'Masters';
-  if (!volley && cat === 'Masters') return 'Vétérans';
+  if (m && m[1] !== lettre) { const n = +m[2] === 17 ? 18 : +m[2] === 20 ? 21 : +m[2], c = lettre + n; return L.find((x) => x === c || x.startsWith(c + ' ')) || ''; } // « U7 (baby) »
+  if (cat === 'Vétérans' && L.includes('Masters')) return 'Masters';
+  if (cat === 'Masters' && L.includes('Vétérans')) return 'Vétérans';
   return '';
 }
 // Nom proposé d'après la catégorie et le genre (même règle que autoName de equipe.js, n° 28)
@@ -40,7 +39,7 @@ export function teamCategory(t) {
   if (m) { const c = 'U' + +m[1]; return c === 'U7' ? 'U7 (baby)' : c === 'U17' ? 'U18' : c === 'U20' ? 'U21' : c; } // n° 226 : U17 → U18, U20 → U21
   // 5.9.0 · n° 226 : volley « M15 », « M 18 »
   m = s.match(/\bm\s?-?\s?(\d{1,2})\b/) || s.match(/\bm(\d{1,2})[fm]\b/);
-  if (m && VCATS.includes('M' + +m[1])) return 'M' + +m[1];
+  if (m && CATS.includes('M' + +m[1])) return 'M' + +m[1];
   if (/\bmaster/.test(s)) return 'Masters';
   if (/\bbaby\b/.test(s)) return 'U7 (baby)';
   if (/\bsenior/.test(s)) return 'Seniors';

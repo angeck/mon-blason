@@ -2,16 +2,12 @@
 //   Fiche joueur : numéro de maillot (un par équipe), poste, taille de vêtement, photo (accord précis du joueur ou d'un parent,
 //   vue dans le club seulement), présence de la saison séparée (entraînements / matchs), historique des équipes, rappel du contact d'urgence.
 //   Onglet Équipe : numéro, poste et photo des joueurs pour les membres de l'équipe (team_cards), créneaux et gymnase.
-import { S, sb, esc, run, toast, render, refresh, hooks, ACTIONS, club, pl, isParentOf, isMajor, canManagePlayer, coachOf, isBoard, contactsHidden, team, teamName, plural } from './core.js';
+import { S, sb, esc, run, toast, render, refresh, hooks, ACTIONS, fiche, pl, isParentOf, isMajor, canManagePlayer, coachOf, isBoard, contactsHidden, team, teamName, plural } from './core.js';
 import { icon, field } from './ui.js';
 
 const BUCKET = 'player-photos';
-export const POSTES = {
-  volley: ['Passeur', 'Réceptionneur-attaquant', 'Central', 'Pointu', 'Libéro'],
-  basket: ['Meneur', 'Arrière', 'Ailier', 'Ailier fort', 'Pivot'],
-};
 export const SIZES = ['4 ans', '6 ans', '8 ans', '10 ans', '12 ans', '14 ans', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
-const postesOf = () => (/volley/i.test(club()?.sport || '') ? POSTES.volley : POSTES.basket);
+const postesOf = () => fiche().postes; // n° 368
 const arr = (x) => (Array.isArray(x) ? x : []);
 
 // ---------- données ----------

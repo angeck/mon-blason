@@ -4,7 +4,7 @@
 // aperçu du futur e-mail de démarchage au dirigeant (rien n'est envoyé tant que l'option n'est pas activée).
 // Rappel : chaque droit est vérifié par la base (supabase/alpha_3_7_0.sql) ; l'écran n'est qu'un confort.
 import { BRAND, TURNSTILE_SITEKEY } from '../config.js';
-import { S, sb, esc, run, toast, render, ACTIONS, FORMS, INPUTS, plural, fmtDay, hooks } from './core.js';
+import { S, sb, esc, run, toast, render, ACTIONS, FORMS, INPUTS, plural, fmtDay, hooks, SPORTS as OUVERTS } from './core.js';
 import { header, crest, icon, field } from './ui.js';
 
 // ---------- n° 93 · top 5 des équipes les plus suivies ----------
@@ -22,7 +22,7 @@ export function topFollowed() {
 }
 
 // ---------- n° 96 · « Mon club n'est pas dans la liste » ----------
-const SPORTS = ['Basket-ball', 'Volley-ball', 'Football', 'Rugby', 'Handball', 'Autre sport'];
+const SPORTS = [...new Set([...OUVERTS, 'Football', 'Rugby', 'Handball', 'Autre sport'])]; // sports ouverts, puis ceux qu'on nous demande
 export function notListedLine(words, many) {
   if (!words) return '';
   if (many) return `<button class="btn link" data-act="creq" style="align-self:center">Mon club n’est pas dans la liste</button>`;

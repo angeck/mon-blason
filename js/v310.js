@@ -9,7 +9,7 @@ import {
   S, sb, esc, hooks, run, toast, render, refresh, armed, isArmed, ACTIONS, club, active, isBoard, isPresident, coachTeams, coachOf,
   SEASON, team, teamName, name, plural, fmtShort, hm, evTeams, store, toValidate, playersOfTeam, isMajor, myKids, mySelf, FONCTIONS, hasArea, fl,
 } from './core.js';
-import { entTag, canAllStats, isVP, carnetOn, fullCoach } from './core.js';
+import { entTag, canAllStats, isVP, carnetOn, coachOn, fullCoach, moduleOn } from './core.js';
 import { icon, header, dayBadge, field, clubSeason, casqIcon } from './ui.js';
 import { upcoming, evCard, canCallRoll, appelPage, teamTabs, cancelBtn } from './agenda.js';
 import { plansForEvent, fmtMin, exosForCounts } from './coach.js';
@@ -40,6 +40,7 @@ const TAB_LABEL = { pointer: 'Planifier', planifier: 'Planifier', preparer: 'Car
 // président, vice-président, Technique (DT, gestionnaire) : tout sauf le Carnet (il est au coach) ; Rencontres et Événements : Planifier et Effectif (lecture)
 hooks.teamTabOk = (tid, k) => {
   // bêta 2.9.10 · n° 358 : pas de « Carnet du coach » pour un référent
+  if (k === 'preparer' && !moduleOn('carnet')) return false; // n° 368 : sport sans Carnet du coach
   if (!tid) return k !== 'reglages' && (k !== 'preparer' || fullCoach() || isBoard());
   const coach = coachOf(tid), full = isPresident() || isVP() || hasArea('technique');
   if (k === 'preparer') return carnetOn(tid);
@@ -142,7 +143,7 @@ export function coachHub(ids) {
     { id: 'equipes', pin: true, html: cards || '<p class="empty">Aucune équipe.</p>' }, // n° 116 : « Mes équipes » est le titre de l'en-tête
     { id: 'afaire', label: 'À faire', html: todoH.trim() ? `<div class="sec"><h2>À faire</h2></div>${todoH}` : '' },
     // bêta 2.9.10 · n° 358 : un référent n'a ni exercices ni heures
-    { id: 'exercices', label: 'Mes exercices', html: fullCoach() ? bank : '' },
+    { id: 'exercices', label: 'Mes exercices', html: fullCoach() && moduleOn('carnet') ? bank : '' },
     { id: 'heures', label: 'Mes heures', html: fullCoach() ? `<button class="btn" data-act="chours">${icon('check', 20)}Mes heures · relevé du mois</button>` : '' },
     { id: 'contact', label: 'Mon contact', html: hooks.coachContactCard ? hooks.coachContactCard() : '' }, // bêta 1.7.0 · n° 295
   ]);
@@ -153,7 +154,7 @@ export function coachSingle(tid) {
   const vp = toValidate().filter((m) => m.team_id === tid).length;
   // alertes au-dessus ; « Mes heures » et « Mes exercices » (à la personne) sous le contenu de l'onglet (n° 116)
   return hoursHome() + (vp ? `<button class="btn main" data-act="tsgo" data-id="${tid}" data-tab="effectif">${plural(vp, 'demande à valider', 'demandes à valider')}</button>` : '')
-    + todayBand(tid) + planifierBody(tid) + (!carnetOn(tid) ? '' : `<div class="grid2"><button class="btn small" data-act="chours">${icon('check', 18)}Mes heures</button><button class="btn small" data-act="cexos" data-tab="mine">${icon('doc', 18)}Mes exercices</button></div>`);
+    + todayBand(tid) + planifierBody(tid) + (!coachOn(tid) ? '' : `<div class="grid2"><button class="btn small" data-act="chours">${icon('check', 18)}Mes heures</button>${carnetOn(tid) ? `<button class="btn small" data-act="cexos" data-tab="mine">${icon('doc', 18)}Mes exercices</button>` : ''}</div>`);
 }
 
 // ---------- vue par défaut du bouton de rôle (n° 113) ----------

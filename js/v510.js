@@ -10,6 +10,7 @@
 //   Un schéma v: 1 (avant la 1.4.0) garde son rendu : chaque déplacement de 20 ou plus devient un mouvement (passe pour le ballon).
 // L'ancien schéma fixe (exercises.diagram) reste affiché tel quel.
 import { S, sb, esc, toast, render, hooks, ACTIONS, INPUTS, club, armed, isArmed } from './core.js';
+import { ficheSport, schemaDepart } from './sports.js';
 import { icon } from './ui.js';
 import { COACH_VIEWS, keepEx } from './coach.js';
 
@@ -19,19 +20,18 @@ const KIND = {
   l: { l: 'Libéro', fill: '#FFC93C', stroke: '#8A5A00', tf: '#11162E' }, e: { l: 'Coach', fill: '#11162E', tf: '#FFC93C' },
   c: { l: 'Plot' }, b: { l: 'Ballon' },
 };
-const sportOf = (f) => (f?.sport === 'Volley-ball' || (f?.sport === 'Tous les sports' && club()?.sport === 'Volley-ball') ? 'Volley-ball' : 'Basket-ball');
+const sportOf = (f) => ficheSport(f?.sport === 'Tous les sports' ? club()?.sport : f?.sport).nom;
 export const hasSteps = (st) => !!(st && Array.isArray(st.items) && st.items.length && Array.isArray(st.frames) && st.frames.length);
 const clampXY = (x, y) => [Math.max(8, Math.min(W - 8, Math.round(x))), Math.max(8, Math.min(H - 8, Math.round(y)))];
 // n° 271 et 272 : types de mouvement permis selon l'élément
 // bêta 1.15.0 · n° 336 : actions du ballon selon le sport (basket : passe, rebond, dribble, shoot ; volley : passe, service, réception, attaque, contre, défense)
 // et « écran » pour un joueur de basket. Les types restent valables quel que soit le sport (un ancien schéma n'est jamais abîmé).
 export const BALL_T = ['p', 'r', 'd', 's', 'v', 'x', 'a', 'o', 'f'];
-export const BALL_BY_SPORT = { 'Basket-ball': ['p', 'r', 'd', 's'], 'Volley-ball': ['p', 'v', 'x', 'a', 'o', 'f'] };
 export const BT_LABEL = { p: 'Passe', r: 'Rebond', d: 'Dribble', s: 'Shoot', v: 'Service', x: 'Réception', a: 'Attaque', o: 'Contre', f: 'Défense' };
 const LOB = 'svxf'; // trajectoires en cloche : le ballon grossit au sommet
 const okT = (k, t) => (k === 'b' ? BALL_T.includes(t) : t === 'm' || (t === 'k' && 'ad'.includes(k)));
 // n° 336 : en volley, le « défenseur » est l'adversaire, de l'autre côté du filet
-export const kLabel = (k, sport) => (k === 'd' && sport === 'Volley-ball' ? 'Adversaire' : KIND[k]?.l || '');
+export const kLabel = (k, sport) => (k === 'd' ? ficheSport(sport).adverse : KIND[k]?.l || '');
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 // Remet en forme un schéma (venu de l'IA, de la base ou d'une ancienne version) : chaque élément a une position à chaque étape
@@ -56,17 +56,12 @@ export function normalize(st, sport) {
 }
 
 // ---------- dessin ----------
-const LINE = 'fill="none" stroke="#9AA6C0" stroke-width="1.2"';
-function court(sport) {
-  if (sport === 'Volley-ball') return `<rect x="18" y="20" width="324" height="90" ${LINE}/><rect x="18" y="110" width="324" height="360" ${LINE}/><line x1="18" y1="230" x2="342" y2="230" stroke="#9AA6C0" stroke-width="1.2" stroke-dasharray="5 5"/><line x1="6" y1="110" x2="354" y2="110" stroke="#11162E" stroke-width="3.2"/>`;
-  return `<rect x="14" y="10" width="332" height="470" ${LINE}/><rect x="135" y="10" width="90" height="140" ${LINE}/><path d="M135 150 A45 45 0 0 0 225 150" ${LINE}/><path d="M40 10 V70 A140 140 0 0 0 320 70 V10" ${LINE}/><line x1="160" y1="22" x2="200" y2="22" stroke="#11162E" stroke-width="2.4"/><circle cx="180" cy="36" r="11" fill="none" stroke="#E0522B" stroke-width="2.4"/>`;
-}
+const court = (sport) => ficheSport(sport).terrain; // n° 368
 const order = (items) => items.filter((x) => x.k === 'c').concat(items.filter((x) => x.k !== 'c' && x.k !== 'b'), items.filter((x) => x.k === 'b'));
 function shape(it, edit, sport) {
   const ring = edit ? '<circle class="stsel" r="19" fill="none" stroke="#FFC93C" stroke-width="3.5"/><circle r="24" fill="transparent"/>' : '';
   if (it.k === 'c') return `${ring}<path d="M0 -10l11 18h-22z" fill="#C47A1E"/>`;
-  if (it.k === 'b') return sport === 'Volley-ball' ? `${ring}<g class="stbz"><circle r="7" fill="#FFC93C" stroke="#11162E" stroke-width="1.4"/><path d="M-3 -6Q2 0 -3 6M3 -6Q-2 0 3 6" fill="none" stroke="#11162E" stroke-width="1"/></g>` // n° 336 : ballon de volley (charte)
-    : `${ring}<g class="stbz"><circle r="7" fill="#F2A23A" stroke="#7A4A0E" stroke-width="1.2"/></g>`; // bêta 1.7.0 · n° 290 : .stbz = taille du ballon pendant l'animation
+  if (it.k === 'b') return `${ring}<g class="stbz">${ficheSport(sport).balle}</g>`; // bêta 1.7.0 · n° 290 : .stbz = taille du ballon pendant l'animation
   const K = KIND[it.k];
   return `${ring}<circle r="13" fill="${K.fill}" stroke="${K.stroke || K.fill}" stroke-width="1"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="700" fill="${K.tf}" font-family="DM Sans, sans-serif">${esc(it.n)}</text>`;
 }
@@ -224,13 +219,7 @@ hooks.exAiForm = (f) => {
 };
 
 // éléments de départ quand le coach dessine lui-même
-function starter(sport) {
-  if (sport === 'Volley-ball') {
-    const P = [['4', 72, 138], ['3', 180, 138], ['2', 288, 138], ['5', 72, 330], ['6', 180, 420], ['1', 288, 330]];
-    return { v: 2, sport, items: P.map(([n]) => ({ id: 'v' + n, k: 'a', n })).concat([{ id: 'b1', k: 'b', n: '' }]), frames: [{ c: 'Mise en place.', p: Object.fromEntries(P.map(([n, x, y]) => ['v' + n, [x, y]]).concat([['b1', [196, 412]]])) }] };
-  }
-  return { v: 2, sport, items: [{ id: 'a1', k: 'a', n: '1' }, { id: 'a2', k: 'a', n: '2' }, { id: 'b1', k: 'b', n: '' }], frames: [{ c: 'Mise en place.', p: { a1: [180, 300], a2: [300, 190], b1: [192, 292] } }] };
-}
+const starter = (sport) => schemaDepart(sport);
 // n° 271 : le schéma est remis en forme à l'ouverture (un ancien schéma garde ses flèches, devenues des mouvements demandés)
 const openEditor = () => { if (S.exf?.steps) S.exf.steps = normalize(S.exf.steps, sportOf(S.exf)) || S.exf.steps; S.stEd = { i: 0, sel: null, prev: false }; S.view = { type: 'exsteps' }; render(); };
 
@@ -240,7 +229,7 @@ function editor() {
   const E = S.stEd = S.stEd || { i: 0, sel: null }; E.i = Math.min(E.i, st.frames.length - 1);
   const sel = st.items.find((x) => x.id === E.sel), sport = st.sport;
   if (E.prev) return `<div class="card">${player(st, 'edprev')}</div><button type="button" class="btn main" data-act="stprev">Revenir à l’édition</button>`;
-  const add = [['a', '+ Joueur'], ['d', sport === 'Volley-ball' ? '+ Adversaire' : '+ Défenseur']].concat(sport === 'Volley-ball' ? [['l', '+ Libéro']] : [], [['e', '+ Coach'], ['c', '+ Plot'], ['b', '+ Ballon']]);
+  const add = [['a', '+ Joueur'], ['d', '+ ' + ficheSport(sport).adverse]].concat(ficheSport(sport).plus, [['e', '+ Coach'], ['c', '+ Plot'], ['b', '+ Ballon']]);
   return `<div class="card stedit">
   <div class="stchips" role="group" aria-label="Étapes"><span class="det">Étapes</span>${st.frames.map((_, k) => `<button type="button" class="stchip" data-act="stsel" data-i="${k}" aria-pressed="${k === E.i}" aria-label="Étape ${k + 1}">${k + 1}</button>`).join('')}${st.frames.length < MAXF ? '<button type="button" class="stchip add" data-act="stadd" aria-label="Ajouter une étape (copie de celle-ci)">+</button>' : ''}</div>
   ${stepsSvg(st, E.i, { edit: true, label: 'Terrain modifiable : touche un élément pour le choisir, glisse-le pour le déplacer' })}
@@ -253,7 +242,7 @@ function editor() {
   <div class="pair"><button type="button" class="btn ghost" data-act="stprev" ${st.frames.length < 2 ? 'disabled' : ''}>Aperçu animé</button><button type="button" class="btn main" data-act="back">Terminé</button></div>`;
 }
 // n° 271 et 272 : barre de l'élément choisi, collée en bas de l'écran tant que le terrain est visible (aucun défilement pour changer son état)
-const btFor = (sport) => BALL_BY_SPORT[sport === 'Volley-ball' ? 'Volley-ball' : 'Basket-ball'];
+const btFor = (sport) => ficheSport(sport).gestes;
 function tool(st, E, sel) {
   if (!sel) return '<div class="sttool"><span class="det">Touche un élément pour le choisir</span></div>';
   const t = E.i > 0 ? st.frames[E.i].m?.[sel.id] || '' : '';
@@ -262,7 +251,7 @@ function tool(st, E, sel) {
     : `<span class="stseg" role="group" aria-label="Mouvement de l’élément à l’étape ${E.i + 1}"><button type="button" data-act="stmv" data-v="0" aria-pressed="${!t}">Pas de mouvement</button><button type="button" data-act="stmv" data-v="1" aria-pressed="${!!t}">Mouvement</button></span>`;
   const bt = sel.k === 'b' && E.i > 0 ? `<span class="stseg stball" role="group" aria-label="Type de mouvement du ballon">${btFor(st.sport).map((v) => `<button type="button" data-act="stbt" data-v="${v}" aria-pressed="${(t || '') === v}">${BT_LABEL[v]}</button>`).join('')}</span>` : '';
   // n° 336 : en basket, un joueur qui bouge peut faire un écran
-  const pt = 'ad'.includes(sel.k) && st.sport !== 'Volley-ball' && E.i > 0 && t ? `<span class="stseg" role="group" aria-label="Type de mouvement du joueur">${[['m', 'Déplacement'], ['k', 'Écran']].map(([v, l]) => `<button type="button" data-act="stpt" data-v="${v}" aria-pressed="${t === v}">${l}</button>`).join('')}</span>` : '';
+  const pt = 'ad'.includes(sel.k) && ficheSport(st.sport).ecran && E.i > 0 && t ? `<span class="stseg" role="group" aria-label="Type de mouvement du joueur">${[['m', 'Déplacement'], ['k', 'Écran']].map(([v, l]) => `<button type="button" data-act="stpt" data-v="${v}" aria-pressed="${t === v}">${l}</button>`).join('')}</span>` : '';
   return `<div class="sttool">${name}${mv}${bt}${pt}<button type="button" class="btn ghost small ko" data-act="stdel">Retirer</button></div>`;
 }
 COACH_VIEWS.exsteps = () => ['Exercice', 'Schéma animé', editor];
@@ -348,7 +337,7 @@ Object.assign(ACTIONS, {
     let n = 1; while (st.items.some((x) => x.id === d.k + n)) n++;
     const same = st.items.filter((x) => x.k === d.k).length + 1;
     const it = { id: d.k + n, k: d.k, n: d.k === 'a' || d.k === 'd' ? String(same) : d.k === 'l' ? 'L' : d.k === 'e' ? 'E' : '' };
-    st.items.push(it); st.frames.forEach((f) => { f.p[it.id] = [W / 2, sportOf(S.exf) === 'Volley-ball' ? 300 : 320]; });
+    st.items.push(it); st.frames.forEach((f) => { f.p[it.id] = [W / 2, ficheSport(sportOf(S.exf)).poseY]; });
     S.stEd.sel = it.id; render(true);
   },
   stdel: () => { const st = S.exf.steps, id = S.stEd.sel; if (!id) return; if (st.items.length <= 1) return toast('Garde au moins un élément, ou retire le schéma.'); st.items = st.items.filter((x) => x.id !== id); st.frames.forEach((f) => { delete f.p[id]; if (f.m) delete f.m[id]; }); S.stEd.sel = null; render(true); },

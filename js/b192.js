@@ -2,7 +2,7 @@
 //   Admin › À traiter : les demandes de test reçues par mypocketclub.fr/accueil.html (fonction Edge demande-test), et « Fait ».
 //   Lien « #rejoindre=<club> » (bouton « S'inscrire » de la vitrine) : le club est choisi d'avance ; sans compte, l'écran
 //   « Crée ton compte » s'ouvre ; après la connexion, la demande d'adhésion s'ouvre et la personne choisit son profil.
-import { S, sb, esc, hooks, run, render, store, toast, ACTIONS, FORMS } from './core.js';
+import { S, sb, esc, hooks, run, render, store, toast, ACTIONS, FORMS, SPORTS, ficheSport } from './core.js';
 import { loadPublicClub } from './auth.js';
 import { icon, header, field } from './ui.js';
 import { V37_TOP } from './v37.js';
@@ -16,7 +16,7 @@ const when = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric'
 // bêta 2.9.12 · n° 359 suite (Gaël, 17 h 14) : « Préparer le lien » : prénom, nom, nom du club, sport, présidente ou président ;
 // la fonction Edge « inviter-club » envoie l'e-mail aux couleurs de mypocketclub, avec un lien qui remplit tout (reste le mot de passe).
 const appUrl = () => location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '');
-const SPORT_OF = { Basket: 'Basket-ball', Volley: 'Volley-ball', 'Basket-ball': 'Basket-ball', 'Volley-ball': 'Volley-ball' };
+const SPORT_OF = Object.fromEntries(SPORTS.flatMap((s) => [[ficheSport(s).court, s], [s, s]]));
 const at = (iso) => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(':', ' h ');
 const stepOf = (r) => (r.validated ? `Club « ${r.club_name} » créé et validé` : r.club_id ? `Club « ${r.club_name} » créé · présidence à valider`
   : r.used_at ? 'Lien utilisé' : r.account ? 'Compte créé · club pas encore créé' : r.sent_at ? `Lien envoyé le ${at(r.sent_at)} · pas encore de compte` : 'Pas encore de compte');
@@ -26,7 +26,7 @@ const inviteForm = (r) => {
   <p class="note" style="margin:0">L’e-mail part de notifications@mypocketclub.fr vers <b>${esc(r.email)}</b> ; sa réponse arrive sur ton adresse.</p>
   <div class="grid2">${field('ivf', 'Prénom', `<input id="ivf" name="first" maxlength="60" autocomplete="off" value="${esc(r.first || '')}">`)}${field('ivl', 'Nom', `<input id="ivl" name="last" maxlength="60" autocomplete="off" value="${esc(r.last || '')}">`)}</div>
   ${field('ivc', 'Nom du club', `<input id="ivc" name="club" required maxlength="80" autocomplete="off" value="${esc(r.club || '')}">`)}
-  ${field('ivs', 'Sport', `<select id="ivs" name="sport" required><option value="">Choisir le sport…</option>${['Basket-ball', 'Volley-ball'].map((x) => `<option ${x === sp ? 'selected' : ''}>${x}</option>`).join('')}</select>`)}
+  ${field('ivs', 'Sport', `<select id="ivs" name="sport" required><option value="">Choisir le sport…</option>${SPORTS.map((x) => `<option ${x === sp ? 'selected' : ''}>${x}</option>`).join('')}</select>`)}
   <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="lab">Dans l’e-mail</legend><div class="chips">${[['presidente', 'Présidente'], ['president', 'Président']].map(([v, l]) => `<label class="check" style="padding:4px 12px 4px 0"><input type="radio" name="title" value="${v}" ${r.title === v ? 'checked' : ''} required><span>${l}</span></label>`).join('')}</div></fieldset>
   <div class="btns"><button class="btn main" type="submit">${icon('mail', 20)}${r.sent_at ? 'Renvoyer le lien' : 'Envoyer le lien'}</button><button class="btn ghost" type="button" data-act="invopen" data-id="">Annuler</button></div></form>`;
 };
@@ -65,7 +65,7 @@ export function captureInvite() {
   try { const bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); x = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0)))); } catch { x = null; }
   if (!x || !/^[0-9a-f]{64}$/.test(String(x.t || ''))) { toast('Ce lien est incomplet : ouvre-le de nouveau depuis l’e-mail.'); return false; }
   const clean = (s, n) => String(s || '').replace(/[<>\r\n"]/g, ' ').trim().slice(0, n);
-  const inv = { t: x.t, c: clean(x.c, 80), s: ['Basket-ball', 'Volley-ball'].includes(x.s) ? x.s : '', e: clean(x.e, 160).toLowerCase(), f: clean(x.f, 60), l: clean(x.l, 60), g: x.g === 'presidente' ? 'presidente' : 'president', at: Date.now() };
+  const inv = { t: x.t, c: clean(x.c, 80), s: SPORTS.includes(x.s) ? x.s : '', e: clean(x.e, 160).toLowerCase(), f: clean(x.f, 60), l: clean(x.l, 60), g: x.g === 'presidente' ? 'presidente' : 'president', at: Date.now() };
   store.set(INV_KEY, JSON.stringify(inv));
   S.authEmail = inv.e; S.onb = null; S.invSkip = false; S.authMode = S.session ? S.authMode : 'signup'; S.invFresh = true; // « Crée ton compte » d'office pour cette arrivée
   // comme « S'inscrire » depuis la vitrine : sans session (lue après le chargement), l'écran « Crée ton compte » s'ouvre

@@ -16,16 +16,17 @@ import {
 import { icon, crest } from './ui.js';
 import { missing } from './vie.js';
 import { catFix } from './equipes_import.js';
+import { SPORTS, ficheSport } from './sports.js';
 // bêta 1.15.0 · n° 336 : fédération choisie dans une liste ; l'application signale ce qui ne colle pas avec le sport du club
-export const FEDS = ['FFBB', 'FFVolley', 'UFOLEP', 'Autre'];
-export const fedOf = (v) => { const s = String(v || '').trim(); if (!s) return ''; if (/ffbb|basket/i.test(s)) return 'FFBB'; if (/ffv|volley/i.test(s)) return 'FFVolley'; if (/ufolep/i.test(s)) return 'UFOLEP'; return s; };
+export const FEDS = [...SPORTS.flatMap((s) => ficheSport(s).feds), 'UFOLEP', 'Autre'];
+const fedSport = (s) => SPORTS.map(ficheSport).find((f) => f.fedRx.test(s)); // n° 368 : la fédération dit son sport
+export const fedOf = (v) => { const s = String(v || '').trim(); if (!s) return ''; const f = fedSport(s); if (f) return f.feds[0]; if (/ufolep/i.test(s)) return 'UFOLEP'; return s; };
 export function fedIssues(c, teams) {
-  const out = [], volley = /volley/i.test(c?.sport || ''), fed = fedOf(c?.federation), sp = volley ? 'volley' : 'basket';
-  if (fed === 'FFBB' && volley) out.push('La FFBB est la fédération du basket, et ton club est un club de volley.');
-  if (fed === 'FFVolley' && !volley) out.push('La FFVolley est la fédération du volley, et ton club est un club de basket.');
+  const out = [], F = ficheSport(c?.sport), sp = F.mot, fed = fedOf(c?.federation), autre = SPORTS.map(ficheSport).find((f) => f.nom !== F.nom && f.feds.includes(fed));
+  if (autre) out.push(`La ${fed} est la fédération du ${autre.mot}, et ton club est un club de ${sp}.`);
   const bad = (teams || []).filter((t) => !t.foreign && catFix(t.category, c?.sport));
   if (bad.length) out.push(`${bad.length > 1 ? bad.length + ' équipes ont' : 'L’équipe ' + bad[0].name + ' a'} une catégorie qui n’est pas du ${sp} (${[...new Set(bad.map((t) => t.category))].join(', ')}) : corrige-la dans les réglages de l’équipe.`);
-  if (fed === 'UFOLEP' && volley) out.push('Club UFOLEP : les classements lus automatiquement viennent de la FFVolley, ils ne concernent pas tes équipes UFOLEP.');
+  if (fed === 'UFOLEP' && F.feds.includes('FFVolley')) out.push('Club UFOLEP : les classements lus automatiquement viennent de la FFVolley, ils ne concernent pas tes équipes UFOLEP.');
   return out;
 }
 
@@ -202,7 +203,7 @@ function identityCard() {
   const chip = (k, t) => wrap(k, 'idchip', `${icon('check', 14, 'var(--pc-action)')}${esc(t)}`);
   const chips = [c.public_listed !== false ? chip('public_listed', 'Visible dans la recherche') : wrap('public_listed', 'idchip off', 'Absent de la recherche'), c.custom_header ? chip('custom_header', 'En-tête aux couleurs du club') : '',
     `<span class="idchip">Couleurs <span class="idsw" style="background:${esc(c.color1 || '#2F5BFF')}"></span><span class="idsw" style="background:${esc(c.color2 || '#FFC93C')}"></span></span>`].join('');
-  return `<section class="card idcard" data-idcard="1"><div class="idtop"><span class="idcrest">${crest(c, 72)}</span><div class="idname"><div class="kick">Carte d’identité du club</div><h2>${esc(c.name || '')}</h2><div class="det">${esc([c.sport === 'Volley-ball' ? 'Volley' : 'Basket', (c.city || '') + dep, 'saison ' + SEASON].filter((x) => x.trim()).join(' · '))}</div><div class="idchips">${chips}</div></div>
+  return `<section class="card idcard" data-idcard="1"><div class="idtop"><span class="idcrest">${crest(c, 72)}</span><div class="idname"><div class="kick">Carte d’identité du club</div><h2>${esc(c.name || '')}</h2><div class="det">${esc([ficheSport(c.sport).court, (c.city || '') + dep, 'saison ' + SEASON].filter((x) => x.trim()).join(' · '))}</div><div class="idchips">${chips}</div></div>
   <dl class="idfacts">${facts.map(([a, b, cl]) => `<div${cl ? ` class="${cl}"` : ''}><dt>${esc(a)}</dt><dd>${b}</dd></div>`).join('')}</dl>${canEdit ? (() => { const l = fedIssues(c, live()); return l.length ? `<div class="note warn" data-fedissues="1" style="margin-top:8px"><b>À vérifier</b>${l.map((x) => `<div>${esc(x)}</div>`).join('')}</div>` : ''; })() : ''}${canEdit ? `<button class="idedit" data-act="pclubedit" aria-label="Modifier la fiche du club">${icon('edit', 18)}</button>` : ''}</div>
   <div class="idnums">${nums.map(([n, l]) => `<div><b>${n}</b><span>${esc(l)}</span></div>`).join('')}</div></section>`;
 }

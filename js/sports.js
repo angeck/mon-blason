@@ -1,0 +1,82 @@
+// mypocketclub · bêta 2.9.17 · n° 368 (chantier claude/85 et 85b) : LA fiche de réglages de chaque sport.
+// Tout ce qui change d'un sport à l'autre est ici, et seulement ici : le reste de l'application lit la fiche du sport du club.
+// Ajouter un sport = une fiche de plus ci-dessous, son ballon dans img/, et son entrée dans sport_rules() (base, beta_2_9_17.sql) :
+// mêmes noms de sport et mêmes catégories des deux côtés (contrôlé par tests/maj_2_9_17.py).
+// Un sport sans fiche reçoit la fiche neutre : jamais celle du basket. Sans sport (vieille donnée) : basket, comme avant.
+// Fichier sans dépendance : lu par l'application, la vitrine publique et les tests.
+const L = 'fill="none" stroke="#9AA6C0" stroke-width="1.2"';                       // traits du terrain (éditeur)
+const M = 'stroke="#B9C2D6" stroke-width=".6" fill="none"';                        // traits du petit terrain (vignettes d'avant la 5.10)
+const VPOS = [['4', 72, 138], ['3', 180, 138], ['2', 288, 138], ['5', 72, 330], ['6', 180, 420], ['1', 288, 330]];
+
+export const FICHES_SPORT = {
+  'Basket-ball': {
+    court: 'Basket', mot: 'basket', rx: /basket/i, ballon: 'basket',               // « club de basket », « catégorie du basket »
+    lettre: 'U', cats: ['U7 (baby)', 'U9', 'U11', 'U13', 'U15', 'U18', 'U21', 'Seniors', 'Loisirs', 'Vétérans'], // n° 226 : FFBB 2026-2027
+    feds: ['FFBB'], fedRx: /ffbb|basket/i, sets: false,
+    modules: { carnet: true, classement: true },
+    postes: ['Meneur', 'Arrière', 'Ailier', 'Ailier fort', 'Pivot'],
+    // Carnet du coach
+    tags: ['Dribble', 'Rebond', 'Panier', 'Tir', 'Défense de zone', 'U7', 'U9', 'U11', 'U13', 'U15', 'U18'],
+    gestes: ['p', 'r', 'd', 's'], ecran: true, adverse: 'Défenseur', plus: [], poseY: 320, tactique: 'Remise en jeu',
+    terrain: `<rect x="14" y="10" width="332" height="470" ${L}/><rect x="135" y="10" width="90" height="140" ${L}/><path d="M135 150 A45 45 0 0 0 225 150" ${L}/><path d="M40 10 V70 A140 140 0 0 0 320 70 V10" ${L}/><line x1="160" y1="22" x2="200" y2="22" stroke="#11162E" stroke-width="2.4"/><circle cx="180" cy="36" r="11" fill="none" stroke="#E0522B" stroke-width="2.4"/>`,
+    petit: `<rect x="4" y="4" width="92" height="62" ${M}/><rect x="38" y="4" width="24" height="24" ${M}/><circle cx="50" cy="28" r="7" ${M}/><path d="M12 4v12a38 38 0 0 0 76 0V4" ${M}/><circle cx="50" cy="9" r="1.6" stroke="#E2711D" stroke-width=".7" fill="none"/><line x1="46" y1="6.5" x2="54" y2="6.5" stroke="#0B2416" stroke-width=".8"/><path d="M38 66a12 12 0 0 1 24 0" ${M}/>`,
+    balle: '<circle r="7" fill="#F2A23A" stroke="#7A4A0E" stroke-width="1.2"/>',
+    depart: { joueurs: [['a1', '1', 180, 300], ['a2', '2', 300, 190]], balle: [192, 292] },
+    departTac: { joueurs: [['a1', '1', 180, 420], ['a2', '2', 70, 330], ['a3', '3', 290, 330], ['a4', '4', 110, 200], ['a5', '5', 250, 200]], balle: [194, 410] },
+    // exemples des champs (jamais l'exemple d'un autre sport)
+    ex: { team: 'Ex. U13 F, Reines', group: 'Ex. U9 · Parents et coachs', lead: 'Ex. Le basket pour tout le monde, de 5 à 77 ans.', action: 'ex. École de basket',
+      list: 'U11 F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; salle Coubertin', cats: 'U9, U13, Seniors…',
+      grille: 'U9;150;45&#10;U11;160;45&#10;Équipe Reines;200', age: 'U11',
+      resultats: ['Seniors · 78 – 64 · Victoire', 'U13 · 42 – 45 · Défaite', 'U11 · 30 – 22 · Victoire'] },
+  },
+  'Volley-ball': {
+    court: 'Volley', mot: 'volley', rx: /volley/i, ballon: 'volley',
+    lettre: 'M', cats: ['M7', 'M9', 'M11', 'M13', 'M15', 'M18', 'M21', 'Seniors', 'Loisirs', 'Masters'], // n° 336 : FFVolley, Loisirs aussi
+    feds: ['FFVolley'], fedRx: /ffv|volley/i, sets: true,                            // n° 294 : les sets donnent le score du match
+    modules: { carnet: true, classement: true },
+    postes: ['Passeur', 'Réceptionneur-attaquant', 'Central', 'Pointu', 'Libéro'],
+    tags: ['Réception', 'Service', 'Manchette', 'Passe haute', 'Attaque', 'Smash', 'Contre', 'Rotation', 'Filet', 'M7', 'M9', 'M11', 'M13', 'M15', 'M18', 'M21'],
+    gestes: ['p', 'v', 'x', 'a', 'o', 'f'], ecran: false, adverse: 'Adversaire', plus: [['l', '+ Libéro']], poseY: 300, tactique: 'Réception à 5',
+    terrain: `<rect x="18" y="20" width="324" height="90" ${L}/><rect x="18" y="110" width="324" height="360" ${L}/><line x1="18" y1="230" x2="342" y2="230" stroke="#9AA6C0" stroke-width="1.2" stroke-dasharray="5 5"/><line x1="6" y1="110" x2="354" y2="110" stroke="#11162E" stroke-width="3.2"/>`,
+    petit: `<rect x="4" y="4" width="92" height="62" ${M}/><line x1="50" y1="2" x2="50" y2="68" stroke="#0B2416" stroke-width="1.2"/><line x1="35" y1="4" x2="35" y2="66" ${M}/><line x1="65" y1="4" x2="65" y2="66" ${M}/>`,
+    balle: '<circle r="7" fill="#FFC93C" stroke="#11162E" stroke-width="1.4"/><path d="M-3 -6Q2 0 -3 6M3 -6Q-2 0 3 6" fill="none" stroke="#11162E" stroke-width="1"/>', // ballon de la charte
+    depart: { joueurs: VPOS.map(([n, x, y]) => ['v' + n, n, x, y]), balle: [196, 412] },
+    departTac: { joueurs: VPOS.map(([n, x, y]) => ['a' + n, n, x, y]), balle: [196, 412] },
+    ex: { team: 'Ex. M13 F, Reines', group: 'Ex. M11 · Parents et coachs', lead: 'Ex. Le volley pour tout le monde, de 7 à 77 ans.', action: 'ex. École de volley',
+      list: 'M11 F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; salle Coubertin', cats: 'M9, M13, Seniors…',
+      grille: 'M11;150;45&#10;M13;160;45&#10;Équipe Loisirs;120', age: 'M11',
+      resultats: ['Seniors · 3 – 1 · Victoire', 'M13 · 1 – 3 · Défaite', 'M11 · 2 – 0 · Victoire'] },
+  },
+};
+
+// Sport sans fiche : rien d'inventé (ni panier, ni poste, ni classement), Carnet du coach fermé
+const NEUTRE = {
+  ballon: '', lettre: 'U', cats: ['Enfants', 'Jeunes', 'Seniors', 'Loisirs', 'Vétérans'], feds: [], fedRx: null, sets: false,
+  modules: { carnet: false, classement: false }, postes: [],
+  tags: [], gestes: ['p'], ecran: false, adverse: 'Adversaire', plus: [], poseY: 320, tactique: 'Mise en place',
+  terrain: `<rect x="14" y="10" width="332" height="470" ${L}/>`, petit: `<rect x="4" y="4" width="92" height="62" ${M}/>`,
+  balle: '<circle r="7" fill="#FFC93C" stroke="#11162E" stroke-width="1.4"/>',
+  depart: { joueurs: [['a1', '1', 180, 300], ['a2', '2', 300, 190]], balle: [192, 292] }, departTac: { joueurs: [['a1', '1', 180, 300], ['a2', '2', 300, 190]], balle: [192, 292] },
+  ex: { team: 'Ex. Jeunes F', group: 'Ex. Jeunes · Parents et coachs', lead: 'Ex. Le sport pour tout le monde.', action: 'ex. École de sport',
+    list: 'Jeunes F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; salle Coubertin', cats: 'Jeunes, Seniors…', grille: 'Jeunes;150;45&#10;Seniors;160;45', age: 'Jeunes',
+    resultats: ['Seniors · Victoire', 'Jeunes · Défaite', 'Loisirs · Victoire'] },
+};
+
+export const SPORTS = Object.keys(FICHES_SPORT);                                    // sports ouverts (création d'un club, recherche, invitation)
+const DEFAUT = 'Basket-ball', TOUS = 'Tous les sports';
+// La fiche d'un sport (« Volley-ball », « Volley »…) ; .nom = le nom enregistré dans la base
+export function ficheSport(sport) {
+  const s = String(sport || '').trim();
+  const nom = !s || s === TOUS ? DEFAUT : FICHES_SPORT[s] ? s : SPORTS.find((k) => FICHES_SPORT[k].rx.test(s));
+  if (nom) return { nom, ...FICHES_SPORT[nom] };
+  return { ...NEUTRE, nom: s, court: s, mot: s.toLowerCase(), sets: /tennis/i.test(s) };
+}
+export const moduleSport = (k, sport) => ficheSport(sport).modules[k] !== false;    // « carnet », « classement »
+// « basket et volley » ; à trois : « basket, volley et handball »
+export const sportsEnPhrase = () => { const l = SPORTS.map((k) => FICHES_SPORT[k].mot); return l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l.join(''); };
+// Schéma de départ (exercice : v 2 ; tactique : v 1)
+export function schemaDepart(sport, tac = false) {
+  const f = ficheSport(sport), d = tac ? f.departTac : f.depart;
+  return { v: tac ? 1 : 2, sport, items: d.joueurs.map(([id, n]) => ({ id, k: 'a', n })).concat([{ id: 'b1', k: 'b', n: '' }]),
+    frames: [{ c: tac ? '' : 'Mise en place.', p: Object.fromEntries(d.joueurs.map(([id, , x, y]) => [id, [x, y]]).concat([['b1', d.balle]])) }] };
+}

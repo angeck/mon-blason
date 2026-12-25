@@ -4,7 +4,7 @@
 import { BRAND } from '../config.js';
 import {
   S, sb, esc, run, toast, render, hooks, armed, isArmed, ACTIONS, FORMS, INPUTS, CHANGES, club, isBoard, isCoach, coachTeams, coachOf,
-  team, teamName, name, plural, download, norm, fmtShort, onColor, evTeams, store, loadNames, isPresident, hasArea, durOf, canAllStats, fullCoach,
+  team, teamName, name, plural, download, norm, fmtShort, onColor, evTeams, store, loadNames, isPresident, hasArea, durOf, canAllStats, fullCoach, moduleOn, SPORTS, ficheSport,
 } from './core.js';
 import { icon, delBtn, field } from './ui.js';
 import { micBtn } from './dictee.js'; // bêta 1.2.0 · n° 265 : dicter la description
@@ -29,8 +29,7 @@ export const TAGS = {
 };
 // N° 144 : les tags propres à un sport ne s'affichent que dans un club de ce sport (le club lié au rôle)
 // bêta 1.15.0 · n° 336 : âges en U pour le basket, en M pour le volley ; tir et défense de zone pour le basket ; contre, attaque, passe haute, rotation pour le volley
-const SPORT_ONLY = { 'Basket-ball': ['Dribble', 'Rebond', 'Panier', 'Tir', 'Défense de zone', 'U7', 'U9', 'U11', 'U13', 'U15', 'U18'],
-  'Volley-ball': ['Réception', 'Service', 'Manchette', 'Passe haute', 'Attaque', 'Smash', 'Contre', 'Rotation', 'Filet', 'M7', 'M9', 'M11', 'M13', 'M15', 'M18', 'M21'] };
+const SPORT_ONLY = Object.fromEntries(SPORTS.map((s) => [s, ficheSport(s).tags])); // n° 368 : tags de la fiche du sport
 export function tagsFor(sport) {
   const other = new Set(Object.entries(SPORT_ONLY).filter(([k]) => k !== sport).flatMap(([, l]) => l));
   return Object.fromEntries(Object.entries(TAGS).map(([th, l]) => [th, l.filter((t) => !other.has(t))]));
@@ -54,7 +53,7 @@ const cleanFile = (s) => String(s || '').replace(/[\\/:*?"<>|]/g, '');
 const allTeams = () => S.teams.filter((t) => !t.deleted_at && t.state !== 'Archivée').map((t) => t.id);
 const staffTeams = () => coachTeams().filter((t) => team(t));
 const statTeams = () => (S.st?.all && canAllStats() ? allTeams() : staffTeams());
-export const canCoachSpace = () => isBoard() || fullCoach(); // bêta 2.9.10 · n° 358 : pas de Carnet pour un référent
+export const canCoachSpace = () => moduleOn('carnet') && (isBoard() || fullCoach()); // bêta 2.9.10 · n° 358 : pas de Carnet pour un référent
 
 // ---------- chargement ----------
 async function loadExos() {
@@ -204,11 +203,7 @@ export function coachClubBlock() {
 
 // ---------- schéma (terrain, joueurs, plots, flèches) ----------
 const TOOLS = [['a', 'Attaquant'], ['d', 'Défenseur'], ['c', 'Plot'], ['b', 'Ballon'], ['p', 'Passe'], ['m', 'Déplacement']];
-function courtLines(sport) {
-  const L = 'stroke="#B9C2D6" stroke-width=".6" fill="none"';
-  if (sport === 'Volley-ball') return `<rect x="4" y="4" width="92" height="62" ${L}/><line x1="50" y1="2" x2="50" y2="68" stroke="#0B2416" stroke-width="1.2"/><line x1="35" y1="4" x2="35" y2="66" ${L}/><line x1="65" y1="4" x2="65" y2="66" ${L}/>`;
-  return `<rect x="4" y="4" width="92" height="62" ${L}/><rect x="38" y="4" width="24" height="24" ${L}/><circle cx="50" cy="28" r="7" ${L}/><path d="M12 4v12a38 38 0 0 0 76 0V4" ${L}/><circle cx="50" cy="9" r="1.6" stroke="#E2711D" stroke-width=".7" fill="none"/><line x1="46" y1="6.5" x2="54" y2="6.5" stroke="#0B2416" stroke-width=".8"/><path d="M38 66a12 12 0 0 1 24 0" ${L}/>`;
-}
+const courtLines = (sport) => ficheSport(sport).petit;
 function itemSvg(it, i, all) {
   const n = all.slice(0, i + 1).filter((x) => x.k === it.k).length;
   switch (it.k) {
@@ -358,7 +353,7 @@ export function exoPage(id) {
 }
 
 // ---------- formulaire d'exercice ----------
-const AI_PROMPT = (sp) => `Propose un exercice de ${sp === 'Volley-ball' ? 'volley' : 'basket'} pour [catégorie, ex. ${sp === 'Volley-ball' ? 'M11' : 'U11'}] sur [thème, ex. la passe]. Écris-le avec tes propres mots, sans recopier de livre ni de site. Réponds exactement ainsi :
+const AI_PROMPT = (sp) => `Propose un exercice de ${ficheSport(sp).mot} pour [catégorie, ex. ${ficheSport(sp).ex.age}] sur [thème, ex. la passe]. Écris-le avec tes propres mots, sans recopier de livre ni de site. Réponds exactement ainsi :
 Nom : …
 Catégorie : Échauffement, Technique, Tactique, Physique, Jeu ou Retour au calme
 Durée : … minutes

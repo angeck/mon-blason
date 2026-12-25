@@ -7,7 +7,8 @@
 //            (même éditeur au doigt et même animation que les schémas d'exercices, table tactics) ; terrain en direct ;
 //            dans un entraînement : la séance et les tactiques ; dans un match : les tactiques.
 // Rappel : chaque droit est vérifié par la base ; l'écran n'est qu'un confort.
-import { S, sb, esc, hooks, ACTIONS, INPUTS, render, toast, run, club, armed, isArmed, store, toValidate, casquettes, isCoachCasq, isBoard, evTeams, refOn, carnetOn } from './core.js';
+import { S, sb, esc, hooks, ACTIONS, INPUTS, render, toast, run, club, armed, isArmed, store, toValidate, casquettes, isCoachCasq, isBoard, evTeams, refOn, carnetOn, fiche, moduleOn } from './core.js';
+import { schemaDepart } from './sports.js';
 import { icon, SPACE_VIEWS } from './ui.js';
 import { micBtn } from './dictee.js'; // bêta 1.2.0 · n° 265 : dicter le nom et les consignes
 import { COACH_VIEWS, thumb, exosForCounts, plansForEvent, loadPlans } from './coach.js';
@@ -151,17 +152,10 @@ wide.addEventListener?.('change', () => render(true));
 hooks.after515 = () => { for (const f of [wrapBack, paintTodo, roleSubs, terrainMode]) { try { f(); } catch (e) { console.warn('5.15', f.name, e); } } };
 
 // ---------- n° 242 · tactiques ----------
-const SPORT = () => (club()?.sport === 'Volley-ball' ? 'Volley-ball' : 'Basket-ball');
+const SPORT = () => fiche().nom;
 const W = 360, H = 500;
-const TAC_EX = () => (SPORT() === 'Volley-ball' ? 'Réception à 5' : 'Remise en jeu'); // bêta 1.15.0 · n° 336 : exemple du sport du club
-function starter(sport) {
-  if (sport === 'Volley-ball') {
-    const P = [['4', 72, 138], ['3', 180, 138], ['2', 288, 138], ['5', 72, 330], ['6', 180, 420], ['1', 288, 330]];
-    return { v: 1, sport, items: P.map(([n]) => ({ id: 'a' + n, k: 'a', n })).concat([{ id: 'b1', k: 'b', n: '' }]), frames: [{ c: '', p: Object.fromEntries(P.map(([n, x, y]) => ['a' + n, [x, y]]).concat([['b1', [196, 412]]])) }] };
-  }
-  const P = [['1', 180, 420], ['2', 70, 330], ['3', 290, 330], ['4', 110, 200], ['5', 250, 200]];
-  return { v: 1, sport, items: P.map(([n]) => ({ id: 'a' + n, k: 'a', n })).concat([{ id: 'b1', k: 'b', n: '' }]), frames: [{ c: '', p: Object.fromEntries(P.map(([n, x, y]) => ['a' + n, [x, y]]).concat([['b1', [194, 410]]])) }] };
-}
+const TAC_EX = () => fiche().tactique; // n° 336 et 368 : exemple du sport du club
+const starter = (sport) => schemaDepart(sport, true);
 export async function loadTactics(force) {
   if (S.tactics && S.tacticsClub === S.clubId && !force) return S.tactics;
   const { data } = await sb.from('tactics').select('*').eq('club_id', S.clubId).is('deleted_at', null).order('updated_at', { ascending: false });
@@ -194,7 +188,7 @@ function tplHtml() {
   return `<div class="card"><div class="list">${l.map((p) => `<button class="row" data-act="ptpluse" data-id="${p.id}"><span class="g">${esc(p.title || 'Séance type')}<small>${(p.items || []).length} exercice${(p.items || []).length > 1 ? 's' : ''}</small></span><span class="chev"></span></button>`).join('')}</div></div>`;
 }
 // bêta 2.9.10 · n° 358 : séance et tactiques restent au coach ; le référent seul d'une équipe ne les voit pas
-const refOnlyEv = (e) => !isBoard() && evTeams(e).some(refOn) && !evTeams(e).some(carnetOn);
+const refOnlyEv = (e) => !moduleOn('carnet') || !isBoard() && evTeams(e).some(refOn) && !evTeams(e).some(carnetOn);
 // 5.16.0 · n° 252 : outils du jour J (bandeau « Aujourd'hui » de l'espace Coach et carte du jour de l'Accueil)
 hooks.dayTools = (e) => {
   if (!e || e.cancelled || !canCallRoll(e) || refOnlyEv(e)) return '';

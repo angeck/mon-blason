@@ -4,6 +4,7 @@
 // et de vitrine-app.css (même fichier, limité à .vitin, fabriqué par tools/vitrine_app_css.py).
 // V = état de la page (ed, draft, open) ; opts.here(h) = adresse d'un lien interne ; opts.member = membre connecté dans l'application.
 import { BLOCKS, orderOf } from './vitrine_blocs.js';
+import { ficheSport } from './sports.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const arr = (x) => (Array.isArray(x) ? x : []);
 const txt = (x) => (typeof x === 'string' ? x.trim() : '');
@@ -124,7 +125,7 @@ export function makeRender(V, opts = {}) {
     }
     if (k === 'resultats') {
       { const off = clubOfficial(d); if (off) return off; } // maquette 1.12.0 : résultats officiels de toutes les équipes
-      if (d.results == null) return `<h2 class="h2">Derniers résultats</h2><div class="carte lock"><div class="flou" aria-hidden="true">${/volley/i.test(d.club?.sport || '') ? '<div>Seniors · 3 – 1 · Victoire</div><div>M13 · 1 – 3 · Défaite</div><div>M11 · 2 – 0 · Victoire</div>' : '<div>Seniors · 78 – 64 · Victoire</div><div>U13 · 42 – 45 · Défaite</div><div>U11 · 30 – 22 · Victoire</div>'}</div><div class="sur"><strong style="font-size:18px">Les résultats sont réservés aux membres</strong><div class="vbtns" style="justify-content:center"><a class="btn bleu petit" href="${esc(APP)}">Se connecter</a><a class="btn blanc petit" href="${esc(APP)}">Devenir supporteur</a></div></div></div>`;
+      if (d.results == null) return `<h2 class="h2">Derniers résultats</h2><div class="carte lock"><div class="flou" aria-hidden="true">${ficheSport(d.club?.sport).ex.resultats.map((x) => `<div>${x}</div>`).join('')}</div><div class="sur"><strong style="font-size:18px">Les résultats sont réservés aux membres</strong><div class="vbtns" style="justify-content:center"><a class="btn bleu petit" href="${esc(APP)}">Se connecter</a><a class="btn blanc petit" href="${esc(APP)}">Devenir supporteur</a></div></div></div>`;
       const r = arr(d.results).slice(0, 5); if (!r.length) return `<h2 class="h2">Derniers résultats</h2><div class="carte" style="padding:20px"><p class="empty">Pas encore de résultat cette saison.</p></div>`;
       return `<h2 class="h2">Derniers résultats</h2><div class="carte rows">${r.map((x) => arr(x.scores).map((l) => { const v = +l.us > +l.them ? 'Victoire' : +l.us < +l.them ? 'Défaite' : 'Nul';
         return `<div class="r"><div class="a">${esc(when(x.at).split(' · ')[0])}</div><div class="b">${esc(x.teams || '')} · <b>${+l.us} – ${+l.them}</b> ${l.opponent ? 'contre ' + esc(l.opponent) : ''}</div><span class="pill ${v === 'Défaite' ? 'ko' : 'ok'}">${v}</span></div>`; }).join('')).join('')}</div>`;

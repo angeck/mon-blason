@@ -5,6 +5,7 @@
 // ↑ ↓ et un œil sur chaque bloc, un œil sur les créneaux de chaque équipe, « On recrute » / « Complet ».
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 import { SUPABASE_URL, SUPABASE_KEY, TURNSTILE_SITEKEY } from '../config.js';
+import { ficheSport } from './sports.js';
 
 // même rangement de la session que l'application (js/core.js) : la personne connectée dans l'application l'est ici
 const area = () => { try { return localStorage.getItem('pc_remember') !== '0' ? localStorage : sessionStorage; } catch { return null; } };
@@ -79,13 +80,14 @@ function page() {
   document.documentElement.style.setProperty('--club-txt', txtc);
   document.title = c.name + ' · mypocketclub';
   $('meta[name=theme-color]')?.setAttribute('content', c.color1);
-  const ball = c.sport === 'Volley-ball' ? 'img/ballon-volley.svg' : 'img/ballon-basket.svg';
+  const F = ficheSport(c.sport); // n° 368
+  const ball = `img/ballon-${F.ballon || 'mypocketclub-etoile'}.svg`;
   // Blason du club dans son écusson, comme dans l'appli et sur la convocation (même forme, même fond, même contour) ; sans logo : ballon mpc
   const crest = c.logo ? ecu(c, 76, c.color1) : `<div class="vblason"><img src="${ball}" alt=""></div>`;
   const n = d.counts || {}, cc = d.content || {};
   const url = (location.host + location.pathname).replace(/\/$/, '');
-  const lead = txt(cc.lead) || `Le ${c.sport === 'Volley-ball' ? 'volley' : 'basket'} pour tout le monde${c.city ? ', à ' + c.city : ''}. Viens essayer avant de t’inscrire.`;
-  const sub = [c.sport === 'Volley-ball' ? 'Volley' : 'Basket', c.city ? `${c.city}${c.postal_code ? ' (' + String(c.postal_code).slice(0, 2) + ')' : ''}` : ''].filter(Boolean).join(' · ');
+  const lead = txt(cc.lead) || `Le ${F.mot} pour tout le monde${c.city ? ', à ' + c.city : ''}. Viens essayer avant de t’inscrire.`;
+  const sub = [F.court, c.city ? `${c.city}${c.postal_code ? ' (' + String(c.postal_code).slice(0, 2) + ')' : ''}` : ''].filter(Boolean).join(' · ');
   const edbar = V.ed ? `<div class="vedbar"><div class="wrap"><div class="t"><strong style="font-family:var(--titre)">Mode édition</strong><span> · ↑ ↓ pour l’ordre, l’œil pour cacher. L’en-tête et le bas de page restent fixes.</span></div><button class="btn contour petit" data-a="cancel">Annuler</button><button class="btn jaune petit" data-a="save" ${V.busy ? 'disabled' : ''}>Enregistrer</button></div></div>` : '';
   const tm = V.ed ? null : curTeam(); // bêta 1.11.0 : page d'une équipe
   const ev = V.ed || tm ? null : curEvent(); // bêta 2.3.0 : page d'un rendez-vous public

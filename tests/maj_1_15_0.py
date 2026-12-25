@@ -108,16 +108,18 @@ with sync_playwright() as p:
     SET('Volley-ball'); J(pg, "S.exf=null; S.tactics=[]; S.tacticsClub=S.clubId;")
     r = pg.evaluate("(async()=>{const m=await import('/js/v515.js'); return 1;})()")
     src = open(os.path.join(ROOT, 'js', 'v515.js')).read()
-    check('4 · exemple de tactique selon le sport (Réception à 5 / Remise en jeu)', "'Réception à 5' : 'Remise en jeu'" in src and 'Ex. ${TAC_EX()}' in src)
+    # bêta 2.9.17 · n° 368 : ces réglages sont dans js/sports.js ; on lit la fiche du sport
+    FS = pg.evaluate("(async()=>{const s=await import('/js/sports.js'); return Object.fromEntries(s.SPORTS.map(k=>[k,{tac:s.ficheSport(k).tactique, ex:s.ficheSport(k).ex}]));})()")
+    check('4 · exemple de tactique selon le sport (Réception à 5 / Remise en jeu)', FS['Volley-ball']['tac'] == 'Réception à 5' and FS['Basket-ball']['tac'] == 'Remise en jeu' and 'Ex. ${TAC_EX()}' in src)
 
     # ---------- 5 à 7. textes ----------
     v55 = open(os.path.join(ROOT, 'js', 'v55.js')).read()
     check('5 · aide : exemples basket et volley mélangés', 'Réception à 5' in v55 and 'le libéro réceptionne' in v55 and '« Service »' in v55)
     r = pg.evaluate("""(async()=>{const v=await import('/js/vitrine_render.js'); return Object.keys(v).join(',');})()""")
     vr = open(os.path.join(ROOT, 'js', 'vitrine_render.js')).read()
-    check('6 · vitrine : exemple flouté des résultats en version volley (sets, M13)', 'M13 · 1 – 3 · Défaite' in vr and "/volley/i.test(d.club?.sport || '')" in vr)
+    check('6 · vitrine : exemple flouté des résultats en version volley (sets, M13)', 'M13 · 1 – 3 · Défaite' in FS['Volley-ball']['ex']['resultats'] and 'ficheSport(d.club?.sport).ex.resultats' in vr)
     cl = open(os.path.join(ROOT, 'js', 'club.js')).read()
-    check('7 · tarifs : exemple de grille en version volley', 'M11;150;45' in cl)
+    check('7 · tarifs : exemple de grille en version volley', 'M11;150;45' in FS['Volley-ball']['ex']['grille'] and "sportEx('grille')" in cl)
     SET('Basket-ball')
     b.close()
 

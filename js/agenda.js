@@ -5,7 +5,7 @@ import {
   toLocalInput, fmtDay, plural, download, norm, follows, hooks, hasArea, myMem, isPresident,
   SEASON, durOf, endOf, timeRange, fmtDur, DEF_DUR, fmtShort, team,
 } from './core.js';
-import { backAfterDelete } from './core.js';
+import { backAfterDelete, fiche } from './core.js';
 import { icon, dayBadge, delBtn, field, crest, ball } from './ui.js';
 import { plansForEvent, fmtMin, courtSvg, openPlanForEvent } from './coach.js';
 import { missionsBlock, myMissionLabel } from './vie.js';
@@ -200,7 +200,7 @@ export function scoreSum(e) {
   return { k: w > lo ? 'v' : lo > w ? 'd' : 'n', text: plural(w, 'victoire') + ', ' + plural(lo, 'défaite') + (d ? ', ' + plural(d, 'nul') : '') };
 }
 // bêta 1.7.0 · n° 294 : sports à sets (volley ; plus tard tennis, tennis de table) : le coach saisit les sets, le score du match en découle
-export const setSport = () => /volley|tennis/i.test(club()?.sport || '');
+export const setSport = () => fiche().sets;
 const NSETS = 5;
 const setsOf = (l) => (Array.isArray(l?.sets) ? l.sets.filter((x) => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1])) : []);
 export const setsText = (l, flip) => setsOf(l).map((x) => (flip ? x[1] + '-' + x[0] : x[0] + '-' + x[1])).join(' · ');
@@ -521,7 +521,7 @@ function ageCat(p) {
   if (!p.birth_date) return '';
   const t = S.teams.find((x) => x.id === p.team_id), end = +(String(t?.season || SEASON).split('-')[1] || new Date().getFullYear());
   const n = end - +p.birth_date.slice(0, 4);
-  return n > 0 && n < 21 ? (setSport() ? 'M' : 'U') + n : ''; // bêta 1.17.0 (audit 21c, 2.3) : M au volley
+  return n > 0 && n < 21 ? fiche().lettre + n : ''; // bêta 1.17.0 (audit 21c, 2.3) : M au volley
 }
 // Six états, toujours couleur + icône : oui (jaune) · non (gris) · sans réponse (pointillé orange) · présent (bleu) · retard (bleu pâle) · absent (fin)
 function tileState(p, eid, ended) {
