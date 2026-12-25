@@ -5,8 +5,7 @@
 // les règles de l'import d'une équipe (n° 267 : même n° de licence → fiche reliée d'office ; mêmes prénom, nom et date de naissance → reliée ;
 // simple ressemblance → la personne choisit). Une fiche reliée n'est jamais recréée : elle garde son historique, ses cases vides sont complétées.
 import {
-  S, sb, esc, toast, render, refresh, ACTIONS, CHANGES, SEASON, norm, plural, isPresident, hasArea, hooks, club,
-} from './core.js';
+  S, sb, esc, toast, render, refresh, ACTIONS, CHANGES, SEASON, norm, plural, isPresident, hasArea, hooks, club, G } from './core.js';
 import { icon, field, header } from './ui.js';
 import { VIE_VIEWS, currentCasq, casqTabs, roleKicker } from './vie.js';
 import { loadXlsx } from './equipe.js';
@@ -112,7 +111,7 @@ export function clubImportPage() {
   const C = S.cimp || (S.cimp = { step: 'file' });
   if (C.step === 'file' || !C.sheets) {
     return `<div class="card lift"><p style="margin-top:0"><b>Un seul fichier pour tout le club</b> : les équipes et leurs joueurs, créés ou complétés en une fois.</p>
-      <p class="note">Excel, OpenDocument ou CSV. Un onglet des licenciés avec une colonne <b>Équipe</b> (puis prénom, nom, date de naissance, n° de licence, e-mail et téléphone du parent), et si tu veux un onglet des équipes (équipe, catégorie, genre, gymnase, jour, heure). Les joueurs déjà sur le site sont reconnus : leur fiche est complétée, jamais recréée.</p>
+      <p class="note">Excel, OpenDocument ou CSV. Un onglet des licenciés avec une colonne <b>Équipe</b> (puis prénom, nom, date de naissance, n° de licence, e-mail et téléphone du parent), et si tu veux un onglet des équipes (équipe, catégorie, genre, ${G('gymnase')}, jour, heure). Les joueurs déjà sur le site sont reconnus : leur fiche est complétée, jamais recréée.</p>
       ${field('cif', 'Choisir le fichier', '<input id="cif" type="file" data-cimpfile="1" accept=".xlsx,.xls,.ods,.csv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet">')}</div>`;
   }
   let h = `<div class="card flat"><p class="note" style="margin:0">Fichier : <b>${esc(C.fileName || '')}</b></p>`;

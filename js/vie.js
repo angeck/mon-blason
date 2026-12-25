@@ -4,8 +4,7 @@
 import {
   S, sb, esc, hooks, run, toast, render, refresh, armed, isArmed, ACTIONS, FORMS, INPUTS, CHANGES, club, active, isBoard, isPresident, coachTeams, coachOf,
   SEASON, hasArea, AREAS, FONCTIONS, fl, casquettes, isCoachCasq, team, teamName, name, nick, plural, fmtShort, hm, evTeams, store, playersOfTeam, toValidate, myKids, loadNames,
-  teamsOfPlayer, isMajor, pl,
-} from './core.js';
+  teamsOfPlayer, isMajor, pl, G } from './core.js';
 import { backAfterDelete } from './core.js';
 import { icon, crest, delBtn, field, header, dayBadge, casqIcon, clubSeason } from './ui.js';
 import { upcoming, teamTabs, needsAnswer } from './agenda.js';
@@ -337,7 +336,7 @@ function annFormView() {
   const teams = hasArea('communication') ? S.teams.filter((t) => !t.deleted_at).map((t) => t.id) : coachTeams();
   let b = `<form id="annf" class="card lift"><div class="field"><span class="lab">Pour</span><div class="chips">${aud.map(([k, l]) => `<button type="button" class="chip" data-act="annaud" data-v="${k}" aria-pressed="${f.aud === k}">${l}</button>`).join('')}</div></div>`;
   if (f.aud === 'team') b += `<div class="field"><span class="lab">Équipes (${f.teams.size})</span><div class="chips">${teams.map((t) => `<button type="button" class="chip" data-act="annteam" data-id="${t}" aria-pressed="${f.teams.has(t)}">${esc(teamName(t))}</button>`).join('')}</div></div>`;
-  b += `${field('ant', 'Titre', `<input id="ant" name="title" required minlength="2" maxlength="120" value="${esc(f.title || '')}" placeholder="Ex. Gymnase fermé samedi">`)}${field('anb', 'Texte', `<textarea id="anb" name="body" maxlength="3000" rows="6">${esc(f.body || '')}</textarea>`)}<button class="btn main" type="submit">Publier l'annonce</button><p class="note">Une annonce officielle s'affiche en haut de l'Accueil des destinataires jusqu'à ce qu'ils l'aient lue.</p></form>`;
+  b += `${field('ant', 'Titre', `<input id="ant" name="title" required minlength="2" maxlength="120" value="${esc(f.title || '')}" placeholder="Ex. ${G('Gymnase')} fermé samedi">`)}${field('anb', 'Texte', `<textarea id="anb" name="body" maxlength="3000" rows="6">${esc(f.body || '')}</textarea>`)}<button class="btn main" type="submit">Publier l'annonce</button><p class="note">Une annonce officielle s'affiche en haut de l'Accueil des destinataires jusqu'à ce qu'ils l'aient lue.</p></form>`;
   return { head: header({ back: true, kicker: 'Messages', title: 'Nouvelle annonce' }), body: b };
 }
 function annAudiences() {

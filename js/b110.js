@@ -11,8 +11,7 @@
 // Rappel : chaque droit est vérifié par la base ; l'écran n'est qu'un confort. Rien ici n'ouvre une donnée de plus.
 import {
   S, sb, esc, hooks, ACTIONS, FORMS, render, run, toast, refresh, club, isPresident, hasArea, FONCTIONS, fl, name, plural, fmtShort,
-  evTeams, team, teamName, toValidate, SEASON, catsFor, coachIdsOf, active, canAllStats, armed, isArmed,
-} from './core.js';
+  evTeams, team, teamName, toValidate, SEASON, catsFor, coachIdsOf, active, canAllStats, armed, isArmed, G } from './core.js';
 import { icon, crest } from './ui.js';
 import { missing } from './vie.js';
 import { catFix } from './equipes_import.js';
@@ -189,14 +188,14 @@ function identityCard() {
   const facts = [
     ['Président', pid ? name(pid) : '—'],
     ['Fédération', c.federation ? esc(fedOf(c.federation)) + (c.affiliation ? ' · n° ' + esc(c.affiliation) : ` · n° d’affiliation ${todo('à renseigner')}`) : todo('à renseigner')],
-    ['Gymnases', g.length ? esc(g.map((x) => x.name).join(' · ')) : todo('à ajouter')],
+    [G('Gymnases'), g.length ? esc(g.map((x) => x.name).join(' · ')) : todo('à ajouter')],
     ['Contact licences', esc(lic ? name(lic) : sec ? name(sec) + ' (secrétaire)' : pid ? name(pid) + ' (président)' : '—'), 'notph'],
     ['Sur mypocketclub', c.created_at ? 'depuis le ' + new Date(c.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—', 'notph'],
     ...(isPresident() ? [['Ton club chez mypocketclub', esc(st)]] : []),
   ];
   const coachs = new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active').map((m) => m.user_id)).size;
   const bureau = new Set(S.members.filter((m) => ['president', 'bureau'].includes(m.role) && m.status === 'active').map((m) => m.user_id)).size;
-  const nums = [[ownPlayers().length, 'licenciés'], [live().length, 'équipes'], [coachs, 'coachs'], [bureau, 'au bureau'], [g.length, 'gymnases']];
+  const nums = [[ownPlayers().length, 'licenciés'], [live().length, 'équipes'], [coachs, 'coachs'], [bureau, 'au bureau'], [g.length, G('gymnases')]];
   // bêta 1.5.0 : pour le président, « Visible dans la recherche » et « En-tête aux couleurs » mènent au réglage (en jaune)
   const go = isPresident(), wrap = (k, cls, inner) => (go ? `<button class="${cls} idgo" data-act="idgo" data-v="${k}" aria-label="${esc(inner.replace(/<[^>]+>/g, ''))} : modifier ce réglage">${inner}</button>` : `<span class="${cls}">${inner}</span>`);
   const chip = (k, t) => wrap(k, 'idchip', `${icon('check', 14, 'var(--pc-action)')}${esc(t)}`);

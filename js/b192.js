@@ -2,7 +2,7 @@
 //   Admin › À traiter : les demandes de test reçues par mypocketclub.fr/accueil.html (fonction Edge demande-test), et « Fait ».
 //   Lien « #rejoindre=<club> » (bouton « S'inscrire » de la vitrine) : le club est choisi d'avance ; sans compte, l'écran
 //   « Crée ton compte » s'ouvre ; après la connexion, la demande d'adhésion s'ouvre et la personne choisit son profil.
-import { S, sb, esc, hooks, run, render, store, toast, ACTIONS, FORMS, SPORTS, ficheSport } from './core.js';
+import { S, sb, esc, hooks, run, render, store, toast, ACTIONS, FORMS, SPORTS, ficheSport, G } from './core.js';
 import { loadPublicClub } from './auth.js';
 import { icon, header, field } from './ui.js';
 import { V37_TOP } from './v37.js';
@@ -128,5 +128,5 @@ const vitSlug = () => {
 hooks.vitrineCard = () => {
   const s = vitSlug(); if (!s) return '';
   const href = new URL('./' + s, location.href.split('#')[0].replace(/[^/]*$/, '')).href;
-  return `<div class="card" data-anchor="clubvitrine"><div class="row static"><span class="g">Vitrine du club<small>La page publique du club : calendrier des entraînements, équipes, gymnases, contact.</small></span><a class="btn small main" href="${esc(href)}" target="_blank" rel="noopener">${icon('search', 18)}Voir la vitrine</a></div></div>`;
+  return `<div class="card" data-anchor="clubvitrine"><div class="row static"><span class="g">Vitrine du club<small>La page publique du club : calendrier des entraînements, équipes, ${G('gymnases')}, contact.</small></span><a class="btn small main" href="${esc(href)}" target="_blank" rel="noopener">${icon('search', 18)}Voir la vitrine</a></div></div>`;
 };

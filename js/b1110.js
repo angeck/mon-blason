@@ -3,7 +3,7 @@
 //   Qui n'a que ces rôles : un bouton distinctif à côté de Mon compte (pas les quatre carrés). Le supporteur n'a pas ce bouton.
 //   Onglet Équipe = vue simplifiée de la page de l'équipe de la vitrine (+ ce qui n'est pas public), avec un bouton vers la page complète.
 //   Onglet Club = vue simplifiée de la vitrine du club (+ code, contacts), avec un bouton vers la vitrine.
-import { S, sb, esc, hooks, render, ACTIONS, ficheSport, club, team, teamName, plural, mySelf, myKids, myTeamIds, follows, evTeams, coachOf, isBoard, SEASON } from './core.js';
+import { S, sb, esc, hooks, render, ACTIONS, ficheSport, club, team, teamName, plural, mySelf, myKids, myTeamIds, follows, evTeams, coachOf, isBoard, SEASON, G } from './core.js';
 import { icon } from './ui.js';
 import { makeRender } from './vitrine_render.js';
 
@@ -39,7 +39,7 @@ ACTIONS.kidsel = (el, d) => { S.kidSel = d.id; render(true); };
 const txt = (x) => (typeof x === 'string' ? x.trim() : '');
 const arr = (x) => (Array.isArray(x) ? x : []);
 const VA = { ed: false, draft: null, open: 'fees' };
-const R = makeRender(VA, { here: (h) => h, app: './', evImg: (p) => (hooks.evImgUrl ? hooks.evImgUrl(p) : null) }); // bêta 2.3.0 : affiches des rendez-vous publics
+const R = makeRender(VA, { here: (h) => h, app: './', sport: () => club()?.sport, evImg: (p) => (hooks.evImgUrl ? hooks.evImgUrl(p) : null) }); // bêta 2.3.0 : affiches des rendez-vous publics
 const vitData = () => {
   const cid = S.clubId; if (!cid) return null;
   if (S.vitInClub !== cid || (S.vitInAt && Date.now() - S.vitInAt > 5 * 60e3)) {
@@ -88,7 +88,7 @@ hooks.clubView = (priv) => {
   const d = vitData();
   const n = d?.counts || {}, sub = [sportOf(c), c.city || '', txt(d?.content?.founded) ? 'fondé en ' + txt(d.content.founded) : ''].filter(Boolean).join(' · ');
   let h = `<div class="card lift tview"><small class="det">${esc(sub)}</small>
-    ${d ? nums([pl(+n.teams || 0, 'équipe'), pl(+n.players || 0, 'licencié'), pl(+n.gyms || 0, 'gymnase')]) : ''}${d && txt(d.content?.lead) ? `<p class="det" style="margin-top:10px">${esc(txt(d.content.lead))}</p>` : ''}</div>`;
+    ${d ? nums([pl(+n.teams || 0, 'équipe'), pl(+n.players || 0, 'licencié'), pl(+n.gyms || 0, G('gymnase'))]) : ''}${d && txt(d.content?.lead) ? `<p class="det" style="margin-top:10px">${esc(txt(d.content.lead))}</p>` : ''}</div>`;
   h += priv || '';
   if (d === undefined) return h + waitCard;
   if (!d) return h + '<p class="empty">La vitrine du club ne se charge pas pour l’instant.</p>';

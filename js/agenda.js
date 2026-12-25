@@ -3,8 +3,7 @@ import {
   S, sb, esc, run, toast, render, refresh, armed, isArmed, ACTIONS, FORMS, CHANGES, INPUTS, TEAM_TYPES, club, active, isBoard, coachOf, coachTeams,
   teamName, teamsLabel, catsLabel, evTeams, name, pl, pname, parentsOf, myKidsIn, iPlayIn, inTeam, playersOfTeam, fmtDate, hm, localDay, inHolidays,
   toLocalInput, fmtDay, plural, download, norm, follows, hooks, hasArea, myMem, isPresident,
-  SEASON, durOf, endOf, timeRange, fmtDur, DEF_DUR, fmtShort, team,
-} from './core.js';
+  SEASON, durOf, endOf, timeRange, fmtDur, DEF_DUR, fmtShort, team, G } from './core.js';
 import { backAfterDelete, fiche } from './core.js';
 import { icon, dayBadge, delBtn, field, crest, ball } from './ui.js';
 import { plansForEvent, fmtMin, courtSvg, openPlanForEvent } from './coach.js';
@@ -447,7 +446,7 @@ export function eventForm() {
   ${durField(f)}
   ${repeatFields(f)}
   ${titleField(f)}
-  ${hooks.placeField ? hooks.placeField(f, matchy) : field('el', 'Lieu', `<input id="el" name="place" data-evauto="1" value="${esc(f.place || '')}" placeholder="Ex. Gymnase de Boissy">`)}
+  ${hooks.placeField ? hooks.placeField(f, matchy) : field('el', 'Lieu', `<input id="el" name="place" data-evauto="1" value="${esc(f.place || '')}" placeholder="Ex. ${G('Gymnase')} de Boissy">`)}
   ${convField(f)}
   ${reinfField(f)}
   ${!f.id && matchy && f.at_home !== false && f.aud === 'team' && hasArea('evenements') ? `<label class="check"><input type="checkbox" name="mkconv" ${f.mkconv ? 'checked' : ''}><span>Préparer la convocation des clubs reçus après l'enregistrement</span></label>` : ''}

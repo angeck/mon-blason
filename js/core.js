@@ -1,7 +1,7 @@
 // mypocketclub · cœur de l'application : connexion à la base, état, outils, chargement des données, droits vus à l'écran.
 // Rappel : l'écran n'est qu'un confort. Chaque droit est vérifié par la base (règles d'accès et fonctions).
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { ficheSport, moduleSport } from './sports.js';
+import { ficheSport, moduleSport, enLieu } from './sports.js';
 import { SUPABASE_URL, SUPABASE_KEY, VERSION } from '../config.js';
 
 // N° 44 « Rester connecté » : la session est gardée sur l'appareil (localStorage) ou seulement le temps de l'onglet (sessionStorage)
@@ -31,6 +31,7 @@ export const roleLabel = (m) => (m.role === 'bureau' ? 'Bureau · ' + fonctionLa
 export const JOIN_ROLES = ['supporteur', 'parent', 'joueur', 'coach', 'bureau'];
 // bêta 2.9.17 · n° 368 : tout ce qui change d'un sport à l'autre est dans js/sports.js (une fiche par sport)
 export { SPORTS, ficheSport } from './sports.js';
+export const G = (s) => enLieu(s, club()?.sport); // n° 373 : « gymnase » ou « terrain », selon le sport du club
 export const fiche = () => ficheSport(club()?.sport);           // la fiche du sport du club
 export const carnetSoon = (tid) => !moduleOn('carnet') && !!fiche().bientot && (tid ? coachOn(tid) : fullCoach()); // n° 369 : carte « Bientôt disponible », vue des coachs
 export const moduleOn = (k) => moduleSport(k, club()?.sport);   // « carnet » (Carnet du coach), « classement »

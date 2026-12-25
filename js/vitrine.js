@@ -5,7 +5,7 @@
 // ↑ ↓ et un œil sur chaque bloc, un œil sur les créneaux de chaque équipe, « On recrute » / « Complet ».
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 import { SUPABASE_URL, SUPABASE_KEY, TURNSTILE_SITEKEY } from '../config.js';
-import { ficheSport } from './sports.js';
+import { ficheSport, enLieu } from './sports.js';
 
 // même rangement de la session que l'application (js/core.js) : la personne connectée dans l'application l'est ici
 const area = () => { try { return localStorage.getItem('pc_remember') !== '0' ? localStorage : sessionStorage; } catch { return null; } };
@@ -28,6 +28,7 @@ const txt = (x) => (typeof x === 'string' ? x.trim() : '');
 import { BLOCKS, orderOf, sameAsDefault } from './vitrine_blocs.js';
 import { makeRender } from './vitrine_render.js';
 const LABEL = Object.fromEntries(BLOCKS);
+const G = (s) => enLieu(s, V.d?.club?.sport); // n° 373
 
 // Cotisation : prise équipe par équipe dans les tarifs du trésorier (Club › Tarifs, jamais saisie dans la vitrine).
 // Tarif particulier de l'équipe, sinon celui de sa catégorie ; équipes au même prix regroupées ; sans tarif, pas de ligne.
@@ -115,7 +116,7 @@ function page() {
   $('#vit').innerHTML = `${edbar}${pre}<header class="vhd ${txtc === '#11162E' ? 'ink' : ''}"><div class="wrap"><div class="vtop"><a class="vmpc" href="${esc(APP)}" aria-label="my pocket club : accueil"><span class="wm" aria-hidden="true"><span class="my">my</span><span class="pocket">p<img class="ball" src="${ball}" alt="">cket</span><span class="club">club</span></span></a><span class="url">${esc(url)}</span>${d.can_edit && !V.ed ? '<button class="btn contour petit" data-a="edit" style="min-height:40px">Éditer la page</button>' : ''}${d.logged ? `<a href="${esc(APP)}">Ouvrir mypocketclub</a>` : `<a href="${esc(APP)}">Se connecter</a><a class="plein" href="${esc(APP)}#rejoindre=${esc(c.id)}">S’inscrire</a>`}</div>
     ${evHero || hero || `<div class="vhero"><div class="txt"><div class="vid">${crest}<div style="font-size:15px;opacity:.9">${esc(sub)}${txt(cc.founded) ? `<br>Club fondé en ${esc(txt(cc.founded))}` : ''}</div></div>
     <h1 class="vh1">${esc(c.name)}</h1><p class="vlead">${esc(lead)}</p><div class="vbtns"><button class="btn jaune" data-a="form" data-k="essai">Venir faire un essai</button><button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button>${joinBtn()}</div></div>
-    <div class="vnums"><div class="vnum"><b>${+n.teams || 0}</b><span>équipe${+n.teams > 1 ? 's' : ''}</span></div><div class="vnum"><b>${+n.players || 0}</b><span>licencié${+n.players > 1 ? 's' : ''}</span></div><div class="vnum"><b>${+n.gyms || 0}</b><span>gymnase${+n.gyms > 1 ? 's' : ''}</span></div></div></div>`}</div></header>
+    <div class="vnums"><div class="vnum"><b>${+n.teams || 0}</b><span>équipe${+n.teams > 1 ? 's' : ''}</span></div><div class="vnum"><b>${+n.players || 0}</b><span>licencié${+n.players > 1 ? 's' : ''}</span></div><div class="vnum"><b>${+n.gyms || 0}</b><span>${G('gymnase')}${+n.gyms > 1 ? 's' : ''}</span></div></div></div>`}</div></header>
     <main class="wrap vmain">${ev ? eventBlocks(d, ev) : tm ? teamBlocks(d, tm) : blocks(d)}</main>
     <footer class="vft"><div class="wrap"><div class="by">Propulsé par <a href="https://mypocketclub.fr" aria-label="my pocket club" class="wm" style="color:#FFFFFF"><span class="my">my</span>p<img src="img/ballon-mypocketclub-etoile.svg" alt="">cket<span class="cl">club</span></a></div><a href="https://mypocketclub.fr">Teste gratuitement pour ton club</a><small><a href="${esc(APP)}" style="color:#A9AFC9;font-weight:400">Vos données · Mentions légales</a></small></div></footer>
     ${V.form ? formHtml() : ''}`;

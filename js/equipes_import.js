@@ -13,6 +13,8 @@ export function catFix(cat, sport) {
   if (!cat || !sport || L.includes(cat)) return '';
   if (/\(baby\)/i.test(cat)) return L.find((x) => x === lettre + '7') || ''; // n° 369 : « U7 (baby) » (basket) → « U7 » ou « M7 »
   const m = /^([UM])(\d{1,2})\b/.exec(cat);
+  if (m && m[1] !== lettre && L.includes(lettre + +m[2])) return lettre + +m[2]; // n° 373 : « M17 » → « U17 » si le sport l'a
+  if (m && ficheSport(sport).alias?.[cat]) return ficheSport(sport).alias[cat];
   if (m && m[1] !== lettre) { const n = +m[2] === 17 ? 18 : +m[2] === 20 ? 21 : +m[2], c = lettre + n; return L.find((x) => x === c || x.startsWith(c + ' ')) || ''; } // « U7 (baby) »
   if (cat === 'Vétérans' && L.includes('Masters')) return 'Masters';
   if (cat === 'Masters' && L.includes('Vétérans')) return 'Vétérans';
@@ -36,13 +38,17 @@ const RX_GYM = /\b(gymnase|salle|complexe|halle|stade|terrain|dojo|palais des sp
 // Catégorie : « U13 », « U 13 », « -13 ans », « moins de 13 ans », « Seniors », « Loisirs », « Vétérans », « Baby »
 // n° 369 : avec le sport du club, le nom est celui de sa fédération (« U7 » et « Baby hand » au hand, « U7 (baby) » au basket)
 export function teamCategory(t, sport) {
+  // n° 373 : le nombre écrit est gardé si c'est une catégorie du sport (« U17 », « U12 » au foot), sinon rangé où sa fédération le range (« U8 » → U9)
+  if (sport) { const L = catsOf(sport), n = ageOf(strip(t)), A = ficheSport(sport).alias || {}; if (n && L.includes('U' + n)) return 'U' + n; if (n && A['U' + n]) return A['U' + n]; }
   const c = teamCategory0(t); if (!sport || c !== 'U7 (baby)') return c;
   const L = catsOf(sport), baby = /\bbaby\b/.test(strip(t)) && L.find((x) => /^baby/i.test(x));
   return baby || (L.includes(c) ? c : L.includes('U7') ? 'U7' : c);
 }
+const ageM = (s) => s.match(/\bu\s?-?\s?(\d{1,2})\b/) || s.match(/\bu(\d{1,2})[fm]\b/) || s.match(/(?:^|\s)-\s?(\d{1,2})\s?ans\b/) || s.match(/\bmoins de (\d{1,2}) ans\b/);
+const ageOf = (s) => +(ageM(s)?.[1] || 0);
 function teamCategory0(t) {
   const s = strip(t);
-  let m = s.match(/\bu\s?-?\s?(\d{1,2})\b/) || s.match(/\bu(\d{1,2})[fm]\b/) || s.match(/(?:^|\s)-\s?(\d{1,2})\s?ans\b/) || s.match(/\bmoins de (\d{1,2}) ans\b/);
+  let m = ageM(s);
   if (m) { const c = 'U' + +m[1]; return c === 'U7' ? 'U7 (baby)' : c === 'U17' ? 'U18' : c === 'U20' ? 'U21' : c; } // n° 226 : U17 → U18, U20 → U21
   // 5.9.0 · n° 226 : volley « M15 », « M 18 »
   m = s.match(/\bm\s?-?\s?(\d{1,2})\b/) || s.match(/\bm(\d{1,2})[fm]\b/);

@@ -6,8 +6,7 @@
 // Rappel : chaque droit est vérifié par la base (supabase/alpha_3_8_0.sql) ; l'écran n'est qu'un confort.
 import { BRAND } from '../config.js';
 import {
-  S, sb, esc, run, toast, render, refresh, armed, isArmed, ACTIONS, INPUTS, CHANGES, catsFor, club, GENRES, SEASON, hasArea, isPresident, team, norm, loadJs, plural, hooks, sportEx, ficheSport,
-} from './core.js';
+  S, sb, esc, run, toast, render, refresh, armed, isArmed, ACTIONS, INPUTS, CHANGES, catsFor, club, GENRES, SEASON, hasArea, isPresident, team, norm, loadJs, plural, hooks, sportEx, ficheSport, G } from './core.js';
 import { icon, field } from './ui.js';
 import { teamForm, autoName, loadXlsx, sheetBar } from './equipe.js';
 import { decodeText, sheetsOf, pickSheet } from './importer.js';
@@ -56,7 +55,7 @@ function teamImportPage0() {
   const I = S.timp || (S.timp = BLANK());
   if (!I.rows) {
     return `<div class="card lift">${field('tit', 'Coller une liste', `<textarea id="tit" data-timptext="1" style="min-height:160px" placeholder="Une ligne par équipe ou par créneau&#10;${sportEx('list')}">${esc(I.text)}</textarea>`)}
-    <p class="note">Une ligne par équipe, ou une ligne par créneau (les lignes d'une même équipe sont regroupées). Colonnes reconnues, dans n'importe quel ordre : équipe, catégorie, genre, gymnase, jour, heure ou créneau. Ce qui manque se complète à la main avant de créer.</p>
+    <p class="note">Une ligne par équipe, ou une ligne par créneau (les lignes d'une même équipe sont regroupées). Colonnes reconnues, dans n'importe quel ordre : équipe, catégorie, genre, ${G('gymnase')}, jour, heure ou créneau. Ce qui manque se complète à la main avant de créer.</p>
     ${field('tif', 'Ou choisir un fichier Excel ou CSV (le plus fiable)', '<input id="tif" type="file" accept=".xlsx,.xls,.ods,.csv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet" data-timpfile="1">')}
     ${field('tio', "Ou une photo ou une capture d'écran du tableau des créneaux", '<input id="tio" type="file" accept="image/*" data-timpocr="1">')}
     <p class="note">La photo est lue dans ton téléphone (aucune image n'est envoyée) ; la lecture est approximative : vérifie chaque ligne. Le plus fiable avec une photo : « Copier le texte » dans l'appareil photo (Google Lens, Texte en direct), puis coller ci-dessus.</p>
@@ -70,7 +69,7 @@ function teamImportPage0() {
     h += `<div class="card flat" style="${r.exists || r.skip ? 'opacity:.6' : ''}"><div class="grid2">${field(`ti${i}c`, 'Catégorie', `<select id="ti${i}c" data-timp="${i}" data-k="category" class="${cls('category')}">${opt(catsFor(club()?.sport), r.category)}</select>`)}${field(`ti${i}g`, 'Genre', `<select id="ti${i}g" data-timp="${i}" data-k="gender" class="${cls('gender')}">${opt(GENRES, r.gender)}</select>`)}</div>
     ${fx && !r.exists && !r.skip ? `<p class="note warn" style="margin:0">« ${esc(r.category)} » n’est pas une catégorie du ${ficheSport(club()?.sport).mot}. <button type="button" class="btn link" data-act="timpfix" data-i="${i}">Mettre ${esc(fx)}</button></p>` : ''}
     ${field(`ti${i}n`, "Nom de l'équipe", `<input id="ti${i}n" data-timp="${i}" data-k="name" value="${esc(r.name)}" maxlength="60">`)}
-    ${field(`ti${i}s`, 'Créneaux et gymnase', `<input id="ti${i}s" data-timp="${i}" data-k="slots" value="${esc(r.slots)}" class="${cls('slots')}" placeholder="Ex. Mercredi 14 h – 15 h 30, gymnase Jean-Moulin">`)}
+    ${field(`ti${i}s`, G('Créneaux et gymnase'), `<input id="ti${i}s" data-timp="${i}" data-k="slots" value="${esc(r.slots)}" class="${cls('slots')}" placeholder="Ex. Mercredi 14 h – 15 h 30, ${G('gymnase')} Jean-Moulin">`)}
     ${r.exists ? `<span class="pill ko">Déjà dans le club : « ${esc(r.exists)} » · ne sera pas créée</span>` : r.skip ? '<span class="pill">Ne sera pas créée</span>' : ''}
     <button class="btn link" data-act="timpdel" data-i="${i}" style="align-self:flex-start">Retirer cette ligne</button></div>`;
   });

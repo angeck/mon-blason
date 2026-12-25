@@ -67,6 +67,28 @@ export const FICHES_SPORT = {
       grille: 'U9;150;45&#10;U11;160;45&#10;Équipe Reines;200', age: 'U11',
       resultats: ['Seniors · 28 – 24 · Victoire', 'U13 · 17 – 19 · Défaite', 'U11 · 14 – 11 · Victoire'] },
   },
+  // bêta 2.9.21 · n° 373 : football (FFF 2026-2027 ; sources et règles des renforts : claude/85b). Carnet du coach pas encore prêt, comme au hand.
+  // « lieu » = le mot qui remplace « gymnase » (enLieu) ; « alias » = catégories de la fédération rangées dans une autre (U8 joue en U9) ;
+  // « renfortLibre » = un renfort monte sans blocage, avec un avertissement (reinforcement_checks, base).
+  'Football': {
+    court: 'Football', mot: 'football', rx: /foot/i, ballon: 'foot', lieu: 'terrain',
+    lettre: 'U', cats: ['U7', 'U9', 'U10', 'U11', 'U12', 'U13', 'U14', 'U15', 'U16', 'U17', 'U18', 'U19', 'Seniors', 'Vétérans', 'Loisirs'],
+    alias: { U6: 'U7', U8: 'U9', U20: 'U19' }, renfortLibre: true,
+    feds: ['FFF'], fedRx: /\bfff\b|foot/i, sets: false,
+    modules: { carnet: false, classement: false },
+    bientot: { mot: 'foot', dessin: `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-6 -12 212 130"><rect x="-6" y="-12" width="212" height="130" fill="#2F5BFF"/><path d="M40.7 0V48.5H159.3V0Z" fill="#1F47DB"/><g fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M0 112V0H200V112"/><path d="M40.7 0V48.5H159.3V0M73.1 0V16.2H126.9V0"/><path d="M78.5 48.5A26.9 26.9 0 0 0 121.5 48.5"/><path d="M0 111.8H200M73.1 111.8A26.9 26.9 0 0 1 126.9 111.8"/></g><circle cx="100" cy="32.3" r="2" fill="#FFFFFF"/><path d="M89.2 0V-8H110.8V0" fill="none" stroke="#FFC93C" stroke-width="3.4" stroke-linejoin="round"/></svg>` },
+    postes: ['Gardien', 'Latéral', 'Défenseur central', 'Milieu défensif', 'Milieu', 'Milieu offensif', 'Ailier', 'Avant-centre'],
+    tags: [], gestes: ['p', 'd', 's'], ecran: false, adverse: 'Adversaire', plus: [], poseY: 320, tactique: 'Coup de pied arrêté',
+    terrain: `<rect x="14" y="10" width="332" height="470" ${L}/><path d="M82 10V91H278V10M135 10V37H225V10" ${L}/><path d="M144 91A45 45 0 0 0 216 91" ${L}/><line x1="162" y1="10" x2="198" y2="10" stroke="#11162E" stroke-width="3.2"/>`,
+    petit: `<rect x="4" y="4" width="92" height="62" ${M}/><path d="M23 4V26H77V4M38 4V11H62V4" ${M}/><line x1="45" y1="4" x2="55" y2="4" stroke="#0B2416" stroke-width="1.2"/>`,
+    balle: '<circle r="6" fill="#FFC93C" stroke="#11162E" stroke-width="1.4"/>',
+    depart: { joueurs: [['a1', '1', 180, 300], ['a2', '2', 300, 190]], balle: [192, 292] },
+    departTac: { joueurs: [['a1', '1', 180, 330], ['a2', '2', 70, 260], ['a3', '3', 290, 260], ['a4', '4', 110, 150], ['a5', '5', 250, 150]], balle: [194, 320] },
+    ex: { team: 'Ex. U13 F, Reines', group: 'Ex. U9 · Parents et coachs', lead: 'Ex. Le football pour tout le monde, dès 5 ans.', action: 'ex. École de foot',
+      list: 'U11 F ; Mercredi 14 h – 15 h 30 ; stade Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; terrain des Prés', cats: 'U9, U13, Seniors…',
+      grille: 'U9;150;45&#10;U11;160;45&#10;Équipe Reines;200', age: 'U11',
+      resultats: ['Seniors · 2 – 1 · Victoire', 'U13 · 1 – 3 · Défaite', 'U11 · 4 – 2 · Victoire'] },
+  },
 };
 
 // Sport sans fiche : rien d'inventé (ni panier, ni poste, ni classement), Carnet du coach fermé
@@ -91,6 +113,9 @@ export function ficheSport(sport) {
   if (nom) return { nom, ...FICHES_SPORT[nom] };
   return { ...NEUTRE, nom: s, court: s, mot: s.toLowerCase(), sets: /tennis/i.test(s) };
 }
+// n° 373 : « gymnase(s) » devient le mot du sport (« terrain(s) » au football) ; basket, volley, hand : inchangé. Texte de l'application seulement,
+// jamais ce qu'une personne a écrit. Deux mots masculins qui commencent par une consonne : les phrases restent justes.
+export const enLieu = (s, sport) => { const w = ficheSport(sport).lieu; return !w ? s : String(s ?? '').replace(/(g)ymnase/gi, (m, g) => (g === 'G' ? w[0].toUpperCase() + w.slice(1) : w)); };
 export const moduleSport = (k, sport) => ficheSport(sport).modules[k] !== false;    // « carnet », « classement »
 // « basket et volley » ; à trois : « basket, volley et handball »
 export const sportsEnPhrase = () => { const l = SPORTS.map((k) => FICHES_SPORT[k].mot); return l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l.join(''); };

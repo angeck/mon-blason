@@ -12,7 +12,7 @@
 //          dans le PDF ; n° 129 : plusieurs destinataires (dans mypocketclub, e-mail ou PDF envoyé à la main), « Envoyer à tous »
 //          avec récapitulatif, un e-mail par destinataire, une seule copie au choix, plus de champ « Club reçu ».
 import { BRAND } from '../config.js';
-import { S, sb, esc, run, toast, render, ACTIONS, INPUTS, CHANGES, hooks, catGender, onColor, contrast } from './core.js';
+import { S, sb, esc, run, toast, render, ACTIONS, INPUTS, CHANGES, hooks, catGender, onColor, contrast, G } from './core.js';
 import { icon, field } from './ui.js';
 import { reference, weekendLabel, periodOf, mailSender, blocking, contactMissing, coachPending, convocHtml } from './convoc.js';
 import { Pdf, wrap, toBase64 } from './pdfmin.js';
@@ -69,7 +69,7 @@ export function convocPdf(d, step, version = 1, now = new Date(), art = {}) {
   pdf.text(L, y, pre ? per.label.toUpperCase() : 'CONVOCATION OFFICIELLE', { size: 10, bold: true, color: c1 }); y += 9;   // n° 127
   y = pdf.para(L, y, pre ? `${c.name} ${per.receive}` : `Matchs du ${when}`, Wd, { size: 19, bold: true, lh: 1.15 }) + 2;
   if (upd) { pdf.rect(L, y - 4, Wd, 8, '#FFF4D6'); pdf.text(L + 3, y + 1.2, 'Mise à jour : ce document remplace la version précédente.', { size: 9.5, bold: true }); y += 9; }
-  y = pdf.para(L, y, pre ? 'Nous avons le plaisir de vous confirmer les rencontres suivantes à domicile. Le gymnase et les horaires vous seront communiqués dans la convocation définitive.'
+  y = pdf.para(L, y, pre ? G('Nous avons le plaisir de vous confirmer les rencontres suivantes à domicile. Le gymnase et les horaires vous seront communiqués dans la convocation définitive.')
     : `${c.name} aura le plaisir de vous accueillir aux dates et lieux suivants.`, Wd, { size: 10.5 }) + 3;
   if (pre) {
     const X = [L, L + 30, L + 92, L + 150];
@@ -101,7 +101,7 @@ export function convocPdf(d, step, version = 1, now = new Date(), art = {}) {
   const box = pre ? 'Empêchement ou report ? Merci de prévenir au plus vite le coach de l’équipe, le contact du club et le comité.'
     : 'Merci de vous présenter 30 minutes avant la rencontre. En cas d’empêchement, prévenez au plus vite le coach de l’équipe, le contact du club et le comité.';
   const bl = wrap(box, 9.5, Wd - 8).length; pdf.rect(L, y, Wd, 4 + bl * 4.6, soft); pdf.rect(L, y, 1.4, 4 + bl * 4.6, c1); pdf.para(L + 5, y + 5, box, Wd - 8, { size: 9.5 }); y += 9 + bl * 4.6;
-  if (pre) { y = pdf.para(L, y, 'À noter : la convocation définitive, avec le gymnase et l’horaire de chaque rencontre, suivra.', Wd, { size: 10 }) + 3; }
+  if (pre) { y = pdf.para(L, y, G('À noter : la convocation définitive, avec le gymnase et l’horaire de chaque rencontre, suivra.'), Wd, { size: 10 }) + 3; }
   room(14);
   pdf.text(L, y + 3, 'Sportivement,', { size: 10.5 }); pdf.text(L, y + 8.5, `${k ? k.name : '…………'}, contact de ${c.name}`, { size: 10.5, bold: true });
   foot();
@@ -152,7 +152,7 @@ export function sendCard(d, step) {
   const s = st(), off = blocking(d, step) || !d.events.length;
   if (!canSend()) s.dest.forEach((x) => { x.mode = 'pdf'; });   // n° 124 : sans validation, seul le PDF envoyé à la main reste possible
   let h = `<div class="card"><div class="kick">Envoyer aux clubs reçus</div>`;
-  if (off) return h + `<button class="btn small ghost" data-act="convpdf" disabled>${icon('down', 18)}Imprimer ou enregistrer le PDF</button><p class="note">${coachPending(d).length && !contactMissing(d).length ? 'En attente du choix pour le coach : « Relancer le coach » ou « Envoyer avec le correspondant », ci-dessus.' : step === 'C' && d.events.length && !contactMissing(d).length ? 'En attente du gymnase : complète-le ci-dessus.' : 'Complète d’abord ce qui manque ci-dessus.'}</p></div>`; // bêta 1.8.2 · n° 305 ; 1.9.1 · n° 307
+  if (off) return h + `<button class="btn small ghost" data-act="convpdf" disabled>${icon('down', 18)}Imprimer ou enregistrer le PDF</button><p class="note">${coachPending(d).length && !contactMissing(d).length ? 'En attente du choix pour le coach : « Relancer le coach » ou « Envoyer avec le correspondant », ci-dessus.' : step === 'C' && d.events.length && !contactMissing(d).length ? G('En attente du gymnase : complète-le ci-dessus.') : 'Complète d’abord ce qui manque ci-dessus.'}</p></div>`; // bêta 1.8.2 · n° 305 ; 1.9.1 · n° 307
   h += `<div class="btns"><button class="btn small ghost" data-act="convpdf">${icon('down', 18)}Imprimer ou enregistrer le PDF</button><button class="btn small ghost" data-act="cvpreview">${icon('doc', 18)}Voir le PDF joint</button></div>`;
   // n° 124 : compte non validé → envoi grisé, le PDF reste libre
   if (!canSend()) h += `<div class="card warn" style="transform:none"><b>Envoi réservé aux comptes validés par ${esc(BRAND.name)}</b><span class="note" style="color:var(--pc-texte-ecran)">Tu peux télécharger le PDF et l’envoyer toi-même. Pour ouvrir l’envoi par e-mail et dans ${esc(BRAND.name)}, écris à <a href="mailto:${esc(BRAND.contact)}">${esc(BRAND.contact)}</a>.</span></div>`;

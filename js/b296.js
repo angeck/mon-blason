@@ -4,7 +4,7 @@
 // sans créneaux garde les entraînements de l'agenda. Les coachs créent toujours leurs entraînements dans l'agenda (des écarts sont possibles).
 // L'ancien texte libre « Créneaux et gymnase » reste affiché en gris tant que les créneaux ne sont pas saisis.
 // Les droits et les valeurs sont vérifiés par la base (team_slots_save, supabase/beta_2_9_6.sql) : l'écran n'est qu'un confort.
-import { S, sb, esc, hooks, ACTIONS, CHANGES, INPUTS, render, refresh, run, toast, team, isPresident, isVP, hasArea } from './core.js';
+import { S, sb, esc, hooks, ACTIONS, CHANGES, INPUTS, render, refresh, run, toast, team, isPresident, isVP, hasArea, G } from './core.js';
 import { icon } from './ui.js';
 
 export const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
@@ -45,13 +45,13 @@ export function slotsEditor(t) {
     <label class="slf">Jour<select data-slotf="day" data-id="${t.id}" data-i="${i}" aria-label="Jour">${DAYS.map((d, k) => `<option value="${k + 1}" ${String(k + 1) === String(s.day) ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
     <label class="slf">De<input type="time" step="300" data-slotf="start" data-id="${t.id}" data-i="${i}" value="${esc(s.start || '')}" aria-label="Heure de début"></label>
     <label class="slf">À<input type="time" step="300" data-slotf="end" data-id="${t.id}" data-i="${i}" value="${esc(s.end || '')}" aria-label="Heure de fin"></label>
-    <label class="slf g">Gymnase<select data-slotf="gym" data-id="${t.id}" data-i="${i}" aria-label="Gymnase">${gopt(s.gym || '')}</select></label>
+    <label class="slf g">${G('Gymnase')}<select data-slotf="gym" data-id="${t.id}" data-i="${i}" aria-label="${G('Gymnase')}">${gopt(s.gym || '')}</select></label>
     <button class="btn ghost small" data-act="slotdel" data-id="${t.id}" data-i="${i}" aria-label="Retirer ce créneau"><span aria-hidden="true" style="font-size:20px;line-height:1">×</span></button></div>`;
   const old = !arr(t.train_slots).length && t.slots ? `<p class="note">Ancien texte : « ${esc(t.slots)} ». À recopier en créneaux : il disparaîtra ensuite.</p>` : '';
   return `<details class="card" open><summary>Créneaux d'entraînement</summary>
     <p class="note" style="margin:0">Ils s'affichent sur la vitrine et dans l'onglet Club. Les coachs créent toujours leurs entraînements dans l'agenda.</p>${old}
     ${rows.length ? `<div class="slotrows">${rows.map(row).join('')}</div>` : '<p class="empty">Aucun créneau pour l’instant.</p>'}
-    ${gyms.length || gymsOf(t.id) === null ? '' : '<p class="note">Aucun gymnase dans la liste du club : le président les ajoute dans Réglages › Gymnases.</p>'}
+    ${gyms.length || gymsOf(t.id) === null ? '' : G('<p class="note">Aucun gymnase dans la liste du club : le président les ajoute dans Réglages › Gymnases.</p>')}
     <div class="btns"><button class="btn small" data-act="slotadd" data-id="${t.id}">${icon('plus', 18)}Ajouter un créneau</button>
     <button class="btn main small" data-act="slotsave" data-id="${t.id}">Enregistrer les créneaux</button></div></details>`;
 }

@@ -2,8 +2,7 @@
 import {
   hooks, S, sb, esc, run, toast, render, refresh, armed, isArmed, ACTIONS, FORMS, INPUTS, CHANGES, catsFor, club, GENRES, SEASON, NEXT_SEASON, XLSX_URL, seasonAfter,
   active, isBoard, isPresident, isVP, hasArea, coachOf, team, teamName, myTeamIds, myPlayers, playersOfTeam, pname, adminOf, toValidate, niceFirst, niceLast, norm,
-  loadJs, plural, fmtShort, evTeams, follows, mySelf, myKids, pl,
-} from './core.js';
+  loadJs, plural, fmtShort, evTeams, follows, mySelf, myKids, pl, G } from './core.js';
 import { entTag, sportEx } from './core.js';
 import { backAfterDelete } from './core.js';
 export { importFile };
@@ -111,7 +110,7 @@ export function teamForm(t, id) {
   const cat = t.category || '', gen = t.gender || '';
   return `<form id="${id}" data-id="${t.id || ''}" class="stack"><div class="grid2">${field(id + 'c', 'Catégorie', `<select id="${id}c" name="category" data-teamauto="1"><option value="">—</option>${catsFor(club()?.sport).map((x) => `<option ${cat === x ? 'selected' : ''}>${x}</option>`).join('')}${cat && !catsFor(club()?.sport).includes(cat) ? `<option selected>${esc(cat)}</option>` : ''}</select>`)}${field(id + 'g', 'Genre', `<select id="${id}g" name="gender" data-teamauto="1"><option value="">—</option>${GENRES.map((x) => `<option ${gen === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`)}</div>
   ${field(id + 'n', "Nom de l'équipe (proposé d'après la catégorie)", `<input id="${id}n" name="name" value="${esc(t.name || '')}" maxlength="60" placeholder="${sportEx('team')}" data-teamname="1" ${t.id ? 'data-manual="1"' : ''}>`)}
-  ${t.id ? '' : '<p class="note" style="margin:0">Les créneaux d’entraînement (jour, heures, gymnase) se règlent ensuite dans Réglages de l’équipe.</p>'}
+  ${t.id ? '' : G('<p class="note" style="margin:0">Les créneaux d’entraînement (jour, heures, gymnase) se règlent ensuite dans Réglages de l’équipe.</p>')}
   <button class="btn main" type="submit">${t.id ? 'Enregistrer' : "Créer l'équipe"}</button></form>`;
 }
 async function loadCands(tid) {

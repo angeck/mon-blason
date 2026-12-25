@@ -5,7 +5,7 @@
 //            validé « devis accepté »), émetteur des devis et version de la base dans Entretien, « Restaurer le club » de la corbeille.
 //   (n° 263 et 277 : js/v310.js, js/b110.js, js/v515.js ; n° 293 et 298 : js/b170.js)
 // Rappel : chaque droit est vérifié par la base (supabase/beta_2_7_0.sql) ; l'écran n'est qu'un confort.
-import { S, sb, esc, hooks, ACTIONS, FORMS, CHANGES, render, toast, run, team, armed, isArmed, NEXT_SEASON, fmtDay } from './core.js';
+import { S, sb, esc, hooks, ACTIONS, FORMS, CHANGES, render, toast, run, team, armed, isArmed, NEXT_SEASON, fmtDay, G } from './core.js';
 import { icon, field } from './ui.js';
 import { keepForm } from './agenda.js';
 import { gymPlace } from './v517.js';
@@ -42,12 +42,12 @@ hooks.placeField = (f, matchy) => {
   if (!f.id && !place && !f.gymOther && gs.length === 1) f.place = gymPlace(gs[0]);
   const cur = gs.findIndex((g) => gymPlace(g) === String(f.place || '').trim()), other = f.gymOther || (cur < 0 && String(f.place || '').trim());
   const clubs = [...new Map(gs.map((g) => [g.club_id, g.club_name])).entries()];
-  const opts = (cur < 0 && !other ? '<option value="" selected>Choisir le gymnase…</option>' : '')
+  const opts = (cur < 0 && !other ? G('<option value="" selected>Choisir le gymnase…</option>') : '')
     + clubs.map(([cid, cn]) => `<optgroup label="${esc(cn)}">${gs.map((g, i) => (g.club_id === cid ? `<option value="${i}" ${!other && i === cur ? 'selected' : ''}>${esc(g.name)}</option>` : '')).join('')}</optgroup>`).join('')
     + `<option value="autre" ${other ? 'selected' : ''}>Autre lieu (écrire l’adresse)</option>`;
   const g = gs[cur];
   return `<div class="field"><label for="elg">Lieu</label><select id="elg" data-evgym2="1">${opts}</select>
-    ${other ? `<input id="el" name="place" data-evauto="1" value="${esc(f.place || '')}" placeholder="Adresse du lieu" aria-label="Adresse du lieu" style="margin-top:8px">` : `<input type="hidden" name="place" value="${esc(f.place || '')}"><p class="note">${g ? esc([g.address, g.host ? '' : 'gymnase de ' + g.club_name].filter(Boolean).join(' · ')) : 'Équipe en entente : les gymnases des deux clubs.'}</p>`}</div>`;
+    ${other ? `<input id="el" name="place" data-evauto="1" value="${esc(f.place || '')}" placeholder="Adresse du lieu" aria-label="Adresse du lieu" style="margin-top:8px">` : `<input type="hidden" name="place" value="${esc(f.place || '')}"><p class="note">${g ? esc([g.address, g.host ? '' : G('gymnase de ') + g.club_name].filter(Boolean).join(' · ')) : G('Équipe en entente : les gymnases des deux clubs.')}</p>`}</div>`;
 };
 CHANGES.push(async (t) => {
   if (!t.dataset.evgym2) return false;
@@ -156,7 +156,7 @@ export function quoteHtml(x, iss = {}) {
   const row = (a, b, c2, d2, cls = '') => `<tr class="${cls}"><td>${a}</td><td class="r">${b}</td><td class="r">${c2}</td><td class="r b">${d2}</td></tr>`;
   const rows = [row(`<b>Abonnement annuel, par joueur licencié</b><small>Du 1er juillet ${esc(y1)} au 30 juin ${esc(y2)} · tarif « ${esc(x.payer === 'club' ? 'club' : x.payer === 'mairie' ? 'mairie' : 'comité ou fédération')} »</small><small>Compte du joueur, ou d’un de ses parents s’il a moins de 15 ans. Coachs, bureau, second parent et supporteurs : non comptés.</small>`, `${x.players} joueurs<small>estimation</small>`, esc(eur(x.unit_cents)), esc(eur(sub)))];
   if (x.offered_carnet) rows.push(row('<b>Carnet du coach</b><small>Exercices préparés avec l’IA, tactiques animées, séances types</small><small class="bl">Offert aux 50 premiers clubs inscrits</small>', '—', '—', '<span class="off">Offert</span>'));
-  if (x.offered_vitrine) rows.push(row('<b>Vitrine du club</b><small>Page publique du club, à jour toute seule : calendrier des entraînements, équipes, gymnases</small><small class="bl">Offert aux 50 premiers clubs inscrits</small>', '—', '—', '<span class="off">Offert</span>'));
+  if (x.offered_vitrine) rows.push(row(G('<b>Vitrine du club</b><small>Page publique du club, à jour toute seule : calendrier des entraînements, équipes, gymnases</small><small class="bl">Offert aux 50 premiers clubs inscrits</small>'), '—', '—', '<span class="off">Offert</span>'));
   if (x.loyalty_clubs > 0) rows.push(row(`<b>Programme fidélité · parrainage</b><small>${x.loyalty_clubs} club${x.loyalty_clubs > 1 ? 's' : ''} parrainé${x.loyalty_clubs > 1 ? 's' : ''}, facturé${x.loyalty_clubs > 1 ? 's' : ''} : 10 % de remise chacun</small>`, `${x.loyalty_clubs} club${x.loyalty_clubs > 1 ? 's' : ''}`, '− 10 %<small>par club</small>', '− ' + esc(eur(loy)), 'fid'));
   const css = `@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:#11162E;font-size:13px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pg{width:210mm;height:296mm;display:flex;flex-direction:column}.top{height:10px;background:#2F5BFF;display:flex}.top i{width:160px;background:#FFC93C}.in{padding:18px 48px 10px;display:flex;flex-direction:column;gap:10px;flex:1}

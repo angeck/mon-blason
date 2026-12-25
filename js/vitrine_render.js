@@ -4,13 +4,14 @@
 // et de vitrine-app.css (même fichier, limité à .vitin, fabriqué par tools/vitrine_app_css.py).
 // V = état de la page (ed, draft, open) ; opts.here(h) = adresse d'un lien interne ; opts.member = membre connecté dans l'application.
 import { BLOCKS, orderOf } from './vitrine_blocs.js';
-import { ficheSport } from './sports.js';
+import { ficheSport, enLieu } from './sports.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const arr = (x) => (Array.isArray(x) ? x : []);
 const txt = (x) => (typeof x === 'string' ? x.trim() : '');
 const LABEL = Object.fromEntries(BLOCKS);
 export function makeRender(V, opts = {}) {
   const here = opts.here || ((h) => h), APP = opts.app || './';
+  const G = (s) => enLieu(s, V.d?.club?.sport || opts.sport?.()); // n° 373
   const eur = (n) => (+n).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 }) + ' €';
   function feeRows(d) {
     const by = new Map();
@@ -133,8 +134,8 @@ export function makeRender(V, opts = {}) {
     if (k === 'gymnases') {
       const g = arr(d.gyms); if (!g.length) return '';
       const col = gymColors(arr(d.allSlots || d.slots), club.color1);
-      return `<h2 class="h2">Nos gymnases</h2><div class="grid2">${g.map((x) => { const q = encodeURIComponent([x.name, x.address].filter(Boolean).join(', '));
-        return `<div class="carte gym"><a class="map" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">${ic('pin', 22)}Voir sur la carte</a><div class="in">${col[x.name] ? `<span class="dot" style="background:${col[x.name]}"></span>` : ''}<div style="flex:1;min-width:0"><b>${esc(x.name)}</b><div class="doux" style="font-size:14px">${esc(x.address || '')}</div>${x.partner ? `<div class="doux" style="font-size:13px">Gymnase de ${esc(x.partner)}, club partenaire</div>` : ''}</div><a href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener" class="itin" style="font-weight:700;text-decoration:none;flex:none">Itinéraire</a></div></div>`; }).join('')}</div>`;
+      return `<h2 class="h2">Nos ${G('gymnases')}</h2><div class="grid2">${g.map((x) => { const q = encodeURIComponent([x.name, x.address].filter(Boolean).join(', '));
+        return `<div class="carte gym"><a class="map" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">${ic('pin', 22)}Voir sur la carte</a><div class="in">${col[x.name] ? `<span class="dot" style="background:${col[x.name]}"></span>` : ''}<div style="flex:1;min-width:0"><b>${esc(x.name)}</b><div class="doux" style="font-size:14px">${esc(x.address || '')}</div>${x.partner ? `<div class="doux" style="font-size:13px">${G('Gymnase')} de ${esc(x.partner)}, club partenaire</div>` : ''}</div><a href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener" class="itin" style="font-weight:700;text-decoration:none;flex:none">Itinéraire</a></div></div>`; }).join('')}</div>`;
     }
     if (k === 'inscrire') {
       const tiles = [
@@ -173,7 +174,7 @@ export function makeRender(V, opts = {}) {
     return order.map((k, i) => {
       const h = body(k, d), off = hidden.has(k);
       if (!V.ed) return off || !h ? '' : `<section class="blk" data-b="${k}">${h}</section>`;
-      const bar = `<div class="bar"><span class="l">${esc(LABEL[k])}${off ? ' <em>· caché du public</em>' : ''}</span><button class="rb" data-a="up" data-k="${k}" aria-label="Monter le bloc" ${i ? '' : 'disabled'}>${ic('up')}</button><button class="rb" data-a="down" data-k="${k}" aria-label="Descendre le bloc" ${i < order.length - 1 ? '' : 'disabled'}>${ic('down')}</button><button class="rb" data-a="eye" data-k="${k}" aria-pressed="${off}" aria-label="${off ? 'Montrer le bloc' : 'Cacher le bloc'}">${ic(off ? 'eyeoff' : 'eye')}</button></div>`;
+      const bar = `<div class="bar"><span class="l">${esc(G(LABEL[k]))}${off ? ' <em>· caché du public</em>' : ''}</span><button class="rb" data-a="up" data-k="${k}" aria-label="Monter le bloc" ${i ? '' : 'disabled'}>${ic('up')}</button><button class="rb" data-a="down" data-k="${k}" aria-label="Descendre le bloc" ${i < order.length - 1 ? '' : 'disabled'}>${ic('down')}</button><button class="rb" data-a="eye" data-k="${k}" aria-pressed="${off}" aria-label="${off ? 'Montrer le bloc' : 'Cacher le bloc'}">${ic(off ? 'eyeoff' : 'eye')}</button></div>`;
       return `<section class="blk ed ${off ? 'off' : ''}" data-b="${k}">${bar}${h || `<p class="empty">Rien à montrer pour l’instant : à remplir dans « Mes rôles › Vitrine › Textes et infos ».</p>`}</section>`;
     }).join('');
   }

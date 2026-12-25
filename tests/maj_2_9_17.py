@@ -40,11 +40,11 @@ with sync_playwright() as p:
     check('1 · sports ouverts : basket et volley d’abord, puis les suivants', r['s'][:2] == ['Basket-ball', 'Volley-ball'] and r['ph'].startswith('basket') and r['ph'].count(' et ') == 1)
     check('1 · « Volley » retrouve la fiche du volley', r['v']['nom'] == 'Volley-ball' and r['v']['sets'] is True and r['b']['sets'] is False)
     check('1 · chaque fiche est complète', r['manque'] == [])
-    sql = open(os.path.join(ROOT, 'supabase', 'beta_2_9_18.sql'), encoding='utf8').read()
+    sql = open(os.path.join(ROOT, 'supabase', 'beta_2_9_21.sql'), encoding='utf8').read()
     regles = json.loads(re.search(r"select '(\{.*?\n  \})'::jsonb", sql, re.S).group(1))  # un script plus récent qui refait sport_rules() : changer ce nom de fichier
     cats = J(pg, "return Object.fromEntries(sp.SPORTS.map(s=>[s, sp.ficheSport(s).cats]))")
     ANCIENS = {'U17', 'U20'}  # anciens noms, gardés dans la base seulement
-    check('1 · mêmes sports et mêmes catégories dans l’application et dans la base', {s: set(c) for s, c in cats.items()} == {s: set(c) - ANCIENS for s, c in regles.items()})
+    check('1 · mêmes sports et mêmes catégories dans l’application et dans la base', {s: set(c) for s, c in cats.items()} == {s: set(c) - (ANCIENS - set(cats.get(s, []))) for s, c in regles.items()})
     check('1 · chaque ballon a son dessin', all(os.path.exists(os.path.join(ROOT, 'img', f"ballon-{r[k]['ballon']}.svg")) for k in 'bv'))
     check('1 · sans sport, ou « Tous les sports » : basket, comme avant', r['vide'] == r['tous'] == 'Basket-ball')
 

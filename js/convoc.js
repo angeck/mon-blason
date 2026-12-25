@@ -4,7 +4,7 @@
 // Réservé à la rubrique Événements (coordinateur, vice-président, président) ; la base le vérifie (convocation_data).
 import { BRAND } from '../config.js';
 import { showDoc } from './docview.js'; // bêta 1.5.1 · n° 285
-import { S, sb, esc, run, toast, render, ACTIONS, CHANGES, hooks, hasArea, onColor, contrast, catGender } from './core.js';
+import { S, sb, esc, run, toast, render, ACTIONS, CHANGES, hooks, hasArea, onColor, contrast, catGender, G } from './core.js';
 import { header, icon, crest, ballSrc } from './ui.js';
 import { VIE_VIEWS } from './vie.js';
 import { sendCard, loadSends, sendsSummary } from './v42.js'; // n° 112, 109, 107
@@ -82,7 +82,7 @@ export function missing(d, step) {
   live.filter((x) => !x.coach).forEach((x) => m.push(`le coach de ${catOf(x)}`));
   coachPending(d).forEach((x) => m.push(`le contact de ${x.coach.name || 'du coach'} (${catOf(x)}) : « Relancer le coach » ou « Envoyer avec le correspondant »`));
   live.filter((x) => !x.opponents).forEach((x) => m.push(`le club reçu pour ${catOf(x)} (champ Adversaire du rendez-vous)`));
-  if (step === 'C') live.filter((x) => !String(x.place || '').trim()).forEach((x) => m.push(`le gymnase de ${catOf(x)}`));
+  if (step === 'C') live.filter((x) => !String(x.place || '').trim()).forEach((x) => m.push(`le ${G('gymnase')} de ${catOf(x)}`));
   return m;
 }
 // bêta 1.8.0 · n° 300 : coachs des rencontres qui n'ont pas encore choisi leurs coordonnées (une seule fois, pour toutes les convocations).
@@ -110,11 +110,11 @@ export function convocHtml(d, step, now = new Date(), o = {}) {
   let body;
   if (pre) {
     body = `<h2>${esc(per.label)}</h2><h1>${esc(c.name)} ${esc(per.receive)}</h1>
-    <p>Nous avons le plaisir de vous confirmer les rencontres suivantes à domicile. Le gymnase et les horaires vous seront communiqués dans la convocation définitive.</p>
+    <p>Nous avons le plaisir de vous confirmer les rencontres suivantes à domicile. Le ${G('gymnase')} et les horaires vous seront communiqués dans la convocation définitive.</p>
     <table><thead><tr><th>Catégorie</th><th>Club(s) reçu(s) · compétition</th><th>Coach de l'équipe</th><th>Horaire</th></tr></thead><tbody>
     ${d.events.map((x) => `<tr><td><b>${strike(x, esc(catOf(x)))}</b></td><td>${strike(x, esc(x.opponents || '—'))}<br><small>${esc(competition(x))}</small> ${status(x)}</td><td>${coachCell(x, '<br>')}</td><td>À venir</td></tr>`).join('')}</tbody></table>
     <div class="box"><b>Empêchement ou report ?</b> Merci de prévenir au plus vite le coach de l'équipe, le contact du club et le comité.</div>
-    <p class="note"><b>À noter :</b> la convocation définitive, avec le gymnase et l'horaire de chaque rencontre, suivra.</p>`;
+    <p class="note"><b>À noter :</b> la convocation définitive, avec le ${G('gymnase')} et l'horaire de chaque rencontre, suivra.</p>`;
   } else {
     body = `<h2>Convocation officielle</h2><h1>Matchs du ${esc(when)}</h1><p>${esc(c.name)} aura le plaisir de vous accueillir aux dates et lieux suivants.</p>
     <div class="cards">${d.events.map((x) => `<div class="cv${x.cancelled ? ' off' : ''}"><div class="cvl"><span class="cat">${esc(catOf(x))}</span><b>${strike(x, esc(c.name) + ' – ' + esc(x.opponents || '—'))}</b> ${status(x)}
@@ -150,11 +150,11 @@ function convocScreen() {
   const v = S.convoc; if (!v?.data) return '<p class="empty">Chargement…</p>';
   const d = v.data, step = v.step, miss = missing(d, step), block = blocking(d, step);
   let h = `<div class="card lift"><div class="chips"><button class="chip" data-act="convstep" data-v="P" aria-pressed="${step === 'P'}">Pré-convocation</button><button class="chip" data-act="convstep" data-v="C" aria-pressed="${step === 'C'}">Convocation</button></div>
-  <b style="font-family:var(--pc-titre);font-size:22px">${step === 'P' ? 'Étape 1 sur 2 · sans gymnase ni horaire' : 'Étape 2 sur 2 · gymnase, date et heure'}</b>
+  <b style="font-family:var(--pc-titre);font-size:22px">${step === 'P' ? G('Étape 1 sur 2 · sans gymnase ni horaire') : G('Étape 2 sur 2 · gymnase, date et heure')}</b>
   <div class="det">${esc(periodOf(d.from, d.to).label)} · ${d.events.length} rencontre${d.events.length > 1 ? 's' : ''} à domicile · réf. ${esc(reference(d.club.name, d.from, step))}</div></div>`;
   h += `<div class="card"><div class="list">${d.events.map((x) => `<div class="row static"><span class="g">${esc(catOf(x))} · ${esc(x.opponents || 'club reçu à préciser')}<small>${esc(dayLong(paris(x.starts_at)))} à ${hhmm(x.starts_at)}${x.place ? ' · ' + esc(x.place) : ''}${x.coach ? ' · coach ' + esc(x.coach.name) : ''}</small></span>${x.cancelled ? '<span class="pill ko">Annulée</span>' : ''}</div>`).join('') || '<p class="empty">Aucune rencontre à domicile ce week-end.</p>'}</div></div>`;
   const cm = contactMissing(d);
-  if (miss.length) h += `<div class="card warn"><b>${block ? 'À compléter avant l’envoi et le PDF :' : 'À compléter avant l’envoi (le document reste possible) :'}</b><ul style="margin:6px 0 0 18px;padding:0">${miss.map((m) => (m.startsWith('le gymnase de ') ? `<li><button type="button" class="linkbtn" data-act="convgymfocus">${esc(m)} : compléter ›</button></li>` : `<li>${esc(m)}</li>`)).join('')}</ul>${d.correspondent && cm.length ? `<div class="btns" style="margin-top:10px"><button type="button" class="btn small main" data-act="convfill">Aller les compléter</button><button type="button" class="btn small ghost" data-act="convrefresh">Actualiser</button></div><p class="note">Le contact complète ses coordonnées dans Mon compte, puis revient ici avec le bouton « Revenir à la convocation ».</p>` : ''}</div>`; // 5.13.0 · n° 234
+  if (miss.length) h += `<div class="card warn"><b>${block ? 'À compléter avant l’envoi et le PDF :' : 'À compléter avant l’envoi (le document reste possible) :'}</b><ul style="margin:6px 0 0 18px;padding:0">${miss.map((m) => (m.startsWith(G('le gymnase de ')) ? `<li><button type="button" class="linkbtn" data-act="convgymfocus">${esc(m)} : compléter ›</button></li>` : `<li>${esc(m)}</li>`)).join('')}</ul>${d.correspondent && cm.length ? `<div class="btns" style="margin-top:10px"><button type="button" class="btn small main" data-act="convfill">Aller les compléter</button><button type="button" class="btn small ghost" data-act="convrefresh">Actualiser</button></div><p class="note">Le contact complète ses coordonnées dans Mon compte, puis revient ici avec le bouton « Revenir à la convocation ».</p>` : ''}</div>`; // 5.13.0 · n° 234
   if (step === 'C') h += gymCard(d); // bêta 1.8.2 · n° 304, 305
   h += coachAskCard(d); // bêta 1.8.0 · n° 300 ; 1.8.2 · n° 306 (information seulement)
   // N° 109, 112 : chercher le club reçu (envoi dans mypocketclub), sinon e-mail avec le PDF joint ; suivi des envois du week-end
@@ -190,16 +190,16 @@ function gymCard(d) {
   const gp = (g) => [String(g.name || '').trim(), String(g.address || '').trim()].filter(Boolean).join(', ');
   const row = (x) => {
     const own = gyms.length && !man[x.id];
-    const sel = gyms.length ? `<select data-convgym="${x.id}" aria-label="Gymnase de ${esc(catOf(x))}"><option value="">Choisir le gymnase…</option>${gyms.map((g, i) => `<option value="${i}">${esc(g.name)}</option>`).join('')}<option value="autre" ${man[x.id] ? 'selected' : ''}>Autre lieu (écrire l’adresse)</option></select>` : '';
-    const form = own ? '' : `<div class="stack" style="margin-top:8px"><input id="cvn-${x.id}" maxlength="80" placeholder="Nom du lieu (ex. Gymnase du Parc)" aria-label="Nom du lieu"><input id="cva-${x.id}" maxlength="200" placeholder="Numéro, rue, code postal, ville" aria-label="Adresse du lieu" autocomplete="street-address">
-      ${pres ? `<label class="check"><input type="checkbox" id="cvs-${x.id}" checked><span>Ajouter à la liste des gymnases du club</span></label>` : ''}
+    const sel = gyms.length ? `<select data-convgym="${x.id}" aria-label="${G('Gymnase')} de ${esc(catOf(x))}"><option value="">Choisir le ${G('gymnase')}…</option>${gyms.map((g, i) => `<option value="${i}">${esc(g.name)}</option>`).join('')}<option value="autre" ${man[x.id] ? 'selected' : ''}>Autre lieu (écrire l’adresse)</option></select>` : '';
+    const form = own ? '' : `<div class="stack" style="margin-top:8px"><input id="cvn-${x.id}" maxlength="80" placeholder="Nom du lieu (ex. ${G('Gymnase')} du Parc)" aria-label="Nom du lieu"><input id="cva-${x.id}" maxlength="200" placeholder="Numéro, rue, code postal, ville" aria-label="Adresse du lieu" autocomplete="street-address">
+      ${pres ? `<label class="check"><input type="checkbox" id="cvs-${x.id}" checked><span>Ajouter à la liste des ${G('gymnases')} du club</span></label>` : ''}
       <div class="btns"><button type="button" class="btn small main" data-act="convplace" data-id="${x.id}">${icon('check', 18)}Enregistrer le lieu</button></div></div>`;
     return `<div class="gymrow" data-gym="${x.id}"><b>${esc(catOf(x))} · ${esc(x.opponents || 'club reçu à préciser')}</b><small class="det">${esc(dayLong(paris(x.starts_at)))} à ${hhmm(x.starts_at)}</small>${sel}${form}</div>`;
   };
-  let h = `<div class="card gymcard" id="convgym"><div class="kick">Gymnase des rencontres</div>${L.map(row).join('')}`;
-  if (pres) h += `<div class="btns"><button type="button" class="btn small ghost" data-act="gymgo">${icon('pin', 18)}${gyms.length ? 'Gérer les gymnases du club' : 'Ajouter les gymnases du club'}</button></div>`;
-  else if (!gyms.length) h += `<p class="note">Aucun gymnase enregistré dans le club : écris le lieu, ou demande au président de les ajouter (le lieu se remplira tout seul ensuite).</p>
-    <div class="btns"><button type="button" class="btn small ghost" data-act="convgymask">${icon('bell', 18)}Demander au président d’ajouter les gymnases</button></div>${d.gym_asked_at ? `<p class="note">Président prévenu le ${esc(stamp(d.gym_asked_at))}.</p>` : ''}`;
+  let h = `<div class="card gymcard" id="convgym"><div class="kick">${G('Gymnase')} des rencontres</div>${L.map(row).join('')}`;
+  if (pres) h += `<div class="btns"><button type="button" class="btn small ghost" data-act="gymgo">${icon('pin', 18)}${gyms.length ? G('Gérer les gymnases du club') : G('Ajouter les gymnases du club')}</button></div>`;
+  else if (!gyms.length) h += `<p class="note">Aucun ${G('gymnase')} enregistré dans le club : écris le lieu, ou demande au président de les ajouter (le lieu se remplira tout seul ensuite).</p>
+    <div class="btns"><button type="button" class="btn small ghost" data-act="convgymask">${icon('bell', 18)}Demander au président d’ajouter les ${G('gymnases')}</button></div>${d.gym_asked_at ? `<p class="note">Président prévenu le ${esc(stamp(d.gym_asked_at))}.</p>` : ''}`;
   return h + '</div>';
 }
 VIE_VIEWS.convoc = () => { if (S.convoc?.reload) setTimeout(reloadConvoc, 0); return { head: header({ back: true, kicker: 'Convocation', title: S.convoc?.step === 'P' ? 'Pré-convocation' : 'Convocation' }), body: convocScreen() }; };
@@ -219,7 +219,7 @@ CHANGES.push(async (t) => {
   const v = S.convoc; v.manual = v.manual || {};
   if (t.value === 'autre') { v.manual[eid] = true; render(true); return true; }
   const g = (v.data.gyms || [])[+t.value]; if (!g || t.value === '') return true;
-  if (await run(sb.rpc('set_event_place', { p_event: eid, p_name: g.name, p_address: g.address || '' }), 'Gymnase enregistré sur la rencontre.')) { delete v.manual[eid]; await reloadConvoc(); }
+  if (await run(sb.rpc('set_event_place', { p_event: eid, p_name: g.name, p_address: g.address || '' }), G('Gymnase enregistré sur la rencontre.'))) { delete v.manual[eid]; await reloadConvoc(); }
   return true;
 });
 Object.assign(ACTIONS, {
@@ -234,8 +234,8 @@ Object.assign(ACTIONS, {
     const v = S.convoc; if (!v) return;
     const n = document.getElementById('cvn-' + d.id)?.value.trim() || '', a = document.getElementById('cva-' + d.id)?.value.trim() || '', save = !!document.getElementById('cvs-' + d.id)?.checked;
     if (!n && !a) return toast('Écris le nom ou l’adresse du lieu.');
-    if (save && !n) return toast('Donne un nom au gymnase pour l’ajouter à la liste du club.');
-    if (await run(sb.rpc('set_event_place', { p_event: d.id, p_name: n, p_address: a, p_save: save }), save ? 'Lieu enregistré et ajouté aux gymnases du club.' : 'Lieu enregistré sur la rencontre.')) { if (v.manual) delete v.manual[d.id]; S.gymsClub = null; await reloadConvoc(); }
+    if (save && !n) return toast(G('Donne un nom au gymnase pour l’ajouter à la liste du club.'));
+    if (await run(sb.rpc('set_event_place', { p_event: d.id, p_name: n, p_address: a, p_save: save }), save ? G('Lieu enregistré et ajouté aux gymnases du club.') : 'Lieu enregistré sur la rencontre.')) { if (v.manual) delete v.manual[d.id]; S.gymsClub = null; await reloadConvoc(); }
   },
   convgymask: async () => { const v = S.convoc; if (!v) return; if (await run(sb.rpc('gyms_ask_president', { p_event: v.eid }), 'Président prévenu par notification.')) reloadConvoc(); },
   convfill: () => { const v = S.convoc; if (!v) return; v.reload = true; S.convRet = { eid: v.eid, step: v.step }; S.view = { type: 'account' }; render(); setTimeout(() => document.getElementById('contactf')?.scrollIntoView({ block: 'start' }), 60); },

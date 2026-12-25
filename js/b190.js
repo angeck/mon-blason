@@ -6,7 +6,7 @@
 //   La page publique elle-même (et son mode édition ↑ ↓ / œil) est dans vitrine.html + js/vitrine.js.
 //   Admin › À traiter : vitrines sans blason (proposer une charte) et dates de rentrée.
 import { IS_PROD } from '../config.js';
-import { S, sb, esc, hooks, run, render, toast, ACTIONS, FORMS, CHANGES, armed, isArmed, isPresident, name, myFonctions, plural, sportEx } from './core.js';
+import { S, sb, esc, hooks, run, render, toast, ACTIONS, FORMS, CHANGES, armed, isArmed, isPresident, name, myFonctions, plural, sportEx, G } from './core.js';
 import { icon, field } from './ui.js';
 import { BLOCKS, orderOf, isManual } from './vitrine_blocs.js';
 
@@ -75,7 +75,7 @@ hooks.vitrineHome = () => {
 function statusCard(v, pres) {
   const on = v.enabled, slug = v.slug || v.suggest;
   let h = `<div class="sec"><h2>Ta vitrine</h2>${on ? '<span class="pill ok">En ligne</span>' : '<span class="pill wait">Pas activée</span>'}</div><div class="card" data-anchor="vitst">`;
-  h += `<p class="note" style="margin:0">La page publique du club, remplie avec ce que tu gères déjà ici : équipes, créneaux, gymnases, matchs à domicile. Jamais un nom de joueur, jamais une coordonnée. ${IS_PROD ? '' : 'Pendant le test, elle est cachée des moteurs de recherche.'}</p>`;
+  h += `<p class="note" style="margin:0">La page publique du club, remplie avec ce que tu gères déjà ici : équipes, créneaux, ${G('gymnases')}, matchs à domicile. Jamais un nom de joueur, jamais une coordonnée. ${IS_PROD ? '' : 'Pendant le test, elle est cachée des moteurs de recherche.'}</p>`;
   h += `<div class="row static"><span class="g">${esc(shownUrl(slug))}<small>${on ? 'Adresse de ta vitrine' : 'Adresse proposée'}</small></span>${on || v.exists ? `<button class="roundbtn" data-act="vitcopy" aria-label="Copier le lien">${icon('doc', 18)}</button>` : ''}</div>`;
   h += `<div class="btns"><a class="btn ${on ? 'main' : ''}" href="${esc(pageUrl(slug))}" target="_blank" rel="noopener">${icon('search', 20)}${on ? 'Voir la page' : 'Voir l’aperçu'}</a><a class="btn" href="${esc(pageUrl(slug))}?edit=1" target="_blank" rel="noopener">${icon('edit', 20)}Éditer la page</a></div>`;
   if (!v.exists && !on && !pres) h += '<p class="note">Le président active la vitrine quand elle est prête. Tu peux déjà la remplir et la voir en aperçu.</p>';
@@ -152,7 +152,7 @@ hooks.vitReqBlock = () => {
 function blocksCard(v) {
   const hidden = new Set(arr(v.layout?.hidden)), order = orderOf(v.layout, (Array.isArray(v.events) ? v.events : []).some((e) => new Date(e.at) >= new Date(new Date().toDateString()))), lbl = Object.fromEntries(BLOCKS);
   return `<div class="sec"><h2>Ce qui se voit</h2></div><div class="card"><p class="note" style="margin:0">Pour changer l’ordre, touche « Éditer la page » : ↑ ↓ sur chaque bloc. Un bloc vide n’apparaît pas.</p>
-    ${order.map((k) => `<label class="switch"><input type="checkbox" data-vitblk="${k}" ${hidden.has(k) ? '' : 'checked'}><span>${esc(lbl[k])}</span></label>`).join('')}</div>`;
+    ${order.map((k) => `<label class="switch"><input type="checkbox" data-vitblk="${k}" ${hidden.has(k) ? '' : 'checked'}><span>${esc(G(lbl[k]))}</span></label>`).join('')}</div>`;
 }
 function teamsCard(v) {
   const ts = (S.teams || []).filter((t) => t.club_id === S.clubId && !t.deleted_at && t.state !== 'Archivée' && t.season === v.season);

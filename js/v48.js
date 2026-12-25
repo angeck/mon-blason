@@ -3,7 +3,7 @@
 // Elle s'ouvre depuis l'encart de l'Accueil et depuis Mon compte. Les textes sont ici (ils passeront dans la base avec la FAQ).
 // Le choix « Masquer » reste sur l'appareil : l'installation se fait appareil par appareil.
 import { BRAND } from '../config.js';
-import { S, esc, store, toast, render, ACTIONS } from './core.js';
+import { S, esc, store, toast, render, ACTIONS, G } from './core.js';
 import { header, icon } from './ui.js';
 import { V37_TOP } from './v37.js';
 import { N, isIOS, standalone, pushState } from './notif.js';
@@ -65,7 +65,7 @@ function screen() {
   }
   b += '</div>';
   b += `<div class="sec"><h2>2 · Activer les notifications</h2></div><div class="card">${d === det ? notifPart() : steps(['Ouvre l’application depuis son icône.', 'Va dans <b>Mon compte</b> (le bonhomme, en haut à droite).', 'Touche <b>« Activer les notifications »</b>, puis <b>« Autoriser »</b>.', 'C’est bon quand tu lis <b>« Activées sur cet appareil · Oui »</b>.'])}</div>`;
-  b += `<div class="sec"><h2>Ce que tu recevras</h2></div><div class="card pale"><span class="kick">${app()} · exemple</span><b>Nouveau match prévu</b><span class="det">Match contre Lardy · samedi à 14 h 00 · Gymnase</span></div>`;
+  b += `<div class="sec"><h2>Ce que tu recevras</h2></div><div class="card pale"><span class="kick">${app()} · exemple</span><b>Nouveau match prévu</b><span class="det">Match contre Lardy · samedi à 14 h 00 · ${G('Gymnase')}</span></div>`;
   b += `<div class="sec"><h2>Ça ne marche pas ?</h2></div>
   <details class="card"><summary>Je ne trouve pas « Sur l’écran d’accueil » (iPhone)</summary><p class="note">Tu n’es pas dans Safari. Si la page s’est ouverte depuis WhatsApp, Messenger ou un e-mail, touche « Ouvrir dans Safari » (ou copie le lien dans Safari), puis recommence l’étape 1.</p></details>
   <details class="card"><summary>J’ai refusé les notifications par erreur</summary><p class="note">Ouvre les réglages du téléphone, puis Notifications, puis ${app()}, et autorise-les. Reviens ensuite dans Mon compte.</p></details>

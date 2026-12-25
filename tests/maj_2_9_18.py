@@ -49,7 +49,7 @@ with sync_playwright() as p:
        t:im.parseTeams('U7 mixte\\nBaby hand\\nmoins de 13 ans filles\\nU18 M\\nSeniors F','Handball').map(x=>x.category), tb:im.parseTeams('U7 mixte\\nBaby\\nU13 F','Basket-ball').map(x=>x.category), tv:im.parseTeams('M7\\nU13 F','Volley-ball').map(x=>x.category),
        fix:[im.catFix('U7 (baby)','Handball'),im.catFix('M13','Handball'),im.catFix('U13','Handball'),im.catFix('U7 (baby)','Volley-ball'),im.catFix('U7','Basket-ball')], y:['U13','U11','Baby hand','Seniors'].map(c=>vi.youthCat({category:c}))}""")
     check('369 · catégories de la FFHandball et 7 postes', r['f']['cats'] == ['Baby hand', 'U7', 'U9', 'U11', 'U13', 'U15', 'U18', 'Seniors', 'Loisirs'] and len(r['f']['postes']) == 7 and not r['f']['carnet'])
-    check('369 · « basket, volley et handball » ; ballon ; fédération', r['ph'] == 'basket, volley et handball' and r['ball'] == 'img/ballon-hand.svg' and r['fed'] == 'FFHandball' and r['iss'] == ['La FFBB est la fédération du basket, et ton club est un club de handball.'])
+    check('369 · handball dans la phrase des sports ; ballon ; fédération', r['ph'].startswith('basket, volley') and 'handball' in r['ph'] and r['ball'] == 'img/ballon-hand.svg' and r['fed'] == 'FFHandball' and r['iss'] == ['La FFBB est la fédération du basket, et ton club est un club de handball.'])
     check('369 · import des équipes au hand', r['t'] == ['U7', 'Baby hand', 'U13', 'U18', 'Seniors'])
     check('369 · import des équipes au basket et au volley : comme avant', r['tb'] == ['U7 (baby)', 'U7 (baby)', 'U13'] and r['tv'] == ['M7', 'U13'])
     check('369 · correction d’une catégorie d’un autre sport', r['fix'] == ['U7', 'U13', '', 'M7', ''])

@@ -7,8 +7,7 @@
 // Rappel : chaque droit est vérifié par la base (supabase/alpha_3_10_0.sql) ; l'écran n'est qu'un confort.
 import {
   S, sb, esc, hooks, run, toast, render, refresh, armed, isArmed, ACTIONS, club, active, isBoard, isPresident, coachTeams, coachOf,
-  SEASON, team, teamName, name, plural, fmtShort, hm, evTeams, store, toValidate, playersOfTeam, isMajor, myKids, mySelf, FONCTIONS, hasArea, fl,
-} from './core.js';
+  SEASON, team, teamName, name, plural, fmtShort, hm, evTeams, store, toValidate, playersOfTeam, isMajor, myKids, mySelf, FONCTIONS, hasArea, fl, G } from './core.js';
 import { entTag, canAllStats, isVP, carnetOn, coachOn, fullCoach, moduleOn, carnetSoon } from './core.js';
 import { icon, header, dayBadge, field, clubSeason, casqIcon } from './ui.js';
 import { upcoming, evCard, canCallRoll, appelPage, teamTabs, cancelBtn } from './agenda.js';
@@ -258,7 +257,7 @@ function quiView() {
 // bêta 1.16.0 : Réglages du vice-président (fiche du club, blason et couleurs, contacts) ; le reste au président
 function vpReglages() {
   return `<div class="sec"><h2>Club</h2></div>${hooks.clubIdForm ? hooks.clubIdForm() : ''}` + brandBlock() + contactsBlock()
-    + `<p class="note">La visibilité du club, les droits, le passage de saison, les gymnases, les attestations et la zone sensible restent au président.</p>`
+    + `<p class="note">La visibilité du club, les droits, le passage de saison, les ${G('gymnases')}, les attestations et la zone sensible restent au président.</p>`
     + trashBlock(); // bêta 1.17.0 (audit 21c, 1.1) : la corbeille du club, comme avant la 1.16.0
 }
 function reglagesView() {

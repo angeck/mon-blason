@@ -4,8 +4,7 @@
 // Rappel : chaque droit est vérifié par la base (supabase/alpha_4_4_0.sql) ; l'écran n'est qu'un confort.
 import {
   S, sb, esc, hooks, run, toast, render, refresh, armed, isArmed, ACTIONS, club, isBoard, isPresident, hasArea, myFonctions, fl,
-  team, teamName, name, plural, fmtShort, evTeams, toValidate, NEXT_SEASON, SEASON, passSeason,
-} from './core.js';
+  team, teamName, name, plural, fmtShort, evTeams, toValidate, NEXT_SEASON, SEASON, passSeason, G } from './core.js';
 import { entTag, coachIdsOf } from './core.js';
 import { icon } from './ui.js';
 import { upcoming } from './agenda.js';
@@ -134,7 +133,7 @@ const BANDS = {
       tile(toConvoke().length, 'Convocations à envoyer (7 jours)', 'ftab', go(key, 'ap_rencontres')),
       tile(home.length, 'Matchs à domicile (30 jours)', 'ftab', go(key, 'convoc'), 'ok'),
       tile(miss, 'Places de bénévoles à pourvoir', 'ftab', go(key, 'benev')),
-      tile(noPlace, 'Matchs sans gymnase', 'ftab', go(key, 'renc')),
+      tile(noPlace, G('Matchs sans gymnase'), 'ftab', go(key, 'renc')),
     ]);
   },
   technique: (key) => {
@@ -152,7 +151,7 @@ const BANDS = {
 // ---------- contenu des onglets ----------
 const contactCard = (what) => `<div class="card"><p class="note" style="margin:0">Choisis les coordonnées affichées pour les questions ${what} (téléphone, e-mail) dans Mon compte › Contact du club. Les familles et les autres clubs les voient dans « Contacter le club ».</p><button class="btn small" data-act="account">${icon('user', 18)}Régler mon contact</button></div>`;
 function evRow(e, extra = '') {
-  const pills = [e.at_home === false ? '<span class="pill">Extérieur</span>' : '<span class="pill blue">Domicile</span>', e.at_home !== false && !(e.place || '').trim() ? '<span class="pill wait">Sans gymnase</span>' : '', extra].join('');
+  const pills = [e.at_home === false ? '<span class="pill">Extérieur</span>' : '<span class="pill blue">Domicile</span>', e.at_home !== false && !(e.place || '').trim() ? G('<span class="pill wait">Sans gymnase</span>') : '', extra].join('');
   return `<button class="row" data-act="event" data-id="${e.id}"><span class="g">${esc(e.title)}<small>${esc(fmtShort(e.starts_at))}${evTeams(e).length ? ' · ' + esc(evTeams(e).map(teamName).filter(Boolean).join(', ')) : ''}${e.place ? ' · ' + esc(e.place) : ''}</small></span><span class="chips" style="gap:4px;flex:none">${pills}</span></button>`;
 }
 function readsBlock() {
@@ -198,7 +197,7 @@ export function toConvoke() {
 function convokeBlock() {
   const l = toConvoke(), st = Object.fromEntries((S.cstate7 || []).map((x) => [x.event_id, x]));
   if (!l.length) return '<div class="sec"><h2>Convocations à envoyer</h2></div><div class="card"><p class="note" style="margin:0">Toutes les rencontres à domicile des 7 prochains jours sont convoquées.</p></div>';
-  return `<div class="sec"><h2>Convocations à envoyer</h2><span class="pill wait">${l.length}</span></div><div class="card"><div class="list">${l.map((e) => `<button class="row" data-act="event" data-id="${e.id}"><span class="g">${esc(e.title)}<small>${esc(fmtShort(e.starts_at))}${evTeams(e).length ? ' · ' + esc(evTeams(e).map(teamName).filter(Boolean).join(', ')) : ''}</small><small><b>${st[e.id]?.p_sent ? 'Convocation à envoyer' : 'Pré-convocation à envoyer'}</b>${(e.place || '').trim() ? '' : ' · sans gymnase'}</small></span><span class="pill wait" style="flex:none">Envoyer</span></button>`).join('')}</div></div><p class="note">Chaque rencontre reste ici, à partir de 7 jours avant, jusqu’à l’envoi de sa convocation (e-mail, ${esc('mypocketclub')} ou PDF envoyé à la main).</p>`;
+  return `<div class="sec"><h2>Convocations à envoyer</h2><span class="pill wait">${l.length}</span></div><div class="card"><div class="list">${l.map((e) => `<button class="row" data-act="event" data-id="${e.id}"><span class="g">${esc(e.title)}<small>${esc(fmtShort(e.starts_at))}${evTeams(e).length ? ' · ' + esc(evTeams(e).map(teamName).filter(Boolean).join(', ')) : ''}</small><small><b>${st[e.id]?.p_sent ? 'Convocation à envoyer' : 'Pré-convocation à envoyer'}</b>${(e.place || '').trim() ? '' : G(' · sans gymnase')}</small></span><span class="pill wait" style="flex:none">Envoyer</span></button>`).join('')}</div></div><p class="note">Chaque rencontre reste ici, à partir de 7 jours avant, jusqu’à l’envoi de sa convocation (e-mail, ${esc('mypocketclub')} ou PDF envoyé à la main).</p>`;
 }
 const canExportMembers = () => isPresident() || myFonctions().some((f) => ['Secrétaire', 'Secrétaire adjoint'].includes(f));
 
@@ -231,7 +230,7 @@ const BODY = {
     const tp = `<div class="sec"><h2>Pages des équipes</h2></div><div class="chips">${live().map((t) => `<button class="chip" data-act="tsopen" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>`;
     const l = upcoming(S.events.filter((e) => !e.cancelled && ['Match', 'Plateau', 'Tournoi'].includes(e.type) && new Date(e.starts_at) < Date.now() + 60 * DAY));
     return `<button class="btn main" data-act="evnew" data-type="Match">${icon('calplus', 20)}Nouveau match</button>${tp}<div class="sec"><h2>Rencontres des 60 prochains jours</h2><span class="det">${l.length || ''}</span></div>`
-      + (l.length ? `<div class="card"><div class="list">${l.map((e) => evRow(e)).join('')}</div></div><p class="note">Ouvre une rencontre pour ajouter le gymnase ou préparer la convocation.</p>` : '<p class="empty">Aucun match, plateau ni tournoi dans les 60 prochains jours.</p>');
+      + (l.length ? `<div class="card"><div class="list">${l.map((e) => evRow(e)).join('')}</div></div><p class="note">Ouvre une rencontre pour ajouter le ${G('gymnase')} ou préparer la convocation.</p>` : '<p class="empty">Aucun match, plateau ni tournoi dans les 60 prochains jours.</p>');
   },
   convoc: () => {
     const home = homeSoon();
@@ -277,7 +276,7 @@ const BODY = {
   ap_tresorerie: () => [blk('attreq', 'Attestations demandées', hooks.attestReqBlock ? hooks.attestReqBlock() : ''), blk('afaire', 'À faire', todo([[lateFees().length, 'cotisation non réglée', 'cotisations non réglées', 'cotis'], [(S.coachCounts || {}).hours || 0, 'relevé d’heures à valider', 'relevés d’heures à valider', 'heures']], 'f:Trésorier'))],
   ap_secretariat: () => { const vp = toValidate(); return [blk('demandes', 'Demandes à valider', vp.length ? `<div class="sec"><h2>Demandes à valider</h2><span class="pill wait">${vp.length}</span></div><div class="card lift">${pendRows(vp)}</div>` : ''), blk('afaire', 'À faire', todo([[incomplete().length, 'fiche incomplète', 'fiches incomplètes', 'fiches']])), blk('droits', 'Droits', rights(['secretary_sees_fees']))]; },
   ap_licences: () => [blk('droits', 'Droits', rights(['secretary_sees_fees']))],
-  ap_rencontres: () => [blk('convoquer', 'Convocations à envoyer', convokeBlock()), blk('afaire', 'À faire', todo([[homeSoon(60).filter((e) => !(e.place || '').trim()).length, 'match sans gymnase', 'matchs sans gymnase', 'renc'], [clubEvs().reduce((n, e) => n + missing(e.id), 0), 'place de bénévole à pourvoir', 'places de bénévoles à pourvoir', 'benev']]))],
+  ap_rencontres: () => [blk('convoquer', 'Convocations à envoyer', convokeBlock()), blk('afaire', 'À faire', todo([[homeSoon(60).filter((e) => !(e.place || '').trim()).length, G('match sans gymnase'), G('matchs sans gymnase'), 'renc'], [clubEvs().reduce((n, e) => n + missing(e.id), 0), 'place de bénévole à pourvoir', 'places de bénévoles à pourvoir', 'benev']]))],
   ap_technique: () => { const req = toValidate().filter((m) => m.role === 'coach'); return [blk('demandes', 'Demandes de coachs', req.length ? `<div class="sec"><h2>Demandes de coachs</h2><span class="pill wait">${req.length}</span></div><div class="card lift">${pendRows(req)}</div>` : ''), blk('afaire', 'À faire', todo([[noCoachTeams().length, 'équipe sans coach', 'équipes sans coach', 'equipes'], [dupGroups().length, 'doublon d’équipe', 'doublons d’équipes', 'equipes']])), blk('droits', 'Droits', rights(['tech_sees_contacts', 'coach_sees_fees']))]; },
   ap_communication: () => { const mine = S.annonces.filter((x) => x.created_by === S.me.id); return [blk('dernieres', 'Dernières annonces', `<button class="btn main" data-act="annnew">${icon('plus', 20)}Nouvelle annonce</button>` + (mine.length ? `<div class="sec"><h2>Mes dernières annonces</h2></div>` + annList(mine.slice(0, 3), false) : '')), blk('blason', 'Blason et couleurs', brandBlock())]; }, // n° 191 : le blason, venu de « Gestion du club »
   ap_evenements: () => { const l = upcoming(S.events.filter((e) => !e.cancelled && ['Événement', 'AG'].includes(e.type) && new Date(e.starts_at) < Date.now() + 30 * DAY)); return [blk('prochains', 'Dans les 30 jours', l.length ? `<div class="sec"><h2>Dans les 30 jours</h2></div><div class="card"><div class="list">${l.map((e) => evRow(e)).join('')}</div></div>` : '<p class="empty">Aucun événement dans les 30 prochains jours.</p>')]; },
@@ -347,11 +346,11 @@ const APERCU = {
     const tc = toConvoke();
     return {
       pre: tc.length ? convokeBlock() : '',
-      todo: [{ n: tc.length, l: 'Convocations à envoyer', s: '7 prochains jours', act: 'ftab', attrs: go('convoc') }, { n: miss, l: 'Places de bénévoles à pourvoir', s: '30 prochains jours', act: 'ftab', attrs: go('benev') }, { n: noPlace.length, l: noPlace.length > 1 ? 'Matchs sans gymnase' : 'Match sans gymnase', s: noPlace.slice(0, 2).map((e) => e.title).join(' · '), act: 'ftab', attrs: go('renc') }],
+      todo: [{ n: tc.length, l: 'Convocations à envoyer', s: '7 prochains jours', act: 'ftab', attrs: go('convoc') }, { n: miss, l: 'Places de bénévoles à pourvoir', s: '30 prochains jours', act: 'ftab', attrs: go('benev') }, { n: noPlace.length, l: noPlace.length > 1 ? G('Matchs sans gymnase') : G('Match sans gymnase'), s: noPlace.slice(0, 2).map((e) => e.title).join(' · '), act: 'ftab', attrs: go('renc') }],
       cards: [kcard({ id: 'matchs', title: 'Matchs, plateaux, tournois', hero: String(ms.length), cap: `30 prochains jours · ${home} à domicile, ${ms.length - home} à l’extérieur`, link: klink('Rencontres', 'ftab', go('renc')), chart: ms.length ? hbars([{ l: 'À domicile', n: home }, { l: 'À l’extérieur', n: ms.length - home }], { label: 'Rencontres à domicile et à l’extérieur' }) : '' }),
         kcard({ id: 'benev', title: 'Bénévoles', hero: tot ? Math.round((100 * (tot - miss)) / tot) + ' %' : '—', cap: tot ? `${tot - miss} place${tot - miss > 1 ? 's' : ''} pourvue${tot - miss > 1 ? 's' : ''} sur ${tot} · 30 jours` : 'Aucune mission dans les 30 prochains jours', link: klink('Bénévoles', 'ftab', go('benev')), chart: tot ? stack([{ l: 'Pourvues', n: tot - miss, c: 'c-b1' }, { l: 'À pourvoir', n: miss, c: 'c-b3' }], `Bénévoles : ${tot - miss} places pourvues sur ${tot}`) : '' }),
         kcard({ id: 'convoc', title: 'Convocations', hero: String(tc.length), cap: `à envoyer · ${plural(homeSoon(7).length, 'rencontre')} à domicile dans les 7 jours`, link: klink('Convocations', 'ftab', go('convoc')) })],
-      list: listOrTable('Prochaines rencontres', [['Rencontre'], ['Date'], ['Lieu'], ['Où'], ['Bénévoles', 'r']], ms.slice(0, 6).map((e) => ({ act: 'event', attrs: `data-id="${e.id}"`, cells: [esc(e.title), esc(fmtShort(e.starts_at)), e.at_home !== false && !(e.place || '').trim() ? tag('Sans gymnase', 'wait') : esc(e.place || '—'), e.at_home === false ? 'Extérieur' : 'Domicile', benevTag(e)], title: esc(e.title), sub: esc(fmtShort(e.starts_at)) + (e.place ? ' · ' + esc(e.place) : '') })), { link: klink('Rencontres', 'ftab', go('renc')), empty: 'Aucune rencontre dans les 30 prochains jours.' }),
+      list: listOrTable('Prochaines rencontres', [['Rencontre'], ['Date'], ['Lieu'], ['Où'], ['Bénévoles', 'r']], ms.slice(0, 6).map((e) => ({ act: 'event', attrs: `data-id="${e.id}"`, cells: [esc(e.title), esc(fmtShort(e.starts_at)), e.at_home !== false && !(e.place || '').trim() ? tag(G('Sans gymnase'), 'wait') : esc(e.place || '—'), e.at_home === false ? 'Extérieur' : 'Domicile', benevTag(e)], title: esc(e.title), sub: esc(fmtShort(e.starts_at)) + (e.place ? ' · ' + esc(e.place) : '') })), { link: klink('Rencontres', 'ftab', go('renc')), empty: 'Aucune rencontre dans les 30 prochains jours.' }),
     };
   },
   technique: (go) => {
@@ -405,7 +404,7 @@ function apercu(set, key, f, mine) {
   const asPres = !mine && isPresident();
   const hs = holderOf(f);
   const title = mine ? 'Tes droits' : hs.length ? 'Ce que voit ' + hs.map(name).join(', ') : 'Ce que verra la personne désignée';
-  const rc = rightsCard(title, VOIT[set] || [], { masq: (MASQ[set] || []).map(RIGHT_ROW), nevoit: NEVOIT[set] || [] });
+  const rc = rightsCard(title, (VOIT[set] || []).map((x) => G(x)), { masq: (MASQ[set] || []).map(RIGHT_ROW), nevoit: NEVOIT[set] || [] });
   const todo = `<div class="dsec"><div class="kick">À traiter</div>${todoTiles(o.todo)}</div>`;
   return `<div class="fap" data-pro="1">${asPres ? `<div class="ftop">${holderCard(f)}${todo}</div>` : todo}${o.pre || ''}<div class="kgrid">${o.cards.join('')}</div><div class="dgrid">${o.list}${rc}</div>${o.extra || ''}</div>`;
 }

@@ -6,8 +6,7 @@
 import { BRAND } from '../config.js';
 import {
   S, sb, esc, hooks, run, toast, render, ACTIONS, active, isBoard, isPresident, isVP, hasArea, coachOf, coachTeams, toValidate, playersOfTeam,
-  myFonctions, isMajor, myKids, mySelf, teamName, pl, pname, download, plural, casquettes, isCoachCasq, isActive, fullCoach, refOnly, moduleOn,
-} from './core.js';
+  myFonctions, isMajor, myKids, mySelf, teamName, pl, pname, download, plural, casquettes, isCoachCasq, isActive, fullCoach, refOnly, moduleOn, G } from './core.js';
 import { header, icon } from './ui.js';
 import { V310_VIEWS } from './v310.js';
 import { N, standalone } from './notif.js';
@@ -370,6 +369,7 @@ const DEVICE_TXT = [
   ['Les onglets du bas servent à consulter', null, 'Les onglets de la colonne de gauche (Accueil, Agenda…) servent à consulter'],
 ];
 function byDevice(s) {
+  s = G(s); // n° 373
   const w = wideNow();
   for (const [a, tel, large] of DEVICE_TXT) if (s.includes(a)) s = s.replace(a, (w ? large : tel) || a);
   if (w) s = s.replace(/^« Mes rôles » › ([^,.(]+?), onglet « ([^»]+) »/, 'Colonne de gauche, « Mes rôles » › $1, puis « $2 »')
@@ -381,7 +381,7 @@ const sub = (s) => byDevice(s).replace(/\[équipe\]/g, () => (coachTids()[0] ? t
 const stepsOf = (f) => f.steps.map(sub);
 // 5.9.0 · n° 222-223 : « s » = l'action est simulée pendant « Me montrer » (rien n'est enregistré) ;
 // ex = libellé de l'exemple affiché quand la zone n'existe pas encore (pas de demande, pas de match…)
-const showOf = (f) => (f.show || []).map(([sel, s, o = '', ex = '']) => ({ sel, s, z: o.includes('z'), same: o.includes('+'), sim: o.includes('s'), ex }));
+const showOf = (f) => (f.show || []).map(([sel, s, o = '', ex = '']) => ({ sel, s, z: o.includes('z'), same: o.includes('+'), sim: o.includes('s'), ex: G(ex) }));
 const selOf = (e) => (typeof e.sel === 'function' ? e.sel() : e.sel);
 // « Me montrer » n'a de sens que si le compte a le rôle de la fiche
 const canShow = (f) => !!f.show && (!f.role || !!keyOf(f.role));
@@ -434,7 +434,7 @@ export const obActive = () => {
 
 function line(id, d) {
   const f = FICHES[id], ok = isDone(id, d);
-  return `<button class="row" data-act="obfiche" data-id="${id}"><span class="obck ${ok ? 'on' : ''}" aria-hidden="true">${ok ? '✓' : ''}</span><span class="g" style="${ok ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(txt(f.line))}</span><span class="chev"></span></button>`;
+  return `<button class="row" data-act="obfiche" data-id="${id}"><span class="obck ${ok ? 'on' : ''}" aria-hidden="true">${ok ? '✓' : ''}</span><span class="g" style="${ok ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(G(txt(f.line)))}</span><span class="chev"></span></button>`;
 }
 function menuBlock(b, d) {
   const g = b.groups.find((x) => x.k === S.obRole) || b.groups[0], all = g.ids.every((id) => isDone(id, d)), more = (S.obMore || {})['menu:' + g.k], l = more ? g.ids : g.ids.slice(0, 5);
@@ -509,7 +509,7 @@ function fichePage(id, faq) {
   <div class="card"><div class="kick">Comment faire</div><ol class="obsteps">${stepsOf(f).map((s) => `<li>${esc(s)}</li>`).join('')}</ol>${shot}</div>${noRole}
   <div class="btns">${show ? `<button class="btn main" data-act="obshow" data-id="${id}">Me montrer</button>${faq ? `<button class="btn ghost" data-act="obgo" data-id="${id}">Y aller</button>` : ''}` : ''}${extra}${done}</div>`;
 }
-V310_VIEWS.obfiche = (v) => ({ head: header({ back: true, kicker: v.faq || FICHES[v.id]?.faq ? 'Aide' : 'Pour bien démarrer', title: esc(FICHES[v.id]?.q || 'Aide') }), body: fichePage(v.id, v.faq || FICHES[v.id]?.faq) });
+V310_VIEWS.obfiche = (v) => ({ head: header({ back: true, kicker: v.faq || FICHES[v.id]?.faq ? 'Aide' : 'Pour bien démarrer', title: esc(G(FICHES[v.id]?.q || 'Aide')) }), body: fichePage(v.id, v.faq || FICHES[v.id]?.faq) });
 
 // ---------- FAQ (Mon compte › Aide) ----------
 // 5.8.0 · n° 218 : questions rangées par profil, recherche en direct (sans redessiner la page)
@@ -527,7 +527,7 @@ function faqPage() {
   const groups = FAQ_GROUPS.map(([t, ids]) => [t, ids.filter((id) => mine(id) && !used.has(id) && used.add(id))]).filter(([, l]) => l.length);
   return `<div class="btns"><button class="btn ghost" data-act="guide">Installer et notifications</button>${meta().hidden ? '<button class="btn ghost" data-act="obshowcard">Revoir « Pour bien démarrer »</button>' : ''}</div>
   <div class="field"><label for="faqq">Chercher une question</label><input id="faqq" type="search" data-faqq="1" value="${esc(S.faqQ || '')}" placeholder="Ex. appel, notifications, cotisation" autocomplete="off"></div>
-  ${groups.map(([t, l]) => `<div class="faqgrp"><div class="sec"><h2>${esc(t)}</h2><span class="det">${l.length}</span></div><div class="card"><div class="list">${l.map((id) => `<button class="row" data-act="obfiche" data-faq="1" data-id="${id}" data-s="${esc(norm(FICHES[id].q + ' ' + stepsOf(FICHES[id]).join(' ') + ' ' + t))}"><span class="g">${esc(FICHES[id].q)}</span><span class="chev"></span></button>`).join('')}</div></div></div>`).join('')}
+  ${groups.map(([t, l]) => `<div class="faqgrp"><div class="sec"><h2>${esc(t)}</h2><span class="det">${l.length}</span></div><div class="card"><div class="list">${l.map((id) => `<button class="row" data-act="obfiche" data-faq="1" data-id="${id}" data-s="${esc(norm(G(FICHES[id].q) + ' ' + stepsOf(FICHES[id]).join(' ') + ' ' + t))}"><span class="g">${esc(G(FICHES[id].q))}</span><span class="chev"></span></button>`).join('')}</div></div></div>`).join('')}
   <p class="empty" data-faqnone="1" style="display:none">Aucune question ne correspond.</p>
   <p class="note">Une question sans réponse ? Écris à ${esc(BRAND.contact)}.</p>`;
 }
@@ -594,7 +594,7 @@ function barHtml(f, id, st, cur, found) {
   // n° 223 : la personne sait que ses touches ne changent rien
   if (!st.end && showOf(f).some((e) => e.sim || e.ex)) head += '<small class="obbar-sim">Exemple : rien n’est enregistré pendant « Me montrer ».</small>';
   const back = st.end || f.line ? `<button data-act="obfiche" data-id="${id}" class="btn small ink">Revenir à la fiche</button>` : '';
-  return `<div class="obbar-q">${esc(f.q)}</div><b class="obbar-now">${head}</b><ol class="obbar-steps">${steps.map((t, k) => `<li class="${!st.end && k === cur ? 'on' : st.end || k < cur ? 'done' : ''}">${esc(t)}</li>`).join('')}</ol><div class="obbar-btns">${st.end ? back : ''}<button data-act="obstop" class="btn small ${st.end ? 'ghost' : 'ink'}">${st.end ? 'Fermer' : 'Arrêter'}</button></div>`;
+  return `<div class="obbar-q">${esc(G(f.q))}</div><b class="obbar-now">${head}</b><ol class="obbar-steps">${steps.map((t, k) => `<li class="${!st.end && k === cur ? 'on' : st.end || k < cur ? 'done' : ''}">${esc(t)}</li>`).join('')}</ol><div class="obbar-btns">${st.end ? back : ''}<button data-act="obstop" class="btn small ${st.end ? 'ghost' : 'ink'}">${st.end ? 'Fermer' : 'Arrêter'}</button></div>`;
 }
 // ---------- 5.9.0 · n° 222-223 : exemples et actions simulées pendant « Me montrer » ----------
 const viewKey = () => JSON.stringify([S.tab, S.view?.type || '', S.view?.id || '', S.view?.tab || '', S.casq || '', S.ptab || '', (S.ftabs || {})[S.casq] || '']);

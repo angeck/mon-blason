@@ -3,7 +3,7 @@
 // N° 158 : renforts (joueurs d'une catégorie juste en dessous, avec accord de la famille).
 // 5.3.0 · N° 136 (2) : « Aide coach » (joueur mineur choisi par le coach ou le président : voit les noms de l'équipe, rien de plus).
 // Rappel : chaque droit est vérifié par la base (supabase/alpha_5_2_0.sql) ; l'écran n'est qu'un confort.
-import { S, sb, esc, hooks, run, toast, render, refresh, ACTIONS, FORMS, isBoard, isPresident, coachOf, team, teamName, name, myPlayers } from './core.js';
+import { S, sb, esc, hooks, run, toast, render, refresh, ACTIONS, FORMS, isBoard, isPresident, coachOf, team, teamName, name, myPlayers, fiche } from './core.js';
 import { field } from './ui.js';
 
 const STATE = { demande: 'en attente de la famille', accepte: 'accepté', refuse: 'refusé' };
@@ -30,7 +30,8 @@ export async function loadV52() {
 async function loadLists(tid) {
   S.rfl = S.rfl || {}; S.rfl[tid] = { cands: null, list: null };
   const [c, l] = await Promise.all([sb.rpc('reinforcement_candidates', { p_team: tid }), sb.rpc('reinforcements_of', { p_team: tid })]);
-  S.rfl[tid] = { cands: !c.error && Array.isArray(c.data) ? c.data : [], list: !l.error && Array.isArray(l.data) ? l.data : [], denied: !!(c.error && l.error) };
+  const lib = fiche().renfortLibre ? await sb.rpc('reinforcement_checks', { p_team: tid }) : null; // n° 373 : qui dépasse sans doute le règlement
+  S.rfl[tid] = { checks: Object.fromEntries((Array.isArray(lib?.data) ? lib.data : []).map((x) => [x.player_id, x.why])), cands: !c.error && Array.isArray(c.data) ? c.data : [], list: !l.error && Array.isArray(l.data) ? l.data : [], denied: !!(c.error && l.error) };
   render(true);
 }
 
@@ -53,6 +54,12 @@ function helpersBlock(tid) {
 // Accueil de l'aide coach : son rôle, en une phrase
 const helperHome = () => (S.myHelp || []).map((x) => `<div class="card lift"><div class="kick">Aide coach</div><p>Tu aides le coach de l'équipe <b>${esc(x.team_name)}</b>. Tu vois les noms des joueurs et des coachs de cette équipe, rien de plus.</p><button class="btn ghost" data-act="team" data-id="${x.team_id}">Voir l'équipe</button></div>`).join('');
 
+// n° 373 · football : avertir sans bloquer (plus de deux ans d'écart, ou Seniors avant U18) ; l'accord médical et le nombre maximum restent au club
+const RFW = { ecart: 'Plus de deux ans d’écart avec cette équipe.', senior: 'Ce joueur est encore en jeunes, avant U18.' };
+const rfWhy = (tid, pid) => RFW[(S.rfl || {})[tid]?.checks?.[pid]] || '';
+const rfWarn = (tid, pid) => { const w = rfWhy(tid, pid); return !fiche().renfortLibre ? '' : `<p class="note recoerr rfwarn" role="status" ${w ? '' : 'hidden'}><b>${esc(w)}</b> Vérifie le règlement de ton district : il faut parfois un accord médical, ou ce n’est pas permis.</p>`; };
+document.addEventListener('change', (e) => { const s = e.target.closest?.('[data-rfp]'); if (!s) return; const n = s.form?.querySelector('.rfwarn'), w = rfWhy(s.dataset.rfp, s.value); if (n) { n.hidden = !w; n.querySelector('b').textContent = w; } });
+
 // Bloc de la page équipe (coach, bureau) : contact d'équipe et renforts
 export function teamExtra(tid) {
   const t = team(tid); if (!t) return '';
@@ -65,10 +72,10 @@ export function teamExtra(tid) {
   if (!(coachOf(tid) || isBoard())) return h;
   const L = (S.rfl || {})[tid];
   if (L === undefined) loadLists(tid);
-  h += `<div class="sec"><h2>Renforts</h2></div><div class="card"><p class="note">Un joueur de la catégorie juste en dessous peut renforcer l'équipe. Sa famille doit accepter : le joueur garde son équipe d'origine.</p>`;
+  h += `<div class="sec"><h2>Renforts</h2></div><div class="card"><p class="note">${fiche().renfortLibre ? "Un joueur de la même catégorie ou d'une catégorie plus jeune peut renforcer l'équipe, jamais l'inverse." : "Un joueur de la catégorie juste en dessous peut renforcer l'équipe."} Sa famille doit accepter : le joueur garde son équipe d'origine.</p>`;
   if (!L || L.list === null) return h + '<p class="empty">Chargement…</p></div>';
   h += (L.list || []).length ? `<div class="list">${L.list.map((r) => `<div class="row"><span class="g">${esc(r.label)}<small>${esc(r.team_name || '')} · ${STATE[r.state] || esc(r.state)}</small></span>${r.state === 'demande' ? `<button class="btn ghost small" data-act="rfremind" data-id="${r.id}">Relancer</button>` : ''}<button class="btn ghost small" data-act="rfremove" data-id="${r.id}">Retirer</button></div>`).join('')}</div>` : '<p class="empty">Aucun renfort.</p>';
-  h += `<form id="rff" data-id="${tid}" class="stack">${field('rfp', 'Proposer un joueur', `<select id="rfp" name="player" ${(L.cands || []).length ? '' : 'disabled'}>${(L.cands || []).map((x) => `<option value="${x.player_id}">${esc(x.label)} · ${esc(x.team_name)}</option>`).join('') || '<option value="">Aucun joueur à proposer</option>'}</select>`)}<button class="btn main" type="submit" ${(L.cands || []).length ? '' : 'disabled'}>Demander le renfort</button></form></div>`;
+  h += `<form id="rff" data-id="${tid}" class="stack">${field('rfp', 'Proposer un joueur', `<select id="rfp" name="player" data-rfp="${tid}" ${(L.cands || []).length ? '' : 'disabled'}>${(L.cands || []).map((x) => `<option value="${x.player_id}">${esc(x.label)} · ${esc(x.team_name)}</option>`).join('') || '<option value="">Aucun joueur à proposer</option>'}</select>`)}${rfWarn(tid, (L.cands || [])[0]?.player_id)}<button class="btn main" type="submit" ${(L.cands || []).length ? '' : 'disabled'}>Demander le renfort</button></form></div>`;
   return h;
 }
 
