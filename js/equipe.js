@@ -265,6 +265,7 @@ function importPage0(tid) {
     h += `<div class="card flat" style="${r.action === 'skip' ? 'opacity:.6' : ''}"><div class="grid2">${inp('first_name', 'Prénom')}${inp('last_name', 'Nom')}</div><div class="grid2">${inp('birth_date', 'Naissance', 'date')}${inp('licence', 'N° de licence')}</div>${(r.email || r.phone) && !I.noContacts ? `<div class="grid2">${inp('email', 'E-mail du parent', 'email')}${inp('phone', 'Téléphone du parent', 'tel')}</div>` : ''}`;
     if (inFile) h += '<span class="pill ko">Doublon dans la liste elle-même</span>';
     if (dups.length) h += dupCard(r, i, dups, tid);
+    if (r.action !== 'skip' && hooks.ageWarn) h += hooks.ageWarn(r.birth_date, S.teams.find((x) => x.id === tid) || {}, club()?.sport); // n° 380
     h += (I.one ? '' : `<button class="btn link" data-act="impdel" data-i="${i}" style="align-self:flex-start">Retirer cette ligne</button>`) + '</div>';
   });
   h += '</div>';
@@ -312,15 +313,16 @@ Object.assign(FORMS, {
     if (x.phone) { const p = normPhone(x.phone); if (!p) return toast('Le téléphone est à vérifier : 10 chiffres.'); x.phone = p; }
     x.email = x.email.toLowerCase(); I.rows = [{ ...x, club: '' }]; I.matches = {}; I.map = null; I.sheets = null; I.photo = false; I.noContacts = false;
     if (!(await checkImport(true))) { I.rows = null; return; } // recherche de doublons impossible : rien n'est créé, le formulaire reste
+    if (hooks.ageWarn?.(x.birth_date, S.teams.find((y) => y.id === I.tid) || {}, club()?.sport)) return render(); // n° 380 : l'âge ne va pas avec l'équipe, on le montre avant d'ajouter
     if ((I.matches[0] || []).length) return render(); // ressemble à une fiche du club : on tranche avant d'enregistrer
     await ACTIONS.impok(); if (S.imp) S.imp.rows = null; // refus de la base : retour au formulaire rempli
   },
   teamnew: async (v) => {
     const nm = (v.name || '').trim() || autoName(v.category, v.gender);
-    if (!nm) return toast('Choisis une catégorie ou donne un nom.');
-    if (await run(sb.from('teams').insert({ club_id: S.clubId, name: nm, category: v.category || nm, gender: v.gender || '', season: SEASON }), 'Équipe créée en préparation : rends-la visible quand elle est prête.')) { S.tcreate = false; await refresh(); } // n° 132 : le formulaire se replie après la création
+    if (!catsFor(club()?.sport).includes(v.category)) return toast('Choisis la catégorie de l’équipe.'); // n° 380
+    if (await run(sb.from('teams').insert({ club_id: S.clubId, name: nm, category: v.category, gender: v.gender || '', season: SEASON }), 'Équipe créée en préparation : rends-la visible quand elle est prête.')) { S.tcreate = false; await refresh(); } // n° 132 : le formulaire se replie après la création
   },
-  teamedit: async (v, f) => { if (await run(sb.from('teams').update({ name: (v.name || '').trim() || teamName(f.dataset.id), category: v.category || '', gender: v.gender || '' }).eq('id', f.dataset.id), 'Équipe enregistrée.')) await refresh(); },
+  teamedit: async (v, f) => { if (!v.category) return toast('Choisis la catégorie de l’équipe.'); if (await run(sb.from('teams').update({ name: (v.name || '').trim() || teamName(f.dataset.id), category: v.category || '', gender: v.gender || '' }).eq('id', f.dataset.id), 'Équipe enregistrée.')) await refresh(); },
   teamslots: async (v, f) => { if (await run(sb.from('teams').update({ slots: v.slots || '' }).eq('id', f.dataset.id), 'Créneaux enregistrés.')) await refresh(); },
   coachf: async (v, f) => { if (!v.user) return toast('Choisis un adulte du club.'); if (await run(sb.rpc('set_team_coach', { p_team: f.dataset.id, p_user: v.user, p_assistant: v.kind === 'assistant', p_referent: v.kind === 'referent' }), v.kind === 'referent' ? 'Référent nommé.' : 'Coach nommé.')) { delete (S.ccands || {})[f.dataset.id]; await refresh(); } },
 });

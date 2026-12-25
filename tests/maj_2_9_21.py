@@ -84,7 +84,7 @@ with sync_playwright() as p:
        fix:[im.catFix('U7 (baby)','Football'),im.catFix('M17','Football'),im.catFix('Masters','Football'),im.catFix('U12','Football'),im.catFix('U17','Volley-ball')],
        mots:[sp.enLieu('Gymnases du club, le gymnase','Football'),sp.enLieu('Gymnases du club','Handball'),sp.enLieu('Gymnase','')]}""")
     check('373 · catégories de la FFF et postes', r['cats'] == ['U7','U9','U10','U11','U12','U13','U14','U15','U16','U17','U18','U19','Seniors','Vétérans','Loisirs'] and r['postes'] == 8 and not r['mod']['carnet'] and not r['mod']['classement'])
-    check('373 · sport ouvert, ballon, fédération ; les autres reconnues comme avant', 'handball et football' in r['ph'] and r['ball'] == 'img/ballon-foot.svg' and r['fed'] == 'FFF' and r['hb'] == 'FFHandball' and r['bb'] == 'FFBB')
+    check('373 · sport ouvert, ballon, fédération ; les autres reconnues comme avant', 'football' in r['ph'] and r['ball'] == 'img/ballon-foot.svg' and r['fed'] == 'FFF' and r['hb'] == 'FFHandball' and r['bb'] == 'FFBB')
     check('373 · import : U6 → U7, U8 → U9, U20 → U19, toutes les autres années gardées', r['foot'] == ['U7','U7','U9','U9','U10','U12','U14','U17','U19','U19','Seniors','Vétérans','Loisirs'])
     check('373 · import basket et hand : comme avant', r['basket'] == ['U7 (baby)','U18','U21','U13','Seniors'] and r['hand'] == ['U7','U18','Baby hand'])
     check('373 · catégorie d’un autre sport corrigée', r['fix'] == ['U7','U17','Vétérans','','M18'])

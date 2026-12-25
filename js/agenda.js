@@ -5,6 +5,7 @@ import {
   toLocalInput, fmtDay, plural, download, norm, follows, hooks, hasArea, myMem, isPresident,
   SEASON, durOf, endOf, timeRange, fmtDur, DEF_DUR, fmtShort, team, G } from './core.js';
 import { backAfterDelete, fiche } from './core.js';
+import { placeAge } from './sports.js'; // n° 380
 import { icon, dayBadge, delBtn, field, crest, ball } from './ui.js';
 import { plansForEvent, fmtMin, courtSvg, openPlanForEvent } from './coach.js';
 import { missionsBlock, myMissionLabel } from './vie.js';
@@ -515,12 +516,11 @@ function announced(p, eid) {
   return r.some((x) => x.answer === 'oui') ? 'oui' : r.some((x) => x.answer === 'non') ? 'non' : '';
 }
 const ROLL_TYPES = ['Entraînement', 'Plateau', 'Match', 'Tournoi'];
-// Catégorie d'âge affichée sur la tuile : U (basket) ou M (volley) + (année de fin de saison − année de naissance)
-function ageCat(p) {
+// n° 380 (Gaël, 25 décembre 2026) : la tuile dit l'année dans la catégorie de l'équipe (« 1re année »), ou « Surclassé M12 » ; la règle est dans js/sports.js
+function ageCat(p, e) {
   if (!p.birth_date) return '';
-  const t = S.teams.find((x) => x.id === p.team_id), end = +(String(t?.season || SEASON).split('-')[1] || new Date().getFullYear());
-  const n = end - +p.birth_date.slice(0, 4);
-  return n > 0 && n < 21 ? fiche().lettre + n : ''; // bêta 1.17.0 (audit 21c, 2.3) : M au volley
+  const ts = evTeams(e), id = ts.includes(p.team_id) ? p.team_id : ts.find((x) => S.pteams.some((y) => y.player_id === p.id && y.team_id === x)) || ts[0];
+  const t = S.teams.find((x) => x.id === id); return t ? placeAge(p.birth_date, t, club()?.sport, t.season || SEASON).label : '';
 }
 // Six états, toujours couleur + icône : oui (jaune) · non (gris) · sans réponse (pointillé orange) · présent (bleu) · retard (bleu pâle) · absent (fin)
 function tileState(p, eid, ended) {
@@ -585,8 +585,8 @@ export function appelPage(eid, strip) {
   if (!A.done) h += `<button class="btn main" data-act="appall">${icon('check', 20, 'currentColor', 3)}Les annoncés présents sont là</button><div class="btns"><button class="btn ghost small" data-act="appnone">Tout décocher</button><button class="btn ghost small" data-act="appevery">Tout le monde présent</button></div>`;
   else h += `<p class="note">Appel rouvert : touche un joueur arrivé après l'appel pour le noter en retard (heure du toucher). Un second toucher annule.</p>`;
   h += `<div class="tiles9" role="group" aria-label="Joueurs">${states.map(([p, s]) => {
-    const cat = ageCat(p), arr = s === 'late' && A.arr[p.id] ? hm(new Date(A.arr[p.id])) : '';
-    return `<button class="tile9 t-${s}" data-act="apptap" data-id="${p.id}" aria-pressed="${s === 'pres' || s === 'late'}" aria-label="${esc(pname(p))} · ${TILE_LABEL[s]}${arr ? ' à ' + arr : ''}"><span class="ti">${s === 'late' ? CLOCK : TILE_ICON[s]}</span>${cat ? `<span class="tc">${esc(cat)}</span>` : ''}<b>${esc(p.first_name)}</b><small>${esc(p.last_name || '')}</small>${arr ? `<span class="ta">Arrivé ${esc(arr)}</span>` : ''}</button>`;
+    const cat = ageCat(p, e), arr = s === 'late' && A.arr[p.id] ? hm(new Date(A.arr[p.id])) : '';
+    return `<button class="tile9 t-${s}" data-act="apptap" data-id="${p.id}" aria-pressed="${s === 'pres' || s === 'late'}" aria-label="${esc(pname(p))} · ${TILE_LABEL[s]}${arr ? ' à ' + arr : ''}${cat ? ' · ' + esc(cat) : ''}"><span class="ti">${s === 'late' ? CLOCK : TILE_ICON[s]}</span>${cat ? `<span class="tc">${esc(cat).replace(/^Surclassé/, 'Surcl<i class="tcl">assé</i><i class="tcc">.</i>')}</span>` : ''}<b>${esc(p.first_name)}</b><small>${esc(p.last_name || '')}</small>${arr ? `<span class="ta">Arrivé ${esc(arr)}</span>` : ''}</button>`;
   }).join('')}</div>`;
   if (A.late) {
     const p = pl(A.late), t = A.arr[A.late] ? new Date(A.arr[A.late]) : new Date();

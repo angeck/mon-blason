@@ -3,7 +3,7 @@
 // (« U11 F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin »). Une ligne par équipe ou par créneau : les lignes d'une même équipe sont regroupées.
 // Aucune donnée n'est envoyée ici, aucun nom de personne n'est attendu. Fichier sans dépendance (testé par tests/import.test.mjs).
 // n° 368 : les catégories viennent de la fiche de chaque sport (js/sports.js, sans dépendance non plus)
-import { SPORTS, ficheSport } from './sports.js';
+import { SPORTS, ficheSport, catDeAge } from './sports.js';
 export const CATS = [...new Set(SPORTS.flatMap((s) => ficheSport(s).cats))];
 // bêta 1.15.0 · n° 336 : catégories du sport du club ; une catégorie de l'autre sport (U13 dans un club de volley, M13 au basket) est refusée,
 // avec la catégorie qui lui correspond proposée (U13 → M13, Vétérans → Masters, et l'inverse)
@@ -19,6 +19,15 @@ export function catFix(cat, sport) {
   if (cat === 'Vétérans' && L.includes('Masters')) return 'Masters';
   if (cat === 'Masters' && L.includes('Vétérans')) return 'Vétérans';
   return '';
+}
+// n° 380 : une équipe nouvelle a toujours une catégorie de la liste de son sport. catHint = la catégorie à proposer (« U14 » au basket → U15, « M13 » au rugby → M14)
+export const catOk = (cat, sport) => catsOf(sport).includes(cat);
+export function catHint(cat, sport, genre = '') {
+  if (!cat || catOk(cat, sport)) return '';
+  const f = catFix(cat, sport); if (f) return f;
+  const n = +(/^[UM](\d{1,2})\b/.exec(cat)?.[1] || 0), L = catsOf(sport);
+  if (n) return catDeAge(n, sport, genre) || catDeAge(n, sport, 'Masculine');
+  return /^(Vétérans|Masters)$/.test(cat) && L.includes('Loisirs') ? 'Loisirs' : '';
 }
 // Nom proposé d'après la catégorie et le genre (même règle que autoName de equipe.js, n° 28)
 export const autoName = (cat, gen) => ((cat || '').replace(' (baby)', '') + (gen === 'Féminine' ? ' F' : gen === 'Masculine' ? ' M' : '')).trim();
@@ -63,8 +72,8 @@ function teamCategory0(t) {
 export function teamGender(t) {
   const s = strip(t);
   if (/\bmixte?s?\b/.test(s)) return 'Mixte';
-  if (/\b(feminine?s?|filles?|fem|dames|femmes)\b/.test(s) || /\bu\s?\d{1,2}\s?f\b/.test(s) || /(^|\s)f$/.test(s)) return 'Féminine';
-  if (/\b(masculins?e?s?|garcons?|gars|masc|hommes)\b/.test(s) || /\bu\s?\d{1,2}\s?m\b/.test(s) || /(^|\s)m$/.test(s)) return 'Masculine';
+  if (/\b(feminine?s?|filles?|fem|dames|femmes)\b/.test(s) || /\b[um]\s?\d{1,2}\s?f\b/.test(s) || /(^|\s)f$/.test(s)) return 'Féminine';
+  if (/\b(masculins?e?s?|garcons?|gars|masc|hommes)\b/.test(s) || /\b[um]\s?\d{1,2}\s?m\b/.test(s) || /(^|\s)m$/.test(s)) return 'Masculine';
   return '';
 }
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
@@ -83,7 +92,7 @@ const cellText = (c) => {
   if (d.getFullYear() <= 1900) return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   return new Date(c.getTime() + 12 * 3600e3).toISOString().slice(0, 10);
 };
-function toRows(input) {
+export function toRows(input) {
   if (Array.isArray(input)) return input.map((r) => (Array.isArray(r) ? r : [r]).map(cellText));
   return String(input || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : /\s\|\s/.test(l) ? l.split('|') : [l]).map((c) => c.trim()));
 }

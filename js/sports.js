@@ -89,6 +89,30 @@ export const FICHES_SPORT = {
       grille: 'U9;150;45&#10;U11;160;45&#10;Équipe Reines;200', age: 'U11',
       resultats: ['Seniors · 2 – 1 · Victoire', 'U13 · 1 – 3 · Défaite', 'U11 · 4 – 2 · Victoire'] },
   },
+  // bêta 2.9.22 · n° 379 : rugby (FFR 2026-2027, article 239 ; sources : claude/85b). Carnet du coach pas encore prêt, comme au hand et au foot.
+  // « ages » = âges couverts (année de fin de saison moins année de naissance) quand ils ne se déduisent pas de la liste ; « agesG » = équipe masculine ;
+  // « parGenre » = catégories propres aux filles (F) et aux garçons (G) ; « rappel » = la phrase sous un renfort à signaler.
+  'Rugby': {
+    court: 'Rugby', mot: 'rugby', rx: /rugby/i, ballon: 'rugby', lieu: 'terrain',
+    lettre: 'M', cats: ['Baby rugby', 'M6', 'M8', 'M10', 'M12', 'M14', 'M15', 'M16', 'M18', 'M19', 'Seniors', 'Loisirs'],
+    ages: { M6: [5, 6], M14: [13, 14], M15: [13, 15], M16: [15, 16], M18: [16, 18], M19: [17, 19] }, agesG: { M15: [15, 15], M18: [17, 18] },
+    parGenre: { F: ['M15', 'M18'], G: ['M14', 'M16', 'M19'] },
+    renfortLibre: true, rappel: 'Au rugby, monter de catégorie demande l’accord de la fédération.',
+    feds: ['FFR'], fedRx: /\bffr\b|rugby/i, sets: false,
+    modules: { carnet: false, classement: false },
+    bientot: { mot: 'rugby', dessin: `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-6 -12 212 130"><rect x="-6" y="-12" width="212" height="130" fill="#2F5BFF"/><rect x="0" y="-2.9" width="200" height="22.9" fill="#1F47DB"/><g fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M0 112V-2.9H200V112M0 112H200M0 20H200M0 82.9H200"/><path stroke-dasharray="6 5" stroke-width="1.4" d="M14.3 34.3H185.7M14.3 23.0V110M42.9 23.0V110M157.1 23.0V110M185.7 23.0V110"/></g><path d="M92.0 20V-9M108.0 20V-9M92.0 9H108.0" fill="none" stroke="#FFC93C" stroke-width="3.4" stroke-linecap="round"/></svg>` },
+    postes: ['Pilier', 'Talonneur', 'Deuxième ligne', 'Troisième ligne aile', 'Numéro 8', 'Demi de mêlée', 'Demi d’ouverture', 'Centre', 'Ailier', 'Arrière'],
+    tags: [], gestes: ['p', 'd'], ecran: false, adverse: 'Adversaire', plus: [], poseY: 320, tactique: 'Lancement de jeu',
+    terrain: `<rect x="14" y="10" width="332" height="470" ${L}/><path d="M14 48H346M14 152H346" ${L}/><path d="M38 72H322" ${L} stroke-dasharray="7 6"/><path d="M167 48V14M193 48V14M167 34H193" fill="none" stroke="#11162E" stroke-width="3.2"/>`,
+    petit: `<rect x="4" y="4" width="92" height="62" ${M}/><path d="M4 14H96M4 42H96" ${M}/><path d="M46 14V5M54 14V5M46 10H54" fill="none" stroke="#0B2416" stroke-width="1.2"/>`,
+    balle: '<ellipse rx="8" ry="5.2" transform="rotate(-35)" fill="#FFC93C" stroke="#11162E" stroke-width="1.4"/>',
+    depart: { joueurs: [['a1', '1', 180, 300], ['a2', '2', 300, 190]], balle: [192, 292] },
+    departTac: { joueurs: [['a1', '9', 90, 300], ['a2', '10', 150, 340], ['a3', '12', 210, 370], ['a4', '13', 270, 400], ['a5', '14', 325, 430]], balle: [102, 292] },
+    ex: { team: 'Ex. M14, Les Mousquetaires', group: 'Ex. M10 · Parents et coachs', lead: 'Ex. Le rugby pour tout le monde, dès 3 ans.', action: 'ex. École de rugby',
+      list: 'M12 ; Mercredi 14 h – 15 h 30 ; stade Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; terrain des Prés', cats: 'M10, M14, Seniors…',
+      grille: 'M10;150;45&#10;M12;160;45&#10;Équipe Loisirs;120', age: 'M12',
+      resultats: ['Seniors · 24 – 17 · Victoire', 'M16 · 10 – 15 · Défaite', 'M19 · 31 – 12 · Victoire'] },
+  },
 };
 
 // Sport sans fiche : rien d'inventé (ni panier, ni poste, ni classement), Carnet du coach fermé
@@ -116,6 +140,34 @@ export function ficheSport(sport) {
 // n° 373 : « gymnase(s) » devient le mot du sport (« terrain(s) » au football) ; basket, volley, hand : inchangé. Texte de l'application seulement,
 // jamais ce qu'une personne a écrit. Deux mots masculins qui commencent par une consonne : les phrases restent justes.
 export const enLieu = (s, sport) => { const w = ficheSport(sport).lieu; return !w ? s : String(s ?? '').replace(/(g)ymnase/gi, (m, g) => (g === 'G' ? w[0].toUpperCase() + w.slice(1) : w)); };
+// ---------- n° 380 : l'âge et la catégorie, une seule règle pour tous les sports ----------
+const numCat = (c) => +(/^[UM](\d{1,2})\b/.exec(c || '')?.[1] || 0);
+// Âges couverts par une catégorie : [min, max] ; null = pas d'âge (Seniors, Loisirs, Baby…). Sans « ages » dans la fiche : du nombre d'avant + 1 au nombre écrit
+export function agesDe(cat, sport, genre = '') {
+  const f = ficheSport(sport), n = numCat(cat); if (!n || !f.cats.includes(cat)) return null;
+  const own = (genre === 'Masculine' && f.agesG?.[cat]) || f.ages?.[cat]; if (own) return own;
+  const av = Math.max(0, ...f.cats.map(numCat).filter((x) => x && x < n));
+  return [av ? av + 1 : n - 1, n];
+}
+export const ageSaison = (naissance, saison) => { const y = +String(naissance || '').slice(0, 4), fin = +(String(saison || '').split('-')[1] || 0); return y && fin ? fin - y : 0; };
+// La catégorie de cet âge ; '' si on ne sait pas la dire sans se tromper (au rugby, 15 ans dans une équipe mixte : M16 ou M15 F)
+export function catDeAge(n, sport, genre = '') {
+  const f = ficheSport(sport);
+  const un = (g) => { const hors = f.parGenre ? f.parGenre[g === 'Féminine' ? 'G' : 'F'] : []; return f.cats.find((c) => { const a = !hors.includes(c) && agesDe(c, sport, g); return a && n >= a[0] && n <= a[1]; }) || ''; };
+  if (!f.parGenre || genre === 'Féminine' || genre === 'Masculine') return un(genre);
+  const a = un('Féminine'), b = un('Masculine'); return a === b ? a : '';
+}
+// Où se place un joueur dans une équipe : dans l'âge (1re, 2e, 3e année), plus jeune, plus âgé. « label » = la tuile de l'appel ; « signal » = à dire à l'import
+export function placeAge(naissance, equipe, sport, saison) {
+  const n = ageSaison(naissance, saison || equipe?.season), g = equipe?.gender || '', a = agesDe(equipe?.category, sport, g);
+  if (!(n > 0) || !a) return { ou: '', label: '', cat: '', signal: false };
+  const un = a[0] === a[1];
+  if (n >= a[0] && n <= a[1]) return { ou: 'dans', label: un ? equipe.category : n - a[0] ? n - a[0] + 1 + 'e année' : '1re année', cat: equipe.category, signal: false };
+  const cat = catDeAge(n, sport, g);
+  if (n > a[1]) return { ou: 'plus', label: cat, cat, signal: true };
+  const c = cat && agesDe(cat, sport, g), seul = c && c[0] === c[1];
+  return { ou: 'moins', label: !cat ? '' : seul ? cat : 'Surclassé ' + cat, cat, signal: (!un || a[1] - n > 2) && ficheSport(sport).cats.some((x) => (agesDe(x, sport, g) || a)[0] < a[0]) }; // une catégorie d'un an réunit souvent deux années (foot) : signalé au-delà de deux ans
+}
 export const moduleSport = (k, sport) => ficheSport(sport).modules[k] !== false;    // « carnet », « classement »
 // « basket et volley » ; à trois : « basket, volley et handball »
 export const sportsEnPhrase = () => { const l = SPORTS.map((k) => FICHES_SPORT[k].mot); return l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l.join(''); };

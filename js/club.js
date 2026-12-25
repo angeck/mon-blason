@@ -20,7 +20,7 @@ function teamPick(m) {
   if (!m.team_id && ['coach', 'joueur', 'parent'].includes(m.role)) {
     const v = (S.vt || {})[m.id] || '';
     h += field('vt' + m.id, 'Équipe à attribuer en validant', `<select id="vt${m.id}" data-vt="${m.id}"><option value="">Aucune pour l'instant</option>${S.teams.map((t) => `<option value="${t.id}" ${v === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}${isBoard() ? `<option value="new" ${v === 'new' ? 'selected' : ''}>+ Créer une nouvelle équipe</option>` : ''}</select>`);
-    if (v === 'new') h += field('vn' + m.id, 'Nom de la nouvelle équipe', `<input id="vn${m.id}" data-vn="${m.id}" value="${esc((S.vn || {})[m.id] || '')}" placeholder="Ex. Reines">`);
+    if (v === 'new') h += field('vn' + m.id, 'Nom de la nouvelle équipe', `<input id="vn${m.id}" data-vn="${m.id}" value="${esc((S.vn || {})[m.id] || '')}" placeholder="Ex. Reines">`) + field('vc' + m.id, 'Catégorie', `<select id="vc${m.id}" data-vc="${m.id}"><option value="">Choisis…</option>${catsFor(club()?.sport).map((c) => `<option ${(S.vc || {})[m.id] === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`); // n° 380
   }
   const kid = hooks.pendKid ? hooks.pendKid(m) : null; // bêta 1.14.0 · n° 333 : l'enfant est choisi dans la demande, la fiche est connue
   if (kid) return h + kid;
@@ -294,7 +294,7 @@ Object.assign(ACTIONS, {
     const txt = `Rejoins ${c.name} sur ${BRAND.name} : ${link}\n(Code du club, si on te le demande : ${c.join_code})`; if (navigator.share) { try { await navigator.share({ title: BRAND.name, text: txt }); } catch { /* annulé */ } } else { try { await navigator.clipboard.writeText(txt); toast('Invitation copiée.'); } catch { toast(txt); } } },
   mok: async (el, d) => {
     let t = (S.vt || {})[d.id] || null;
-    if (t === 'new') { const nm = ((S.vn || {})[d.id] || '').trim(); if (!nm) return toast('Donne un nom à la nouvelle équipe.'); const x = await run(sb.from('teams').insert({ club_id: S.clubId, name: nm, category: nm, season: SEASON }).select().single()); if (!x) return; t = x.id; }
+    if (t === 'new') { const nm = ((S.vn || {})[d.id] || '').trim(); if (!nm) return toast('Donne un nom à la nouvelle équipe.'); const cat = (S.vc || {})[d.id]; if (!cat) return toast('Choisis la catégorie de la nouvelle équipe.'); const x = await run(sb.from('teams').insert({ club_id: S.clubId, name: nm, category: cat, season: SEASON }).select().single()); if (!x) return; t = x.id; }
     if (await run(sb.rpc('validate_membership', { mid: d.id, p_team: t, p_player: (S.vpl || {})[d.id] || null }), 'Demande validée.')) { if (S.vt) delete S.vt[d.id]; await refresh(); }
   },
   mno: async (el, d) => { if (await run(sb.from('memberships').delete().eq('id', d.id), 'Demande refusée.')) await refresh(); },
@@ -342,6 +342,7 @@ Object.assign(FORMS, {
 });
 INPUTS.push((t) => {
   if (t.dataset.cq) { S[t.dataset.cq] = t.value; const pos = t.selectionStart; render(true); const n = document.getElementById(t.id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch { /* */ } } return true; }
+  if (t.dataset.vc) { S.vc = S.vc || {}; S.vc[t.dataset.vc] = t.value; return true; }
   if (t.dataset.vn) { S.vn = S.vn || {}; S.vn[t.dataset.vn] = t.value; return true; }
   if (t.dataset.fimp) { S.fimpText = t.value; return true; }
   return false;

@@ -369,6 +369,7 @@ button.pill.armed{background:var(--pc-non-texte);color:var(--pc-papier)}
 .tile9 small{font-size:12px;font-weight:700;font-variant:small-caps;text-transform:lowercase;letter-spacing:.04em;overflow-wrap:anywhere}
 .tile9 .ti{position:absolute;top:6px;left:9px;font-weight:800;font-size:16px;line-height:1;display:flex}
 .tile9 .tc{position:absolute;top:7px;right:9px;font-size:12px;font-weight:700}
+.tile9 .tc i{font-style:normal}.tcc{display:none}@media (max-width:599px){.tcl{display:none}.tcc{display:inline}} /* n° 380 : « Surcl. M12 » au téléphone */
 .tile9 .ta{font-size:12px;font-weight:700;color:var(--pc-action);margin-top:2px}
 .t-yes{background:var(--pc-jaune)}.tile9.t-yes{color:var(--pc-encre)}
 .t-no{background:var(--pc-trait);color:var(--pc-texte-doux);box-shadow:inset 0 3px 6px rgba(17,22,46,.18)}.tile9.t-no{color:var(--pc-texte-doux)}

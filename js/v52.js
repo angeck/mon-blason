@@ -55,9 +55,9 @@ function helpersBlock(tid) {
 const helperHome = () => (S.myHelp || []).map((x) => `<div class="card lift"><div class="kick">Aide coach</div><p>Tu aides le coach de l'équipe <b>${esc(x.team_name)}</b>. Tu vois les noms des joueurs et des coachs de cette équipe, rien de plus.</p><button class="btn ghost" data-act="team" data-id="${x.team_id}">Voir l'équipe</button></div>`).join('');
 
 // n° 373 · football : avertir sans bloquer (plus de deux ans d'écart, ou Seniors avant U18) ; l'accord médical et le nombre maximum restent au club
-const RFW = { ecart: 'Plus de deux ans d’écart avec cette équipe.', senior: 'Ce joueur est encore en jeunes, avant U18.' };
+const RFW = { ecart: 'Plus de deux ans d’écart avec cette équipe.', senior: 'Ce joueur est encore en jeunes, avant U18.', plus_jeune: 'Ce joueur est plus jeune que la catégorie de cette équipe.', avant18: 'Ce joueur n’a pas encore 18 ans.' }; // les deux derniers : rugby, n° 379
 const rfWhy = (tid, pid) => RFW[(S.rfl || {})[tid]?.checks?.[pid]] || '';
-const rfWarn = (tid, pid) => { const w = rfWhy(tid, pid); return !fiche().renfortLibre ? '' : `<p class="note recoerr rfwarn" role="status" ${w ? '' : 'hidden'}><b>${esc(w)}</b> Vérifie le règlement de ton district : il faut parfois un accord médical, ou ce n’est pas permis.</p>`; };
+const rfWarn = (tid, pid) => { const w = rfWhy(tid, pid); return !fiche().renfortLibre ? '' : `<p class="note recoerr rfwarn" role="status" ${w ? '' : 'hidden'}><b>${esc(w)}</b> ${fiche().rappel || 'Vérifie le règlement de ton district : il faut parfois un accord médical, ou ce n’est pas permis.'}</p>`; };
 document.addEventListener('change', (e) => { const s = e.target.closest?.('[data-rfp]'); if (!s) return; const n = s.form?.querySelector('.rfwarn'), w = rfWhy(s.dataset.rfp, s.value); if (n) { n.hidden = !w; n.querySelector('b').textContent = w; } });
 
 // Bloc de la page équipe (coach, bureau) : contact d'équipe et renforts
