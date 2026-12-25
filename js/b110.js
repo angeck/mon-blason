@@ -11,7 +11,7 @@
 // Rappel : chaque droit est vérifié par la base ; l'écran n'est qu'un confort. Rien ici n'ouvre une donnée de plus.
 import {
   S, sb, esc, hooks, ACTIONS, FORMS, render, run, toast, refresh, club, isPresident, hasArea, FONCTIONS, fl, name, plural, fmtShort,
-  evTeams, team, teamName, toValidate, SEASON, catsFor, active, canAllStats, armed, isArmed,
+  evTeams, team, teamName, toValidate, SEASON, catsFor, coachIdsOf, active, canAllStats, armed, isArmed,
 } from './core.js';
 import { icon, crest } from './ui.js';
 import { missing } from './vie.js';
@@ -35,7 +35,6 @@ export const eur = (n) => (Math.round((+n || 0) * 100) / 100).toLocaleString('fr
 const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
 export const live = () => S.teams.filter((t) => !t.deleted_at && t.state !== 'Archivée');
 const ownPlayers = () => S.players.filter((p) => !p.from_partner && !p.deleted_at);
-const coachIdsOf = (tid) => [...new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active' && m.team_id === tid).map((m) => m.user_id))];
 export const holderOf = (f) => [...new Set(S.members.filter((m) => m.role === 'bureau' && m.status === 'active' && m.fonction === f).map((m) => m.user_id))];
 const presId = () => (S.members.find((m) => m.role === 'president' && m.status === 'active') || {}).user_id;
 const isVP = () => active().some((m) => m.role === 'bureau' && m.fonction === 'Vice-président');

@@ -6,7 +6,7 @@ import {
   S, sb, esc, hooks, run, toast, render, refresh, armed, isArmed, ACTIONS, club, isBoard, isPresident, hasArea, myFonctions, fl,
   team, teamName, name, plural, fmtShort, evTeams, toValidate, NEXT_SEASON, SEASON, passSeason,
 } from './core.js';
-import { entTag } from './core.js';
+import { entTag, coachIdsOf } from './core.js';
 import { icon } from './ui.js';
 import { upcoming } from './agenda.js';
 import { pendRows, licencesBlock, namesToCheck, feesBlock, teamsBlock, membersBlock, exportMembers, exportBtn, effectifsBlock, brandBlock } from './club.js';
@@ -244,7 +244,7 @@ const BODY = {
   // n° 152 : les coachs sont dans l'onglet Équipes (demandes de coachs, coach de chaque équipe, « Nommer » sur la fiche)
   equipes: () => {
     const req = toValidate().filter((m) => m.role === 'coach');
-    const rows = live().map((t) => { const cs = [...new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active' && m.team_id === t.id).map((m) => m.user_id))]; return `<button class="row" data-act="tsopen" data-id="${t.id}"><span class="g">${esc(t.name)}${t.state === 'Fantôme' ? ' · en préparation' : ''}${entTag(t.id)}<small>${cs.length ? esc(cs.map(name).join(', ')) : 'Sans coach'}</small></span><span class="pill ${cs.length ? 'blue' : 'wait'}" style="flex:none">${cs.length ? 'Coachs' : 'Nommer'}</span></button>`; }).join('');
+    const rows = live().map((t) => { const cs = coachIdsOf(t.id); return `<button class="row" data-act="tsopen" data-id="${t.id}"><span class="g">${esc(t.name)}${t.state === 'Fantôme' ? ' · en préparation' : ''}${entTag(t.id)}<small>${cs.length ? esc(cs.map(name).join(', ')) : 'Sans coach'}</small></span><span class="pill ${cs.length ? 'blue' : 'wait'}" style="flex:none">${cs.length ? 'Coachs' : 'Nommer'}</span></button>`; }).join('');
     return [blk('demandes', 'Demandes de coachs', req.length ? `<div class="sec"><h2>Demandes de coachs</h2><span class="pill wait">${req.length}</span></div><div class="card lift">${pendRows(req)}</div>` : ''),
       blk('coachs', 'Coachs par équipe', `<div class="sec"><h2>Coachs par équipe</h2></div><div class="card"><div class="list">${rows || '<p class="empty">Aucune équipe.</p>'}</div></div><p class="note">Touche une équipe pour nommer son coach ou un coach assistant.</p><button class="btn" data-act="choursb">${icon('check', 20)}Heures des coachs</button>`),
       blk('outils', 'Créer, importer, doublons', teamToolsBlock()), blk('equipes', 'Équipes', teamsBlock())]; // bêta 1.15.1 · n° 337 : l'effectif du club et « Ajouter des joueurs » passent dans l'onglet Effectif
@@ -359,7 +359,7 @@ const APERCU = {
     const coachs = new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active').map((m) => m.user_id)).size;
     const ex = exosForCounts(), clubEx = ex ? ex.filter((e) => e.club_id === S.clubId && e.sharing !== 'me' && !e.deleted_at).length : null;
     const pres = Object.fromEntries(presenceByTeam().map((x) => [x.t.id, x]));
-    const coachOfT = (t) => [...new Set(S.members.filter((m) => m.role === 'coach' && m.status === 'active' && m.team_id === t.id).map((m) => m.user_id))];
+    const coachOfT = (t) => coachIdsOf(t.id);
     return {
       todo: [{ n: req.length, l: 'Demandes de coachs', s: '', act: 'ftab', attrs: go('equipes') }, { n: nc.length, l: nc.length > 1 ? 'Équipes sans coach' : 'Équipe sans coach', s: nc.slice(0, 3).map((t) => t.name).join(' · '), act: 'ftab', attrs: go('equipes') }, { n: cc.exos || 0, l: 'Exercices à valider', s: '', act: 'cexos', attrs: 'data-tab="club"' }, { n: dupGroups().length, l: 'Doublons d’équipes', s: '', act: 'ftab', attrs: go('equipes') }, { n: ghost.length, l: 'Équipes en préparation', s: '', act: 'ftab', attrs: go('equipes'), hot: false }],
       cards: [presenceCard(klink('Équipes', 'ftab', go('equipes'))),

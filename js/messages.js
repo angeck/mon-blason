@@ -4,6 +4,7 @@ import { showImage } from './docview.js'; // bêta 1.5.1 · n° 285
 import { S, sb, esc, run, toast, render, refresh, armed, isArmed, ACTIONS, FORMS, INPUTS, CHANGES, ROLES, isBoard, isPresident, name, nick, teamName, fmtShort, loadGroup, parentsOf, playersOfTeam, plural, norm, hooks } from './core.js';
 import { backAfterDelete, team, sportEx } from './core.js';
 import { icon, delBtn, field } from './ui.js';
+import { fileHtml, attHtml, uploadMini, dropAtt } from './pj.js'; // bêta 2.9.18 · n° 372
 
 export const grp = (id) => S.groups.find((g) => g.id === id);
 export function scrollEnd() { setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30); }
@@ -86,16 +87,15 @@ async function uploadFiles(groupId, list) {
     const path = `${groupId}/${crypto.randomUUID()}-${safeName(f.name)}`;
     const { error } = await sb.storage.from('message-files').upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
     if (error) { toast(`Envoi impossible pour « ${f.name} » : type de fichier ou taille refusés.`); return null; }
-    out.push({ path, name: String(f.name).slice(0, 120), size: f.size, type: f.type || '' });
+    out.push({ path, name: String(f.name).slice(0, 120), size: f.size, type: f.type || '', ...(await uploadMini(groupId, f)) });
   }
   return out;
 }
-const kb = (n) => (n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko');
 function bubble(m) {
   const mine = m.user_id === S.me.id, files = m.files || [];
   const auto = files.length && m.body === '📎 ' + files.map((f) => f.name).join(', ').slice(0, 1990);
   return `<div class="bub ${mine ? 'me' : ''}">${mine ? '' : `<div class="who">${esc(nick(m.user_id))}</div>`}${m.forwarded_by ? `<div class="fwd">Transféré par ${esc(mine ? 'toi' : nick(m.user_id))} · message de ${esc(m.forwarded_by)}</div>` : ''}${auto ? '' : `<div>${esc(m.body)}</div>`}
-  ${files.map((f) => `<button type="button" class="file" data-act="msgfile" data-path="${esc(f.path)}" data-name="${esc(f.name)}">📎 <span>${esc(f.name)}</span> <small>${kb(f.size || 0)}</small></button>`).join('')}
+  ${files.map(fileHtml).join('')}
   <div class="when">${esc(fmtShort(m.created_at))} · <button type="button" class="linkbtn" data-act="msgfwd" data-id="${m.id}">Transférer</button>${mine ? '' : ` · <button type="button" class="linkbtn" data-act="msgrep" data-id="${m.id}">Signaler</button>`}</div></div>`;
 }
 export function forwardPage() {
@@ -117,7 +117,7 @@ export function groupPage(id) {
   h += `<details class="card"><summary>${plural(S.gmembers.length, 'membre')}</summary><div class="det">${S.gmembers.map((x) => esc(name(x.user_id))).join(', ')}</div></details>`;
   h += S.polls.map(pollCard).join('');
   h += '<div class="msgs">' + (S.msgs.length ? S.msgs.map(bubble).join('') : '<p class="empty">Écris le premier message.</p>') + '</div>';
-  h += (S.msgatt || []).length ? `<div class="chips attlist">${S.msgatt.map((f, i) => `<span class="pill">📎 ${esc(f.name)} <button type="button" class="linkbtn" data-act="attrm" data-i="${i}" aria-label="Retirer ${esc(f.name)}">✕</button></span>`).join('')}</div>` : '';
+  h += (S.msgatt || []).length ? `<div class="attlist">${S.msgatt.map(attHtml).join('')}</div>` : '';
   if (!closed) h += `<form id="msgf" class="compose"><label class="roundbtn attbtn" aria-label="Joindre un fichier">📎<input type="file" multiple accept="${ATT_ACCEPT}" data-att="1" hidden></label><input name="body" placeholder="Ton message" autocomplete="off" maxlength="2000" aria-label="Message"><button class="btn main small" type="submit">Envoyer</button></form>`;
   h += `<div class="chips">${closed ? '' : `<button class="chip" data-act="pollnew">${icon('plus', 16)} Sondage</button>`}<button class="chip" data-act="gmute" aria-pressed="${!!mine?.muted}">${mine?.muted ? 'Notifications coupées' : 'Couper les notifications'}</button>${g.created_by === S.me.id ? '' : '<button class="chip" data-act="gleave">Quitter le groupe</button>'}</div>`;
   if (g.created_by === S.me.id || isBoard()) h += delBtn('gdel', id, 'Supprimer le groupe', 'Confirmer : supprimer le groupe et ses messages', isArmed('g' + id));
@@ -160,7 +160,7 @@ Object.assign(ACTIONS, {
     else await sb.from('groups').delete().eq('id', g.id);   // refusé par les règles : pas de groupe vide qui traîne
   },
   group: (el, d) => openGroup(d.id),
-  attrm: (el, d) => { S.msgatt.splice(+d.i, 1); render(true); },
+  attrm: (el, d) => { dropAtt(S.msgatt.splice(+d.i, 1)); render(true); },
   msgfile: async (el, d) => {
     // bêta 1.5.1 · n° 285 : plus de nouvelle fenêtre (l'appli installée se fermait sur Android).
     // Une image s'affiche dans le lecteur de l'appli ; un autre fichier (PDF…) se télécharge.
@@ -182,7 +182,9 @@ Object.assign(ACTIONS, {
       const path = `${d.id}/${crypto.randomUUID()}-${safeName(f.name)}`;
       const { error } = await sb.storage.from('message-files').copy(f.path, path);
       if (error) return toast(`Copie impossible pour « ${f.name} ».`);
-      files.push({ ...f, path });
+      const g = { ...f, path };
+      if (f.thumb) { const th = `${d.id}/${crypto.randomUUID()}-mini.jpg`, r = await sb.storage.from('message-files').copy(f.thumb, th); if (r.error) delete g.thumb; else g.thumb = th; } // n° 372
+      files.push(g);
     }
     const origin = m.forwarded_by || nick(m.user_id);
     const r = await run(sb.from('messages').insert({ group_id: d.id, user_id: S.me.id, body: m.body, files, forwarded_by: String(origin).slice(0, 120) }).select().single(), 'Message transféré.');
@@ -206,7 +208,7 @@ FORMS.msgf = async (v) => {
   if (att.length) { toast('Envoi des pièces jointes…'); files = await uploadFiles(S.view.id, att); if (!files) return; }
   const body = txt || '📎 ' + files.map((f) => f.name).join(', ').slice(0, 1990);
   const m = await run(sb.from('messages').insert({ group_id: S.view.id, user_id: S.me.id, body, files }).select().single());
-  if (m) S.msgatt = [];
+  if (m) { dropAtt(att); S.msgatt = []; }
   if (m) { if (!S.msgs.some((x) => x.id === m.id)) S.msgs.push(m); S.lastMsgs.unshift(m); bump(m); render(true); scrollEnd(); document.querySelector('#msgf input[name=body]')?.focus(); }
 };
 INPUTS.push((t) => {

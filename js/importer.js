@@ -73,7 +73,7 @@ function fromLine(line, swap) {
   const n = splitName(namePart, swap);
   return n && { first_name: n.first, last_name: n.last, birth_date: date, licence: lic, email: mail.toLowerCase(), phone: ph.replace(/[^\d+]/g, '').replace(/^\+33/, '0').replace(/(\d{2})(?=\d)/g, '$1 ').trim() };
 }
-const normPhone = (p) => { const d = String(p ?? '').replace(/[^\d+]/g, '').replace(/^\+33/, '0'); return /^0\d{9}$/.test(d) ? d.replace(/(\d{2})(?=\d)/g, '$1 ') : ''; };
+export const normPhone = (p) => { const d = String(p ?? '').replace(/[^\d+]/g, '').replace(/^\+33/, '0'); return /^0\d{9}$/.test(d) ? d.replace(/(\d{2})(?=\d)/g, '$1 ') : ''; };
 
 // Entrée : un texte (lignes) ou un tableau de lignes (cellules). Sortie : [{first_name, last_name, birth_date, licence, email, phone}]
 export function smartParse(input, opts = {}) {

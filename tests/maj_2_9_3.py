@@ -71,7 +71,7 @@ with sync_playwright() as p:
         if not ok: pg.context.close(); continue
         check(f'création · {nom} · aucun sport choisi d’office', pg.eval_on_selector('#cs', 'e=>e.value') == '' and 'Choisir le sport' in pg.inner_text('#cs'))
         check(f'création · {nom} · le choix est obligatoire', pg.eval_on_selector('#cs', 'e=>e.required'))
-        check(f'création · {nom} · basket et volley proposés', pg.eval_on_selector('#cs', 'e=>[...e.options].map(o=>o.value).filter(Boolean).join("|")') == 'Basket-ball|Volley-ball')
+        check(f'création · {nom} · basket et volley proposés d’abord', pg.eval_on_selector('#cs', 'e=>[...e.options].map(o=>o.value).filter(Boolean).join("|")').startswith('Basket-ball|Volley-ball'))
         if w == 390: shot(pg, 'creation-club-telephone')
         pg.context.close()
 

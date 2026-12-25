@@ -42,6 +42,7 @@ import './js/b1100.js';
 import './js/b1110.js'; import './js/b1120.js'; import './js/b1130.js'; import './js/b1140.js'; // bêta 1.14.0 : n° 329 (contact d'urgence des adultes), 332 (recherche dans les listes de joueurs), 333 (un enfant dans deux équipes) // bêta 1.13.0 : import du club (n° 334) // maquette 1.12.0 : scores et classements (claude/70) // bêta 1.11.0 : rôles Mon profil / Mes enfants, onglets Équipe et Club simplifiés (claude/75 E) // bêta 1.10.0 : fiche joueur complète, cartes de l'équipe, photo (chantier claude/75)
 import './js/b193.js'; // bêta 1.9.3 : quotas (n° 308) et audience (n° 309) dans l'espace admin
 import { captureJoin, captureInvite } from './js/b192.js'; // bêta 1.9.2 : demandes de test dans l'espace admin, « S'inscrire » depuis la vitrine
+import './js/b2918.js'; // bêta 2.9.18 · n° 369 : carte « Bientôt disponible » du Carnet du coach, « Je veux aider » et sa liste dans l'espace admin
 import './js/b298.js'; // bêta 2.9.8 · n° 356 : bouton « Installer l'application » sur l'écran d'ouverture de mypocketclub.fr
 import { loadB297 } from './js/b297.js'; // bêta 2.9.7 · n° 357 : réactions sur les rendez-vous du club et les résultats
 import { loadB210 } from './js/b210.js'; // bêta 2.1.0 : image, discussion, infos et stats par équipe d'un rendez-vous (chantier claude/78, n° 339 à 341)
@@ -130,6 +131,7 @@ function render(keep) {
   dateHints();
   if (hooks.afterRender) hooks.afterRender(); // n° 189 : historique du téléphone (js/v51.js)
   if (hooks.after515) hooks.after515(); // 5.15.0 : jaune sur la demande à traiter (n° 239), sous-onglets du rôle dans le bandeau (n° 246)
+  if (hooks.pjAfter) hooks.pjAfter(); // bêta 2.9.18 · n° 372 : miniatures des messages
   if (hooks.obAfter) hooks.obAfter(); // 5.5.0 : « Me montrer » et coches à la visite (js/v55.js)
 }
 async function refresh(msg) {

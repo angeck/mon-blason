@@ -226,6 +226,8 @@ const RPC = {
   my_logo_requests: () => window.__LOGOREQ || [],
   admin_logo_requests: () => window.__ADMLOGO || [],
   admin_test_requests: () => window.__ADMTEST || [], // bêta 1.9.2
+  coach_help_mine: () => window.__CHELP || null, coach_help_send: (a) => { window.__CHELP = { body: a.p_body, review: a.p_review }; window.__CHELPS = a; return null; }, // bêta 2.9.18 · n° 369
+  admin_coach_helps: () => window.__ADMHELPS || [], admin_coach_help_done: ({ p_id }) => { window.__ADMHELPDONE = p_id; return null; },
   admin_test_done: ({ p_id }) => { window.__ADMTESTDONE = p_id; return null; },
   // bêta 1.8.2 · n° 304 à 306
   convocation_ask_coaches: () => 0,
@@ -344,6 +346,7 @@ export function createClient() {
     // bêta 1.10.0 : stockage imité (photos des joueurs) ; une fausse image de 4 px
     storage: { from: (bk) => ({
       upload: async (path, file, o) => { window.__CALLS.push(['upload', bk, path, o]); return { data: { path }, error: null }; },
+      copy: async (a, b) => { window.__CALLS.push(['copy', bk, a, b]); return { data: {}, error: null }; }, // bêta 2.9.18
       remove: async (paths) => { window.__CALLS.push(['remove', bk, paths]); return { data: [], error: null }; },
       createSignedUrls: async (paths) => ({ data: paths.map((path) => ({ path, signedUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>' })), error: null }),
     }) },

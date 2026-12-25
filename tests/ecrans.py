@@ -1031,7 +1031,7 @@ with sync_playwright() as p:
     check('n° 97 · plus aucun « Pocket Club » à l’écran', 'pocket club' not in txt().lower())
     # ---------- alpha 3.8.0 ----------
     # n° 106 : ballon de la marque « étoile creuse », plus de ballon médecine
-    check('n° 106 · ballon de la marque : étoile creuse pour un autre sport, plus de médecine', pg.evaluate("(async()=>{const u=await import('/js/ui.js'); return u.ballSrc(null) === 'img/ballon-mypocketclub-etoile.svg' && u.ballSrc('Handball') === 'img/ballon-mypocketclub-etoile.svg' && u.ballSrc('Football') === 'img/ballon-foot.svg'})()") and 'medecine' not in pg.content())
+    check('n° 106 · ballon de la marque : étoile creuse pour un autre sport, plus de médecine', pg.evaluate("(async()=>{const u=await import('/js/ui.js'); return u.ballSrc(null) === 'img/ballon-mypocketclub-etoile.svg' && u.ballSrc('Escrime') === 'img/ballon-mypocketclub-etoile.svg' && u.ballSrc('Football') === 'img/ballon-foot.svg'})()") and 'medecine' not in pg.content())
     check('n° 106 · fichier du ballon de la marque servi', pg.evaluate("fetch('img/ballon-mypocketclub-etoile.svg').then(r => r.ok)") and not pg.evaluate("fetch('img/ballon-medecine.svg').then(r => r.ok)"))
     # n° 98 : icône « cible » pour le directeur sportif
     check('n° 98 · directeur sportif : icône cible (trois cercles)', pg.evaluate("(async()=>{const u=await import('/js/ui.js'); const t=u.casqIcon('f:Directeur sportif'), s=u.casqIcon('f:Trésorier'); return (t.match(/<circle/g)||[]).length === 3 && t.includes('r=\"9\"') && t.includes('r=\"1\"') && !s.includes('r=\"9\"')})()"))

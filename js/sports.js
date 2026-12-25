@@ -47,6 +47,26 @@ export const FICHES_SPORT = {
       grille: 'M11;150;45&#10;M13;160;45&#10;Équipe Loisirs;120', age: 'M11',
       resultats: ['Seniors · 3 – 1 · Victoire', 'M13 · 1 – 3 · Défaite', 'M11 · 2 – 0 · Victoire'] },
   },
+  // bêta 2.9.18 · n° 369 : handball (FFHandball 2026-2027 ; sources et calcul de l'âge : claude/85b). Carnet du coach pas encore prêt :
+  // « bientot » = la carte montrée aux coachs à sa place. Terrain, gestes et tags attendent le Carnet : à faire relire par un entraîneur de hand.
+  'Handball': {
+    court: 'Handball', mot: 'handball', rx: /hand/i, ballon: 'hand',
+    lettre: 'U', cats: ['Baby hand', 'U7', 'U9', 'U11', 'U13', 'U15', 'U18', 'Seniors', 'Loisirs'],
+    feds: ['FFHandball'], fedRx: /ffhb|ffh\b|hand/i, sets: false,
+    modules: { carnet: false, classement: false },
+    bientot: { mot: 'hand', dessin: `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-6 -12 212 130"><rect x="-6" y="-12" width="212" height="130" fill="#2F5BFF"/><path d="M25 0A60 60 0 0 0 85 60H115A60 60 0 0 0 175 0Z" fill="#1F47DB"/><g fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M0 112V0H200V112M0 112H200"/><path d="M25 0A60 60 0 0 0 85 60H115A60 60 0 0 0 175 0"/><path stroke-dasharray="6 5" d="M0 29.6A90 90 0 0 0 85 90H115A90 90 0 0 0 200 29.6"/><path d="M95 70H105M98 40H102"/></g><path d="M85 0V-8H115V0" fill="none" stroke="#FFC93C" stroke-width="3.4" stroke-linejoin="round"/></svg>` },
+    postes: ['Gardien', 'Ailier gauche', 'Arrière gauche', 'Demi-centre', 'Pivot', 'Arrière droit', 'Ailier droit'],
+    tags: [], gestes: ['p', 'r', 'd', 's'], ecran: true, adverse: 'Défenseur', plus: [], poseY: 320, tactique: 'Attaque placée',
+    terrain: `<rect x="14" y="10" width="332" height="470" ${L}/><path d="M55 10 A100 100 0 0 0 155 110 H205 A100 100 0 0 0 305 10" ${L}/><path d="M14 58 A149 149 0 0 0 155 159 H205 A149 149 0 0 0 346 58" ${L} stroke-dasharray="7 6"/><line x1="172" y1="126" x2="188" y2="126" ${L}/><line x1="155" y1="10" x2="205" y2="10" stroke="#11162E" stroke-width="3.2"/>`,
+    petit: `<rect x="4" y="4" width="92" height="62" ${M}/><path d="M16 4 A28 28 0 0 0 44 32 H56 A28 28 0 0 0 84 4" ${M}/><line x1="43" y1="4" x2="57" y2="4" stroke="#0B2416" stroke-width="1.2"/>`,
+    balle: '<circle r="6" fill="#FFC93C" stroke="#11162E" stroke-width="1.4"/>',
+    depart: { joueurs: [['a1', '1', 180, 300], ['a2', '2', 300, 190]], balle: [192, 292] },
+    departTac: { joueurs: [['a1', '1', 180, 330], ['a2', '2', 70, 260], ['a3', '3', 290, 260], ['a4', '4', 34, 70], ['a5', '5', 326, 70], ['a6', '6', 180, 135]], balle: [194, 320] },
+    ex: { team: 'Ex. U13 F, Reines', group: 'Ex. U9 · Parents et coachs', lead: 'Ex. Le handball pour tout le monde, dès 3 ans.', action: 'ex. École de hand',
+      list: 'U11 F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; salle Coubertin', cats: 'U9, U13, Seniors…',
+      grille: 'U9;150;45&#10;U11;160;45&#10;Équipe Reines;200', age: 'U11',
+      resultats: ['Seniors · 28 – 24 · Victoire', 'U13 · 17 – 19 · Défaite', 'U11 · 14 – 11 · Victoire'] },
+  },
 };
 
 // Sport sans fiche : rien d'inventé (ni panier, ni poste, ni classement), Carnet du coach fermé

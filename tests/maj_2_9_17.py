@@ -37,10 +37,10 @@ with sync_playwright() as p:
     pg = page('president', {'width': 1280, 'height': 900})
     r = J(pg, """return {s:sp.SPORTS, ph:sp.sportsEnPhrase(), b:sp.ficheSport('Basket-ball'), v:sp.ficheSport('Volley'), vide:sp.ficheSport('').nom, tous:sp.ficheSport('Tous les sports').nom,
       n:sp.ficheSport('Escrime'), manque:sp.SPORTS.flatMap(s=>['court','mot','rx','ballon','lettre','cats','feds','fedRx','sets','modules','postes','tags','gestes','adverse','plus','poseY','tactique','terrain','petit','balle','depart','departTac','ex'].filter(k=>sp.FICHES_SPORT[s][k]===undefined).map(k=>s+' '+k))}""")
-    check('1 · sports ouverts : basket et volley', r['s'] == ['Basket-ball', 'Volley-ball'] and r['ph'] == 'basket et volley')
+    check('1 · sports ouverts : basket et volley d’abord, puis les suivants', r['s'][:2] == ['Basket-ball', 'Volley-ball'] and r['ph'].startswith('basket') and r['ph'].count(' et ') == 1)
     check('1 · « Volley » retrouve la fiche du volley', r['v']['nom'] == 'Volley-ball' and r['v']['sets'] is True and r['b']['sets'] is False)
     check('1 · chaque fiche est complète', r['manque'] == [])
-    sql = open(os.path.join(ROOT, 'supabase', 'beta_2_9_17.sql'), encoding='utf8').read()
+    sql = open(os.path.join(ROOT, 'supabase', 'beta_2_9_18.sql'), encoding='utf8').read()
     regles = json.loads(re.search(r"select '(\{.*?\n  \})'::jsonb", sql, re.S).group(1))  # un script plus récent qui refait sport_rules() : changer ce nom de fichier
     cats = J(pg, "return Object.fromEntries(sp.SPORTS.map(s=>[s, sp.ficheSport(s).cats]))")
     ANCIENS = {'U17', 'U20'}  # anciens noms, gardés dans la base seulement

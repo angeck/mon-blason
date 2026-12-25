@@ -7,7 +7,7 @@ import {
 import { entTag, sportEx } from './core.js';
 import { backAfterDelete } from './core.js';
 export { importFile };
-import { smartParse, analyse, fromMapping, doubts, COLS, decodeText, sheetsOf, pickSheet } from './importer.js';
+import { normPhone, smartParse, analyse, fromMapping, doubts, COLS, decodeText, sheetsOf, pickSheet } from './importer.js';
 import { icon, delBtn, field, crest } from './ui.js';
 import { evCard, upcoming } from './agenda.js';
 import { slotsLabel, slotsEditor, slotsReadonly, canSlots } from './b296.js'; // bêta 2.9.6 : créneaux d'entraînement saisis par le bureau
@@ -36,7 +36,7 @@ function people(rows) {
 }
 // N° 31 : coachs et joueurs comptés à part (un joueur-entraîneur apparaît dans les deux)
 export function teamRoster(tid) {
-  const rows = S.roster.filter((x) => x.team_id === tid), coaches = people(rows.filter((x) => x.role === 'coach')), players = people(rows.filter((x) => x.kind === 'joueur')).sort((a, b) => a.first.localeCompare(b.first, 'fr'));
+  const rows = S.roster.filter((x) => x.team_id === tid), coaches = staffSort(people(rows.filter((x) => x.role === 'coach'))), players = people(rows.filter((x) => x.kind === 'joueur')).sort((a, b) => a.first.localeCompare(b.first, 'fr'));
   if (!coaches.length && !players.length && !isBoard() && !coachOf(tid)) return '';
   const av = (p) => `<span class="avatar">${esc(p.name.split(' ').map((w) => w[0]).slice(0, 2).join(''))}</span>`;
   const line = (p, sub) => `<div class="row static">${av(p)}<span class="g">${esc(p.name)}<small>${sub}</small></span></div>`;
@@ -70,11 +70,13 @@ const short = (p) => (p.first + (p.last ? ' ' + p.last.replace(/^[\s.'-]+/, '').
 // bêta 2.9.10 · n° 358 : coach, coach assistant ou référent (droits du coach, sans Carnet du coach ni « Mes heures »)
 const KINDS = `<fieldset class="field" style="border:0;padding:0;margin:0"><legend class="lab">Rôle dans l’équipe</legend>${[['coach', 'Coach', ''], ['assistant', 'Coach assistant', ''], ['referent', 'Référent', 'Gère l’équipe (rendez-vous, réponses, convocations, appel, effectif), sans le Carnet du coach. Pour une équipe sans coach.']]
   .map(([v, l, d], i) => `<label class="check" style="padding:4px 0"><input type="radio" name="kind" value="${v}" ${i ? '' : 'checked'}><span>${l}${d ? `<small style="display:block;font-weight:400;font-size:14px;color:var(--pc-texte-doux)">${d}</small>` : ''}</span></label>`).join('')}</fieldset>`;
+// bêta 2.9.18 · n° 371 : coach (ou référent), puis coach assistant ; à rôle égal, par ordre alphabétique (même règle que coachIdsOf, core.js)
+const staffRank = (p) => (p.tags.every((x) => x.assistant) ? 1 : 0), staffSort = (l) => l.sort((a, b) => staffRank(a) - staffRank(b) || a.name.localeCompare(b.name, 'fr'));
 const isRef = (p) => p.tags.length > 0 && p.tags.every((x) => x.referent);
 const staffLabel = (p) => (isRef(p) ? 'Référent' : p.tags.some((x) => x.assistant) ? 'Coach assistant' : 'Coach');
 // Coachs de l'équipe en une ligne, sous la liste (« Prénom N. » pour les familles)
 function coachLine(tid, full) {
-  const cs = people(S.roster.filter((x) => x.team_id === tid && x.role === 'coach'));
+  const cs = staffSort(people(S.roster.filter((x) => x.team_id === tid && x.role === 'coach')));
   if (!cs.length) return '<p class="note">Pas encore de coach.</p>';
   const refs = cs.every(isRef), head = refs ? (cs.length > 1 ? 'Référents' : 'Référent') : cs.length > 1 ? 'Coachs' : 'Coach';
   return `<p class="note">${head} : ${cs.map((p) => esc(full ? p.name : short(p)) + (!refs && isRef(p) ? ' (référent)' : p.tags.some((x) => x.assistant) ? ' (assistant)' : '')).join(' · ')}</p>`;
@@ -152,7 +154,7 @@ export function teamPage(tid, o = {}) { // bêta 2.9.1 · n° 354 : o = { part, 
     + (canSlots(t) ? slotsEditor(t) : slotsReadonly(t));
   if (part === 'reglages') h += tset;
   if (R && manage) h += (t.foreign ? `<div class="card pale"><b>Équipe en entente</b><p class="note" style="margin:0">Équipe de ${esc((S.entNames || {})[tid] || 'l’autre club')}, en entente avec ton club. Ses réglages et l’entente se gèrent dans ce club ; tu gardes tous tes droits de coach.</p></div>` : partnerBlock(t)) + (hooks.teamExtra ? hooks.teamExtra(tid) : '');
-  if (E && manage) h += `<button class="btn main" data-act="import" data-id="${tid}">${icon('plus', 20)}Ajouter des joueurs (un par un, liste, Excel, photo)</button>`;
+  if (E && manage) h += `<button class="btn main" data-act="import" data-id="${tid}">${icon('plus', 20)}Ajouter des joueurs (un seul, liste, Excel, photo)</button>`;
   if (R && manage) {
     if (part !== 'reglages') h += tset;
     if (hasCoach && !part) h += nom;
@@ -178,10 +180,11 @@ function dupCard(r, i, dups, tid) {
     ${field(`ir${i}a`, open ? 'Que faire ? (à choisir avant de valider)' : 'Que faire ?', `<select id="ir${i}a" data-impact="${i}" class="${open ? 'doubt' : ''}">${opts}</select>`)}
     <p class="note" style="margin:0">Relier complète seulement les cases vides de la fiche : rien n’est effacé.</p></div>`;
 }
-async function checkImport() {
+async function checkImport(quiet) { // quiet (n° 370, un seul joueur) : pas de dessin ici, et rien ne continue si la recherche de doublons échoue
   const I = S.imp;
   if (!I.rows.length) { toast('Aucune ligne reconnue : vérifie que la liste contient bien des noms (un joueur par ligne).'); I.rows = null; return render(); }
   const r = await run(sb.rpc('match_players', { p_club: S.clubId, p_rows: I.rows.map((x) => ({ first_name: x.first_name, last_name: x.last_name, birth_date: x.birth_date || null, licence: x.licence || null, team_id: I.tid })) }));
+  if (quiet && !r) return false;
   I.matches = {}; (r || []).forEach((m) => { (I.matches[m.idx] = I.matches[m.idx] || []).push(m); });
   I.rows.forEach((x, i) => {
     const inFile = I.rows.findIndex((y, j) => j < i && norm(y.first_name) === norm(x.first_name) && norm(y.last_name) === norm(x.last_name)) >= 0;
@@ -194,6 +197,7 @@ async function checkImport() {
     else if (best && best.kind === 'certain') { x.action = 'link'; x.existing = best.player_id; }
     else x.action = ms.length ? '' : 'create';
   });
+  if (quiet) return true;
   render();
 }
 // N° 47 : lecture d'un fichier, avec un message précis à chaque étape
@@ -229,13 +233,24 @@ export const sheetBar = (I, act) => (I && I.sheets && I.sheets.length > 1 ? `<di
 export function importPage(tid) {
   const I0 = S.imp; return (I0 && (I0.map || I0.rows) ? sheetBar(I0, 'impsheet') : '') + importPage0(tid);
 }
+// bêta 2.9.18 · n° 370 (Gaël, 25 décembre 2026) : un formulaire pour un seul joueur ; même contrôle des doublons et même enregistrement que l'import
+function oneForm(I) {
+  const v = I.one, f = (k, label, type, more = '') => field('one' + k, label, `<input id="one${k}" name="${k}" type="${type}" value="${esc(v[k] || '')}" ${more}>`);
+  return `<form id="onepl" class="card lift stack" novalidate>
+  <div class="grid2">${f('first_name', 'Prénom', 'text', 'maxlength="60" autocomplete="off" required')}${f('last_name', 'Nom', 'text', 'maxlength="60" autocomplete="off" required')}</div>
+  <div class="grid2">${f('birth_date', 'Date de naissance (facultatif)', 'date', `max="${new Date().toLocaleDateString('sv-SE')}"`)}${f('licence', 'N° de licence (facultatif)', 'text', 'maxlength="30" autocomplete="off" autocapitalize="characters"')}</div>
+  <div class="grid2">${f('email', 'E-mail du parent (facultatif)', 'email', 'maxlength="160" autocomplete="off" spellcheck="false" autocapitalize="off"')}${f('phone', 'Téléphone du parent (facultatif)', 'tel', 'maxlength="20" autocomplete="off"')}</div>
+  <p class="note" style="margin:0">L’e-mail et le téléphone du parent sont gardés sur la fiche pour l’inviter : le parent, le coach et le bureau les voient. Pour un joueur majeur, mets les siens.</p>
+  <button class="btn main" type="submit">Ajouter ce joueur</button><button class="btn ghost" type="button" data-act="imponeoff">Ajouter plusieurs joueurs</button></form>`;
+}
 function importPage0(tid) {
   const I = S.imp || (S.imp = { tid, text: '', rows: null, matches: {} });
   let h = '';
   if (I.map && !I.rows) return mappingScreen(I);
   if (!I.rows) {
-    return `<div class="card lift">${field('imt', 'Coller une liste', `<textarea id="imt" data-imptext="1" style="min-height:160px" placeholder="Une ligne par joueur&#10;Lily MARTIN;12/03/2018">${esc(I.text)}</textarea>`)}
-    <p class="note">Une ligne par joueur. Colonnes acceptées dans n'importe quel ordre : nom, prénom, date de naissance, n° de licence, e-mail ou téléphone du parent. Pour un seul joueur, écris simplement une ligne.</p>
+    if (I.one) return oneForm(I);
+    return `<button class="btn main" data-act="impone">${icon('plus', 20)}Ajouter un seul joueur</button><div class="sec"><h2>Ou plusieurs d’un coup</h2></div><div class="card lift">${field('imt', 'Coller une liste', `<textarea id="imt" data-imptext="1" style="min-height:160px" placeholder="Une ligne par joueur&#10;Lily MARTIN;12/03/2018">${esc(I.text)}</textarea>`)}
+    <p class="note">Une ligne par joueur. Colonnes acceptées dans n'importe quel ordre : nom, prénom, date de naissance, n° de licence, e-mail ou téléphone du parent.</p>
     ${field('imf', 'Ou choisir un fichier Excel ou CSV (le plus fiable)', '<input id="imf" type="file" accept=".xlsx,.xls,.ods,.csv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet" data-impfile="1">')}
     ${field('imo', "Ou une photo ou une capture d'écran de la liste", '<input id="imo" type="file" accept="image/*" data-ocr="1">')}
     <div class="card pale"><b>Le plus simple avec une photo</b><p class="note" style="color:var(--pc-texte-ecran)">Ouvre la photo avec l'appareil photo du téléphone, touche « Copier le texte » (Google Lens sur Android, « Texte en direct » sur iPhone), puis colle le texte dans la zone ci-dessus. C'est gratuit et bien plus fiable que la lecture ci-dessous.</p></div>
@@ -244,17 +259,18 @@ function importPage0(tid) {
     <button class="btn main" data-act="impcheck">Vérifier la liste</button><p class="note">Rien n'est créé avant « Valider l'import ».</p></div>`;
   }
   const M = I.matches, hasContact = I.rows.some((r) => r.email || r.phone);
-  h += `<div class="card lift"><div class="kick">Vérification · ${plural(I.rows.length, 'ligne')}</div>${I.photo ? '<p class="note">Lu sur une photo : les cases en orange sont douteuses, vérifie-les.</p>' : ''}`;
+  h += `<div class="card lift"><div class="kick">${I.one ? 'Vérification' : 'Vérification · ' + plural(I.rows.length, 'ligne')}</div>${I.photo ? '<p class="note">Lu sur une photo : les cases en orange sont douteuses, vérifie-les.</p>' : ''}`;
   I.rows.forEach((r, i) => {
     const dups = M[i] || [], inFile = I.rows.findIndex((x, j) => j < i && norm(x.first_name) === norm(r.first_name) && norm(x.last_name) === norm(r.last_name)) >= 0, dz = I.photo ? doubts(r, true) : new Set();
     const inp = (k, label, type = 'text') => field(`ir${i}${k}`, label, `<input id="ir${i}${k}" type="${type}" data-imp="${i}" data-k="${k}" value="${esc(r[k] || '')}" class="${dz.has(k) ? 'doubt' : ''}">`);
     h += `<div class="card flat" style="${r.action === 'skip' ? 'opacity:.6' : ''}"><div class="grid2">${inp('first_name', 'Prénom')}${inp('last_name', 'Nom')}</div><div class="grid2">${inp('birth_date', 'Naissance', 'date')}${inp('licence', 'N° de licence')}</div>${(r.email || r.phone) && !I.noContacts ? `<div class="grid2">${inp('email', 'E-mail du parent', 'email')}${inp('phone', 'Téléphone du parent', 'tel')}</div>` : ''}`;
     if (inFile) h += '<span class="pill ko">Doublon dans la liste elle-même</span>';
     if (dups.length) h += dupCard(r, i, dups, tid);
-    h += `<button class="btn link" data-act="impdel" data-i="${i}" style="align-self:flex-start">Retirer cette ligne</button></div>`;
+    h += (I.one ? '' : `<button class="btn link" data-act="impdel" data-i="${i}" style="align-self:flex-start">Retirer cette ligne</button>`) + '</div>';
   });
   h += '</div>';
-  if (hasContact) h += `<label class="check"><input type="checkbox" data-impnocontact="1" ${I.noContacts ? 'checked' : ''}><span><b>Ne pas importer les coordonnées</b><br><span class="det">Sinon, l'e-mail et le téléphone du parent sont gardés sur la fiche de l'enfant pour l'inviter (visibles du parent, du coach et du bureau).</span></span></label>`;
+  if (hasContact && !I.one) h += `<label class="check"><input type="checkbox" data-impnocontact="1" ${I.noContacts ? 'checked' : ''}><span><b>Ne pas importer les coordonnées</b><br><span class="det">Sinon, l'e-mail et le téléphone du parent sont gardés sur la fiche de l'enfant pour l'inviter (visibles du parent, du coach et du bureau).</span></span></label>`;
+  if (I.one) return h + '<button class="btn main" data-act="impok">Ajouter ce joueur</button><button class="btn ghost" data-act="impback">Revenir au formulaire</button>'; // n° 370
   return h + `<button class="btn main" data-act="impok">Valider l'import</button><button class="btn ghost" data-act="impswapall">Inverser prénom et nom pour toute la liste</button><button class="btn ghost" data-act="impback">Modifier la liste</button>`;
 }
 
@@ -273,7 +289,9 @@ Object.assign(ACTIONS, {
   impsheet: async (el, d) => { const I = S.imp; if (!I?.sheets?.[+d.i]) return; I.sheet = +d.i; I.photo = false; I.rows = null; I.map = null; await readInput(I.sheets[+d.i].rows); },
   impmap: async () => { const I = S.imp; if (!I.map.columns.some((c) => ['name', 'first', 'last'].includes(c.k))) return toast('Indique au moins la colonne du nom.'); I.rows = fromMapping(I.map.body, I.map.columns, I.swap); I.map = null; await checkImport(); },
   impdel: (el, d) => { const I = S.imp, M = {}; I.rows.splice(+d.i, 1); Object.keys(I.matches).forEach((k) => { if (+k !== +d.i) M[+k > +d.i ? +k - 1 : +k] = I.matches[k]; }); I.matches = M; render(true); },
-  impback: () => { S.imp.rows = null; S.imp.map = null; render(); },
+  impone: () => { S.imp.one = {}; render(); document.getElementById('onefirst_name')?.focus(); },
+  imponeoff: () => { S.imp.one = null; S.imp.rows = null; render(); },
+  impback: () => { if (S.imp.one && S.imp.rows?.[0]) S.imp.one = { ...S.imp.rows[0] }; S.imp.rows = null; S.imp.map = null; render(); },
   impswapall: async () => { const I = S.imp; I.rows.forEach((r) => { [r.first_name, r.last_name] = [r.last_name, r.first_name]; }); await checkImport(); toast('Prénom et nom inversés.'); },
   impok: async () => {
     const I = S.imp, rows = I.rows.map((r) => ({ first_name: niceFirst(r.first_name), last_name: niceLast(r.last_name), birth_date: r.birth_date || null, licence: r.licence || null, action: r.action ?? 'create', existing: r.existing || null, email: I.noContacts ? null : r.email || null, phone: I.noContacts ? null : r.phone || null, club: r.club || null }));
@@ -286,6 +304,18 @@ Object.assign(ACTIONS, {
   },
 });
 Object.assign(FORMS, {
+  onepl: async (v) => { // n° 370
+    const I = S.imp, x = Object.fromEntries(['first_name', 'last_name', 'birth_date', 'licence', 'email', 'phone'].map((k) => [k, String(v[k] || '').trim()]));
+    I.one = x;
+    if (!x.first_name || !x.last_name) return toast('Écris le prénom et le nom.');
+    if (x.email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(x.email)) return toast('L’e-mail du parent est à vérifier.');
+    if (x.birth_date && (x.birth_date > new Date().toLocaleDateString('sv-SE') || x.birth_date < '1920')) return toast('La date de naissance est à vérifier.');
+    if (x.phone) { const p = normPhone(x.phone); if (!p) return toast('Le téléphone est à vérifier : 10 chiffres.'); x.phone = p; }
+    x.email = x.email.toLowerCase(); I.rows = [{ ...x, club: '' }]; I.matches = {}; I.map = null; I.sheets = null; I.photo = false; I.noContacts = false;
+    if (!(await checkImport(true))) { I.rows = null; return; } // recherche de doublons impossible : rien n'est créé, le formulaire reste
+    if ((I.matches[0] || []).length) return render(); // ressemble à une fiche du club : on tranche avant d'enregistrer
+    await ACTIONS.impok(); if (S.imp) S.imp.rows = null; // refus de la base : retour au formulaire rempli
+  },
   teamnew: async (v) => {
     const nm = (v.name || '').trim() || autoName(v.category, v.gender);
     if (!nm) return toast('Choisis une catégorie ou donne un nom.');

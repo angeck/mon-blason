@@ -37,11 +37,11 @@ function build() {
   const add = (t, fromSheet) => {
     const key = norm(t.name); if (!key) return null;
     let e = C.teams.find((x) => x.key === key);
-    if (!e) { const ex = live().find((x) => norm(x.name) === key && (x.season || SEASON) === SEASON) || live().find((x) => norm(x.name) === key); e = { key, name: t.name.trim(), category: t.category || teamCategory(t.name) || t.name.trim(), gender: t.gender || teamGender(t.name), slots: t.slots || '', existing: ex?.id || null, fromSheet }; C.teams.push(e); }
+    if (!e) { const ex = live().find((x) => norm(x.name) === key && (x.season || SEASON) === SEASON) || live().find((x) => norm(x.name) === key); e = { key, name: t.name.trim(), category: t.category || teamCategory(t.name, club()?.sport) || t.name.trim(), gender: t.gender || teamGender(t.name), slots: t.slots || '', existing: ex?.id || null, fromSheet }; C.teams.push(e); }
     else if (fromSheet && !e.slots && t.slots) e.slots = t.slots;
     return e;
   };
-  if (C.tSheet >= 0) parseTeams(sh[C.tSheet].rows).forEach((t) => add(t, true));
+  if (C.tSheet >= 0) parseTeams(sh[C.tSheet].rows, club()?.sport).forEach((t) => add(t, true));
   a.body.forEach((r) => {
     const x = fromMapping([r], a.columns, false)[0]; if (!x) return;
     const label = String(r[tcol.idx] ?? '').trim();

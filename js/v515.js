@@ -108,6 +108,7 @@ function carnetSubs(sub, key) {
   if (!isCoachCasq(key)) return;
   const par = sub.querySelector('[data-act=tsgo][data-tab=preparer]'); if (!par) return;
   const cur = CARNET_CUR[S.view?.type] || '';
+  if (!moduleOn('carnet')) return; // bêta 2.9.18 · n° 369 : « Bientôt disponible », rien en dessous
   const items = [['ex', 'Exercices', 'data-act="cexos" data-tab="mine"'], ['tac', 'Tactiques', 'data-act="tactics"'], ['tpl', 'Séances types', 'data-act="cplans"']];
   const d = document.createElement('div');
   d.className = 'rsub2'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Carnet du coach');

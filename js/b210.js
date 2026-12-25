@@ -5,6 +5,7 @@
 //            ni pour « Personnes choisies ») : un groupe de Messages, aussi ouvert depuis la page du rendez-vous ;
 //            annonces de l'organisation (ex-« infos », 2.1.2), épinglées, publiées par ceux qui gèrent le rendez-vous (une notification chacune).
 //   n° 341 · « Qui vient ? » par équipe : une ligne « Total » qui se déroule, une ligne par équipe (noms et relance au toucher).
+import { fileHtml } from './pj.js'; // bêta 2.9.18 · n° 372
 import { S, sb, esc, run, toast, render, refresh, hooks, ACTIONS, FORMS, CHANGES, isBoard, hasArea, name, nick, pname, coachOf, armed, isArmed,
   playersOfTeam, parentsOf, plural, fmtShort, fmtDay, hm, TEAM_TYPES, evTeams, team } from './core.js';
 import { canManageEvent, respOf, isOpen, keepForm, convoked, supporterOnly } from './agenda.js';
@@ -185,7 +186,7 @@ function chatBlock(e) {
   const ms = loadMsgs(c.group_id), n = S.unread?.[c.group_id] || 0;
   return `<div class="card evchat"><div class="sec"><h2>Discussion</h2>${n ? `<span class="newtag">${plural(n, 'nouveau', 'nouveaux')}</span>` : ''}</div>
   <p class="det" style="margin:0">${note}</p>
-  ${ms.length ? `<div class="msgs">${ms.map((m) => `<div class="bub ${m.user_id === S.me.id ? 'me' : ''}">${m.user_id === S.me.id ? '' : `<div class="who">${esc(nick(m.user_id))}</div>`}<div>${esc(String(m.body).slice(0, 300))}</div><div class="when">${esc(fmtShort(m.created_at))}</div></div>`).join('')}</div>` : '<p class="empty" style="margin:0">Pas encore de message.</p>'}
+  ${ms.length ? `<div class="msgs">${ms.map((m) => `<div class="bub ${m.user_id === S.me.id ? 'me' : ''}">${m.user_id === S.me.id ? '' : `<div class="who">${esc(nick(m.user_id))}</div>`}${(m.files || []).length && String(m.body).startsWith('📎 ') ? '' : `<div>${esc(String(m.body).slice(0, 300))}</div>`}${(m.files || []).map(fileHtml).join('')}<div class="when">${esc(fmtShort(m.created_at))}</div></div>`).join('')}</div>` : '<p class="empty" style="margin:0">Pas encore de message.</p>'}
   ${closed ? '' : `<form id="evchatf" class="compose" data-id="${c.group_id}" data-e="${e.id}"><input name="body" placeholder="Écris à tout le monde" autocomplete="off" maxlength="2000" aria-label="Message"><button class="btn main small" type="submit">Envoyer</button></form>`}
   <button class="linkbtn" style="align-self:flex-start" data-act="group" data-id="${c.group_id}">Voir toute la discussion</button>${orgBtn}</div>`;
 }

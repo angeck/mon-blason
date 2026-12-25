@@ -87,7 +87,7 @@ function markExisting() {
   });
 }
 async function timpRead(input) {
-  const rows = parseTeams(input);
+  const rows = parseTeams(input, club()?.sport);
   if (!rows.length) return toast(`Aucune équipe reconnue : une ligne par équipe, avec au moins la catégorie (${sportEx('cats')}).`);
   S.timp.rows = rows; markExisting(); render();
 }

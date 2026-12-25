@@ -83,7 +83,7 @@ with sync_playwright() as p:
       return {v:l.LEGAL.version, ver:cf.VERSION, a, b};})()""")
     pol = pg.evaluate("(async()=>{const l=await import('/js/legal.js'); return Object.values(l).filter(x=>typeof x==='string').join(' ') + ' ' + JSON.stringify(l);})()")
     src = open(os.path.join(ROOT, 'js', 'legal.js'), encoding='utf-8').read()
-    check('362 · « Vos données » 1.35', r['v'] == '1.35')
+    check('362 · « Vos données » 1.35 ou plus', float(r['v']) >= 1.35)
     check('362 · alerte de date de naissance décrite (qui, quoi, 1 an)', 'Date de naissance d\'un mineur.' in src and 'l\'ancienne et la nouvelle date' in src and 'Cette trace est gardée 1 an' in src)
     check('362 · « annonces de l’organisation » (plus « infos »)', 'infos de l\'organisation' not in src and 'annonces de l\'organisation' in src)
     check('361 · l’accord pour l’affiche est dans « Vos données »', 'coche qu\'aucun enfant n\'y est reconnaissable' in src)

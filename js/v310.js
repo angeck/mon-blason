@@ -9,7 +9,7 @@ import {
   S, sb, esc, hooks, run, toast, render, refresh, armed, isArmed, ACTIONS, club, active, isBoard, isPresident, coachTeams, coachOf,
   SEASON, team, teamName, name, plural, fmtShort, hm, evTeams, store, toValidate, playersOfTeam, isMajor, myKids, mySelf, FONCTIONS, hasArea, fl,
 } from './core.js';
-import { entTag, canAllStats, isVP, carnetOn, coachOn, fullCoach, moduleOn } from './core.js';
+import { entTag, canAllStats, isVP, carnetOn, coachOn, fullCoach, moduleOn, carnetSoon } from './core.js';
 import { icon, header, dayBadge, field, clubSeason, casqIcon } from './ui.js';
 import { upcoming, evCard, canCallRoll, appelPage, teamTabs, cancelBtn } from './agenda.js';
 import { plansForEvent, fmtMin, exosForCounts } from './coach.js';
@@ -40,7 +40,7 @@ const TAB_LABEL = { pointer: 'Planifier', planifier: 'Planifier', preparer: 'Car
 // président, vice-président, Technique (DT, gestionnaire) : tout sauf le Carnet (il est au coach) ; Rencontres et Événements : Planifier et Effectif (lecture)
 hooks.teamTabOk = (tid, k) => {
   // bêta 2.9.10 · n° 358 : pas de « Carnet du coach » pour un référent
-  if (k === 'preparer' && !moduleOn('carnet')) return false; // n° 368 : sport sans Carnet du coach
+  if (k === 'preparer' && !moduleOn('carnet')) return carnetSoon(tid); // n° 368 : sport sans Carnet du coach ; n° 369 : « Bientôt disponible » pour un coach
   if (!tid) return k !== 'reglages' && (k !== 'preparer' || fullCoach() || isBoard());
   const coach = coachOf(tid), full = isPresident() || isVP() || hasArea('technique');
   if (k === 'preparer') return carnetOn(tid);
@@ -92,6 +92,7 @@ export function planifierBody(tid) { // bêta 2.9.1 · n° 354 : aussi dans l'es
   return h;
 }
 function preparerBody(tid) {
+  if (!moduleOn('carnet')) return carnetSoon(tid) && hooks.carnetSoon ? hooks.carnetSoon() : ''; // bêta 2.9.18 · n° 369
   if (hooks.carnetBody) return hooks.carnetBody(tid); // 5.15.0 · n° 242 et 243 : carnet du coach (Exercices / Tactiques) ; les séances passent dans l'entraînement
   const soon = Date.now() + 14 * 864e5;
   const evs = upcoming(S.events.filter((e) => !e.cancelled && evTeams(e).includes(tid) && ROLL.includes(e.type) && new Date(e.starts_at) < soon)).slice(0, 6);

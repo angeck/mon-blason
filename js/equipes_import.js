@@ -11,6 +11,7 @@ export const catsOf = (sport) => ficheSport(sport).cats;
 export function catFix(cat, sport) {
   const { cats: L, lettre } = ficheSport(sport);
   if (!cat || !sport || L.includes(cat)) return '';
+  if (/\(baby\)/i.test(cat)) return L.find((x) => x === lettre + '7') || ''; // n° 369 : « U7 (baby) » (basket) → « U7 » ou « M7 »
   const m = /^([UM])(\d{1,2})\b/.exec(cat);
   if (m && m[1] !== lettre) { const n = +m[2] === 17 ? 18 : +m[2] === 20 ? 21 : +m[2], c = lettre + n; return L.find((x) => x === c || x.startsWith(c + ' ')) || ''; } // « U7 (baby) »
   if (cat === 'Vétérans' && L.includes('Masters')) return 'Masters';
@@ -33,7 +34,13 @@ const HEAD = {
 const RX_TIME = /\b\d{1,2}\s?(?:h|:)\s?(?:\d{2})?(?:\s?(?:-|–|à|a)\s?\d{1,2}\s?(?:h|:)\s?(?:\d{2})?)?/i;
 const RX_GYM = /\b(gymnase|salle|complexe|halle|stade|terrain|dojo|palais des sports|cosec)\b[^,;|\t]*/i;
 // Catégorie : « U13 », « U 13 », « -13 ans », « moins de 13 ans », « Seniors », « Loisirs », « Vétérans », « Baby »
-export function teamCategory(t) {
+// n° 369 : avec le sport du club, le nom est celui de sa fédération (« U7 » et « Baby hand » au hand, « U7 (baby) » au basket)
+export function teamCategory(t, sport) {
+  const c = teamCategory0(t); if (!sport || c !== 'U7 (baby)') return c;
+  const L = catsOf(sport), baby = /\bbaby\b/.test(strip(t)) && L.find((x) => /^baby/i.test(x));
+  return baby || (L.includes(c) ? c : L.includes('U7') ? 'U7' : c);
+}
+function teamCategory0(t) {
   const s = strip(t);
   let m = s.match(/\bu\s?-?\s?(\d{1,2})\b/) || s.match(/\bu(\d{1,2})[fm]\b/) || s.match(/(?:^|\s)-\s?(\d{1,2})\s?ans\b/) || s.match(/\bmoins de (\d{1,2}) ans\b/);
   if (m) { const c = 'U' + +m[1]; return c === 'U7' ? 'U7 (baby)' : c === 'U17' ? 'U18' : c === 'U20' ? 'U21' : c; } // n° 226 : U17 → U18, U20 → U21
@@ -75,7 +82,7 @@ function toRows(input) {
   return String(input || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : /\s\|\s/.test(l) ? l.split('|') : [l]).map((c) => c.trim()));
 }
 // Une ligne par équipe (ou par créneau : les lignes d'une même équipe sont regroupées, créneaux mis bout à bout)
-export function parseTeams(input) {
+export function parseTeams(input, sport) {
   const rows = toRows(input).filter((r) => r.some((c) => /\p{L}{2,}|\d/u.test(c)));
   let head = -1, cols = {};
   for (let i = 0; i < Math.min(10, rows.length) && head < 0; i++) {
@@ -89,7 +96,7 @@ export function parseTeams(input) {
     const get = (k) => (cols[k] !== undefined ? r[cols[k]] || '' : '');
     const nameCell = head >= 0 ? get('name') : '';
     const catSrc = head >= 0 ? get('category') || nameCell : all, genSrc = head >= 0 ? get('gender') || nameCell || get('category') : all;
-    const category = teamCategory(catSrc) || (head >= 0 && get('category') ? get('category').trim() : '');
+    const category = teamCategory(catSrc, sport) || (head >= 0 && get('category') ? get('category').trim() : '');
     const gender = teamGender(genSrc);
     let slot = head >= 0 ? (get('slot') ? teamSlot(get('slot')) || get('slot').trim() : teamSlot(get('day') + ' ' + get('time'))) : teamSlot(all);
     const gym = head >= 0 ? get('gym').trim() || teamGym(get('slot')) : teamGym(all);

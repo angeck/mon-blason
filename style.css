@@ -860,6 +860,7 @@ html.site-test body::after { content: 'TEST'; position: fixed; top: calc(env(saf
 .bhead{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 @media (min-width:960px){.bhead{flex-direction:row;align-items:center;justify-content:space-between}.bhead .note{max-width:760px}}
 details[data-qui]>summary{font-weight:700}
+.hd .casq button.todo-hl{color:var(--pc-attente-texte)!important} /* bêta 2.9.18 : rôle à traiter dans le bloc bleu (téléphone, thème clair) : était blanc sur jaune pâle */
 .hd .ttabs button.todo-hl{color:var(--pc-encre)!important;opacity:1} /* bêta 1.1.0 : onglet du bloc bleu en jaune : texte lisible */
 
 /* ---------- bêta 1.2.0 · n° 245 : espace admin « pro », mini-CRM (js/b120.js) ----------
@@ -1379,3 +1380,21 @@ button:not(:disabled):active,a.btn:active,[role=button]:active{opacity:.72}
 .ev .cardrx .rxpick,.rxbar.sm .rxpick{gap:6px;justify-content:space-between}
 .ev .cardrx .rxpick .chip.rxc,.rxbar.sm .rxpick .chip.rxc{padding:4px 0;min-width:44px;flex:1 1 0;max-width:56px}
 .rxbar .rxadd{min-width:44px;justify-content:center}
+
+/* ---------- bêta 2.9.18 ---------- */
+/* n° 372 : pièces jointes des messages */
+.fext{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:30px;padding:0 6px;border-radius:8px;background:var(--pc-jaune);color:#11162E;font:800 12px/1 var(--pc-titre);font-style:normal}
+.fimg{display:block;width:260px;max-width:100%;margin:6px 0 2px;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--pc-bleu-pale);cursor:pointer}
+.fimg img{display:block;width:100%;height:100%;object-fit:cover}
+.attlist{display:flex;flex-direction:column;gap:6px}
+.attone{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:14px;background:var(--pc-papier);border:1.5px solid var(--pc-trait)}
+.attone img{flex:none;width:52px;height:52px;border-radius:10px;object-fit:cover}
+.attone .g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.attone .g small{display:block;font-weight:500;color:var(--pc-texte-doux)}
+.attone .linkbtn{min-height:44px;padding:0 6px}
+/* n° 369 : carte « Bientôt disponible » du Carnet du coach */
+.soon{padding:0;overflow:hidden;gap:0;max-width:760px}
+.soon>svg{display:block;width:100%;height:auto;max-height:230px;background:#2F5BFF}
+.soon>div{padding:18px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.soon p,.soon h3{margin:0}.soon .chelp{align-self:stretch}
+.chelpok{display:flex;align-items:center;gap:8px}
+@media (min-width:960px){.soon{flex-direction:row;align-items:stretch}.soon>svg{width:46%;height:auto;max-height:none;flex:none}.soon>div{flex:1;padding:24px;justify-content:center}}

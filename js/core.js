@@ -32,6 +32,7 @@ export const JOIN_ROLES = ['supporteur', 'parent', 'joueur', 'coach', 'bureau'];
 // bêta 2.9.17 · n° 368 : tout ce qui change d'un sport à l'autre est dans js/sports.js (une fiche par sport)
 export { SPORTS, ficheSport } from './sports.js';
 export const fiche = () => ficheSport(club()?.sport);           // la fiche du sport du club
+export const carnetSoon = (tid) => !moduleOn('carnet') && !!fiche().bientot && (tid ? coachOn(tid) : fullCoach()); // n° 369 : carte « Bientôt disponible », vue des coachs
 export const moduleOn = (k) => moduleSport(k, club()?.sport);   // « carnet » (Carnet du coach), « classement »
 export const TEAM_TYPES = ['Entraînement', 'Match', 'Plateau', 'Tournoi'];
 // n° 226 et n° 336 : chaque sport a ses catégories (cats de sa fiche)
@@ -120,6 +121,11 @@ export const isCoach = () => active().some((m) => m.role === 'coach');
 export const isStaff = () => isBoard() || isCoach();
 // bêta 2.9.10 · n° 358 : le référent a une adhésion de coach (referent = true) : les droits du coach, sans Carnet du coach ni « Mes heures »
 const coachMems = (tid) => active().filter((m) => m.role === 'coach' && (tid === undefined || m.team_id === tid));
+// bêta 2.9.18 · n° 371 : les coachs d'une équipe, toujours dans le même ordre : coach (ou référent), puis coachs assistants ; à rôle égal, par ordre alphabétique
+export const coachIdsOf = (tid) => {
+  const rank = new Map(); S.members.filter((m) => m.role === 'coach' && m.status === 'active' && m.team_id === tid).forEach((m) => rank.set(m.user_id, Math.min(rank.get(m.user_id) ?? 1, m.assistant ? 1 : 0)));
+  return [...rank.keys()].sort((a, b) => rank.get(a) - rank.get(b) || name(a).localeCompare(name(b), 'fr'));
+};
 export const refOn = (tid) => !!tid && coachMems(tid).length > 0 && coachMems(tid).every((m) => m.referent); // référent (et pas coach) de cette équipe
 export const coachOn = (tid) => !!tid && coachMems(tid).some((m) => !m.referent); // vrai coach de cette équipe
 export const carnetOn = (tid) => moduleOn('carnet') && coachOn(tid); // et le sport du club a un Carnet du coach (n° 368)
