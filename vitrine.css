@@ -217,3 +217,8 @@ button{font:inherit}
 /* bêta 2.9.2 · n° 355 : créneaux au même moment côte à côte */
 .slot.slotn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slot.slotn span{display:block;white-space:normal;overflow:hidden;line-height:1.15}
+
+/* bêta 2.9.19 · n° 377 : rejoindre le club sur mypocketclub */
+.joinwait{cursor:default;border-style:dashed}
+@media (max-width:640px){.vbtns .btn,.rejoindre .btn{flex:1 1 100%;text-align:center;line-height:1.25;padding:10px 18px}}
+@media (min-width:641px) and (max-width:1000px){.rejoindre>div:first-child{flex:1 1 100%!important}}

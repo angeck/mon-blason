@@ -6,6 +6,7 @@
 import { BRAND, TURNSTILE_SITEKEY } from '../config.js';
 import { S, sb, esc, run, toast, render, ACTIONS, FORMS, INPUTS, plural, fmtDay, hooks, SPORTS as OUVERTS } from './core.js';
 import { header, crest, icon, field } from './ui.js';
+import { waitCaptcha, CAPTCHA_LATE } from './auth.js';
 
 // ---------- n° 93 · top 5 des équipes les plus suivies ----------
 // La base ne renvoie rien tant que l'application compte moins de 10 équipes visibles (pas fantômes, pas archivées)
@@ -62,27 +63,31 @@ function recoScreen() {
       else h += `<p class="note" style="margin:0">Ton prénom apparaît dans l’e-mail du contact.</p>`;
     } else if (share === 'non') h += `<p class="note" style="margin:0">Le club saura seulement « un membre de ton club ». Nous ne gardons rien sur toi.</p>`;
     if ((has === 'oui' || !S.session) && TURNSTILE_SITEKEY) h += '<div id="ts" class="ts"></div>'; // 2.9.14 · S6 : anti-robot aussi pour la demande d'un visiteur
+    h += `<p id="recoerr" class="recoerr" role="alert" ${S.recoErr ? '' : 'hidden'}>${esc(S.recoErr || '')}</p>`;
     h += `<button class="btn main" type="submit" ${S.recoBusy ? 'disabled' : ''}>${S.recoBusy ? 'Envoi…' : has === 'oui' ? 'Envoyer la recommandation' : 'Envoyer ma demande'}</button>
     <p class="note" style="margin:0">${has === 'oui' ? 'L’e-mail part de info.mypocketclub.fr. Nous ne gardons pas l’adresse : seulement une empreinte, pour ne jamais lui écrire deux fois.' : 'Nous écrivons ensuite au club à son adresse publiée, sans jamais donner ton adresse e-mail.'}</p>`;
   }
   return head + `<main class="bd"><form id="recof" class="card lift">${h}</form></main>`;
 }
 const EMAIL_OK = (x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x);
-FORMS.recof = async (v) => {
+// bêta 2.9.19 · n° 375 : tout refus reste écrit au-dessus du bouton (avant : un message qui disparaissait, et on croyait avoir envoyé)
+const recoErr = (m) => { S.recoErr = m || ''; const e = document.getElementById('recoerr'); if (e) { e.textContent = S.recoErr; e.hidden = !m; if (m) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
+FORMS.recof = async (v, f) => {
+  recoErr('');
   const old = S.reco || {};
   const F = { has: old.has, share: old.share, club: (v.club || '').trim(), email: (v.email || '').trim(), knows: !!v.knows, city: (v.city || '').trim(), sport: v.sport || '', age: !!v.age, first: (v.first || '').trim(), last: (v.last || '').trim(), pemail: (v.pemail || '').trim() };
   S.reco = F;
-  if (!F.has) return toast('Dis d’abord si tu as l’e-mail d’un contact du club.');
-  if (!F.club) return toast('Indique le nom du club.');
-  if (!F.share) return toast('Dis si tu veux donner tes coordonnées ou rester anonyme.');
+  if (!F.has) return recoErr('Dis d’abord si tu as l’e-mail d’un contact du club.');
+  if (!F.club) return recoErr('Indique le nom du club.');
+  if (!F.share) return recoErr('Dis si tu veux donner tes coordonnées ou rester anonyme.');
   const share = F.share === 'oui';
-  if (share && !F.first) return toast('Indique ton prénom, ou choisis de rester anonyme.');
+  if (share && !F.first) return recoErr('Indique ton prénom, ou choisis de rester anonyme.');
   if (F.has === 'non') {
-    if (!F.city || !F.sport) return toast('Ville et sport du club obligatoires.');
-    if (!F.age) return toast('Moins de 15 ans : demande à un parent de faire la demande.');
-    if (share && (!F.last || !EMAIL_OK(F.pemail))) return toast('Pour donner tes coordonnées : prénom, nom et une adresse e-mail valide.');
+    if (!F.city || !F.sport) return recoErr('Ville et sport du club obligatoires.');
+    if (!F.age) return recoErr('Moins de 15 ans : demande à un parent de faire la demande.');
+    if (share && (!F.last || !EMAIL_OK(F.pemail))) return recoErr('Pour donner tes coordonnées : prénom, nom et une adresse e-mail valide.');
     // bêta 2.9.14 · S6 : un visiteur sans compte passe par la vérification anti-robot (fonction recommander-club, mode « demande »)
-    if (!S.session && TURNSTILE_SITEKEY && !S.captcha) return toast('Vérification anti-robot en cours : patiente une seconde, puis réessaie.');
+    if (!S.session && !(await waitCaptcha(f?.querySelector('[type=submit]')))) return recoErr(CAPTCHA_LATE);
     const tk = S.captcha || '';
     S.recoBusy = true; render(true);
     let id = null;
@@ -91,24 +96,25 @@ FORMS.recof = async (v) => {
       try {
         const { data, error } = await sb.functions.invoke('recommander-club', { body: { mode: 'demande', first: share ? F.first : '', last: share ? F.last : '', email: share ? F.pemail : '', club: F.club, city: F.city, sport: F.sport, age_ok: true, consent: share, captcha: tk } });
         let why = ''; if (error) { try { why = (await error.context?.json?.())?.erreur || ''; } catch { why = ''; } }
-        if (error || !data?.demande) toast(why || 'Demande pas envoyée : réessaie plus tard.'); else id = data.demande;
-      } catch { toast('Demande pas envoyée : réessaie plus tard.'); }
+        if (error || !data?.demande) recoErr(why || 'Demande pas envoyée : réessaie plus tard.'); else id = data.demande;
+      } catch { recoErr('Demande pas envoyée : réessaie plus tard.'); }
     }
     S.recoBusy = false;
+    if (!id && !S.recoErr) S.recoErr = 'Demande pas envoyée : réessaie plus tard.';
     if (id) { S.recoDone = 'admin'; S.recoShared = share; S.reco = null; }
     return render(true);
   }
-  if (!EMAIL_OK(F.email)) return toast('Adresse e-mail à vérifier.');
-  if (!F.knows) return toast('Coche « Je connais cette personne ».');
-  if (TURNSTILE_SITEKEY && !S.captcha) return toast('Vérification anti-robot en cours : patiente une seconde, puis réessaie.');
+  if (!EMAIL_OK(F.email)) return recoErr('Adresse e-mail à vérifier.');
+  if (!F.knows) return recoErr('Coche « Je connais cette personne ».');
+  if (!(await waitCaptcha(f?.querySelector('[type=submit]')))) return recoErr(CAPTCHA_LATE);
   const tok = S.captcha || ''; // 5.12.1 · n° 235 : le jeton se lit AVANT de redessiner (render() remonte le widget et remet S.captcha à zéro)
   S.recoBusy = true; render(true);
   try {
     const { data, error } = await sb.functions.invoke('recommander-club', { body: { first: share ? F.first : '', club: F.club, email: F.email, knows: true, captcha: tok } });
     let why = ''; if (error) { try { why = (await error.context?.json?.())?.erreur || ''; } catch { why = ''; } }
-    if (error || !data?.envoye) toast(why || 'Recommandation pas envoyée : réessaie plus tard.');
+    if (error || !data?.envoye) recoErr(why || 'Recommandation pas envoyée : réessaie plus tard.');
     else { S.recoDone = true; S.recoShared = share; S.reco = null; }
-  } catch { toast('Recommandation pas envoyée : réessaie plus tard.'); }
+  } catch { recoErr('Recommandation pas envoyée : réessaie plus tard.'); }
   S.captcha = null; S.recoBusy = false; render(true);
 };
 INPUTS.push((t) => {
@@ -206,9 +212,9 @@ export async function loadAdminCounts() {
 
 Object.assign(ACTIONS, {
   // 5.13.0 · n° 236 : « Mon club n'est pas dans la liste » ouvre le chemin unique, déjà sur « Non, pas d'e-mail », avec les mots cherchés
-  creq: () => { S.recoDone = false; S.reco = { has: 'non', club: S.ps?.done || '' }; S.view = { type: 'reco' }; render(); },
-  reco: () => { S.recoDone = false; S.reco = S.reco || {}; S.view = { type: 'reco' }; render(); }, // 5.12.0 · n° 162
-  recohas: (el, d) => { S.reco = { ...(S.reco || {}), has: d.v }; render(true); },
+  creq: () => { S.recoErr = ''; S.recoDone = false; S.reco = { has: 'non', club: S.ps?.done || '' }; S.view = { type: 'reco' }; render(); },
+  reco: () => { S.recoErr = ''; S.recoDone = false; S.reco = S.reco || {}; S.view = { type: 'reco' }; render(); }, // 5.12.0 · n° 162
+  recohas: (el, d) => { S.recoErr = ''; S.reco = { ...(S.reco || {}), has: d.v }; render(true); },
   recoshare: (el, d) => { S.reco = { ...(S.reco || {}), share: d.v }; render(true); },
   creqs: async () => { S.view = { type: 'creqs' }; S.creqs = null; render(); await loadCreqs(); render(true); },
   creqmail: (el, d) => { S.creqArm = null; S.creqVals = null; S.view = { type: 'creqmail', id: d.id, relance: !!d.relance }; render(); },

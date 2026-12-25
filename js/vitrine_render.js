@@ -163,7 +163,7 @@ export function makeRender(V, opts = {}) {
       const l = arr(c.links).filter((x) => /^https:\/\//i.test(txt(x?.[1]))); if (!l.length) return '';
       return `<h2 class="h2">Nous suivre</h2><div class="chips">${l.map((x) => `<a class="btn blanc petit" href="${esc(txt(x[1]))}" target="_blank" rel="noopener nofollow">${ic('link', 18)}${esc(txt(x[0]) || 'Lien')}</a>`).join('')}</div>`;
     }
-    if (k === 'rejoindre') return `<div class="rejoindre"><div style="flex:1 1 260px"><h2 class="h2" style="margin-bottom:6px">Envie de nous rejoindre ?</h2><div style="opacity:.92">Ta demande arrive directement au club.</div></div><button class="btn jaune" data-a="form" data-k="essai">Venir faire un essai</button><button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button></div>`;
+    if (k === 'rejoindre') return `<div class="rejoindre"><div style="flex:1 1 260px"><h2 class="h2" style="margin-bottom:6px">Envie de nous rejoindre ?</h2><div style="opacity:.92">Tu veux essayer ? Ta demande arrive directement au club.${opts.join && opts.join() ? '<br>Tu es déjà au club (joueur, parent, coach) ? Rejoins-le sur mypocketclub.' : ''}</div></div><button class="btn jaune" data-a="form" data-k="essai">Venir faire un essai</button><button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button>${opts.join ? opts.join() : ''}</div>`;
     return '';
   }
 
@@ -221,7 +221,7 @@ export function makeRender(V, opts = {}) {
     const gn = new Set(sl.map((x) => x.gym).filter(Boolean)), gy = arr(d.gyms).filter((g) => gn.has(g.name));
     if (gy.length) out.push(body('gymnases', { ...d, gyms: gy, allSlots: d.slots }));
     if (t.fee != null) out.push(`<h2 class="h2">S’inscrire</h2><div class="carte rows"><div class="r"><div class="b">Cotisation de la saison</div><b>${esc(eur(t.fee))}</b></div></div>`);
-    out.push(`<div class="rejoindre"><div style="flex:1 1 260px"><h2 class="h2" style="margin-bottom:6px">${t.status === 'complet' ? 'L’équipe est complète' : 'Envie de jouer avec nous ?'}</h2><div style="opacity:.92">${t.status === 'complet' ? 'Écris au club : il te propose une autre équipe ou une liste d’attente.' : 'Ta demande arrive directement au club.'}</div></div>${t.status === 'complet' ? '' : `<button class="btn jaune" data-a="form" data-k="essai" data-t="${t.id}">Venir faire un essai</button>`}<button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button></div>`);
+    out.push(`<div class="rejoindre"><div style="flex:1 1 260px"><h2 class="h2" style="margin-bottom:6px">${t.status === 'complet' ? 'L’équipe est complète' : 'Envie de jouer avec nous ?'}</h2><div style="opacity:.92">${t.status === 'complet' ? 'Écris au club : il te propose une autre équipe ou une liste d’attente.' : 'Ta demande arrive directement au club.'}</div></div>${t.status === 'complet' ? '' : `<button class="btn jaune" data-a="form" data-k="essai" data-t="${t.id}">Venir faire un essai</button>`}<button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button>${opts.join ? opts.join() : ''}</div>`);
     return out.filter(Boolean).map((h, i) => `<section class="blk" data-b="t${i}">${h}</section>`).join('');
   }
   return { eur, feeRows, ic, hmOf, planning, teamsBlock, when, body, blocks, teamMatches, teamBlocks, gymColors, standBlock, rankTxt, ord, upEvents, evOf, eventBlocks, evWhen };

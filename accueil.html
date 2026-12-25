@@ -351,8 +351,12 @@ f.addEventListener('submit', async (e) => {
   if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test((v.email || '').trim())) return say('ko', 'Adresse e-mail à vérifier.');
   if (!v.consent) return say('ko', 'Coche « J’accepte que mypocketclub me recontacte ».');
   await mountCaptcha();
-  if (TURNSTILE_SITEKEY && !captcha) return say('msg', 'Vérification anti-robot en cours : patiente une seconde, puis réessaie.');
-  busy = true; say('msg', 'Envoi…');
+  busy = true;
+  if (TURNSTILE_SITEKEY && !captcha) { // bêta 2.9.19 · n° 375 : on attend l'anti-robot, puis la demande part toute seule
+    say('msg', 'Vérification…'); const end = Date.now() + 20000; while (!captcha && Date.now() < end) await new Promise((ok) => setTimeout(ok, 150));
+    if (!captcha) { busy = false; return say('ko', 'La vérification anti-robot n’est pas finie. Si une case s’affiche au-dessus du bouton, coche-la, puis réessaie.'); }
+  }
+  say('msg', 'Envoi…');
   try {
     const r = await fetch(SUPABASE_URL + '/functions/v1/demande-test', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
       body: JSON.stringify({ club: v.club.trim(), sport: v.sport, role: v.role, email: v.email.trim(), consent: true, captcha }) });

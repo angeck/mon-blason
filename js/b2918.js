@@ -36,6 +36,7 @@ FORMS.chelpf = async (v) => {
   if (body.length < 3 && !review) return toast('Écris quelques mots, ou coche la case.');
   const { error } = await sb.rpc('coach_help_send', { p_club: S.clubId, p_body: body, p_review: review });
   if (error) return toast('Envoi impossible : ' + (error.message || 'réessaie plus tard') + '.');
+  try { sb.functions.invoke('aide-coach', { body: { club: S.clubId } }).then(() => {}, () => {}); } catch { /* n° 376 : l'e-mail est un plus ; la demande est déjà rangée */ }
   S.cHelp = { body, review }; S.cHelpOpen = false; toast('Merci ! On te répond par e-mail.'); render(true);
 };
 

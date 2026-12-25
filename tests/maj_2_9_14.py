@@ -39,7 +39,7 @@ with sync_playwright() as p:
     calls = lambda: pg.evaluate("window.__CALLS")
     check('S6 · sans jeton anti-robot : rien ne part', not any(c[1] in ('request_club', 'recommander-club') for c in calls()))
     pg.evaluate("(async()=>{const c=await import('/js/core.js'); c.S.captcha='jeton-test';})()")
-    pg.click('#recof [type=submit]'); pg.wait_for_timeout(800)
+    pg.wait_for_timeout(1000)  # 2.9.19 · n° 375 : la demande part toute seule dès que l'anti-robot a répondu
     fn = [c for c in calls() if c[0] == 'functions' and c[1] == 'recommander-club']
     check('S6 · visiteur : la demande part par recommander-club, mode « demande », avec le jeton',
           len(fn) == 1 and fn[0][2].get('mode') == 'demande' and fn[0][2].get('captcha') == 'jeton-test' and fn[0][2].get('club') == 'ES Nulle Part' and fn[0][2].get('consent') is False)

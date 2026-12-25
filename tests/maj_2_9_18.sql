@@ -52,7 +52,7 @@ reset role;
 update coach_helpers set created_at = now() - interval '13 months'; select birth_alerts_purge();
 select pg_temp.ok('369 · effacée après un an', not exists(select 1 from coach_helpers));
 select pg_temp.ok('369 · fermées aux visiteurs', not has_function_privilege('anon','coach_help_send(uuid,text,boolean)','execute') and not has_function_privilege('anon','coach_help_mine(uuid)','execute') and not has_function_privilege('anon','admin_coach_helps()','execute') and not has_function_privilege('anon','admin_coach_help_done(uuid)','execute') and not has_function_privilege('anon','reinforcement_category_ok(text,text,text)','execute') and not has_function_privilege('authenticated','birth_alerts_purge()','execute'));
-select pg_temp.ok('369 · version de la base 2.9.18', (select v->>'version' from app_meta where k = 'base_version') = '2.9.18');
+select pg_temp.ok('369 · version de la base 2.9.18', (select v->>'version' from app_meta where k = 'base_version') >= '2.9.18');
 \set QUIET off
 \pset tuples_only on
 select case when ok then 'OK    ' else 'ÉCHEC ' end || name from r order by n;

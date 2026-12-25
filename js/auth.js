@@ -79,7 +79,17 @@ export async function mountCaptcha() {
   S.captcha = null;
   tsWidget = window.turnstile.render(box, { sitekey: TURNSTILE_SITEKEY, language: 'fr', appearance: 'interaction-only', callback: (t) => { S.captcha = t; }, 'expired-callback': () => { S.captcha = null; } });
 }
-const needCaptcha = () => { if (TURNSTILE_SITEKEY && !S.captcha) { toast('Vérification anti-robot en cours : patiente une seconde, puis réessaie.'); return true; } return false; };
+// bêta 2.9.19 · n° 375 : on attend l'anti-robot (20 s au plus) au lieu de demander de recommencer ; le bouton dit « Vérification… »
+export const CAPTCHA_LATE = 'La vérification anti-robot n’est pas finie. Si une case s’affiche au-dessus du bouton, coche-la, puis réessaie.';
+export async function waitCaptcha(btn, ms = window.__TSWAIT || 20000) {
+  if (!TURNSTILE_SITEKEY || S.captcha) return true;
+  mountCaptcha();
+  const label = btn?.textContent; if (btn) { btn.disabled = true; btn.textContent = 'Vérification…'; }
+  const end = Date.now() + ms; while (!S.captcha && Date.now() < end) await new Promise((ok) => setTimeout(ok, 150));
+  if (btn && document.body.contains(btn)) { btn.textContent = label; btn.disabled = false; }
+  return !!S.captcha;
+}
+const needCaptcha = async (btn) => { if (await waitCaptcha(btn)) return false; toast(CAPTCHA_LATE); return true; };
 
 // ---------- Accueil public : recherche de clubs (n° 49) ----------
 const pubHeader = (o = {}) => header({ brand: true, back: o.back, kicker: o.kicker, title: o.title });
@@ -319,7 +329,7 @@ Object.assign(ACTIONS, {
   authmode: (el, d) => { S.authMode = d.v; render(); },
   pwtog: (el) => { const i = document.getElementById(el.dataset.for || 'ap'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.textContent = show ? 'Masquer' : 'Afficher'; el.setAttribute('aria-pressed', show); },
   forgot: async () => {
-    const em = document.getElementById('ae')?.value; if (!em) return toast('Indique ton adresse e-mail.'); if (needCaptcha()) return;
+    const em = document.getElementById('ae')?.value; if (!em) return toast('Indique ton adresse e-mail.'); if (await needCaptcha()) return;
     // même message que l'adresse ait un compte ou non
     await authRun(sb.auth.resetPasswordForEmail(em, { redirectTo: location.href.split('#')[0], captchaToken: captcha() }), "Si un compte existe avec cette adresse, un e-mail vient d'être envoyé.");
   },
@@ -393,9 +403,9 @@ Object.assign(ACTIONS, {
   },
 });
 Object.assign(FORMS, {
-  authf: async (v) => {
+  authf: async (v, f) => {
     remember.set(!!v.remember);
-    if (needCaptcha()) return;
+    if (await needCaptcha(f?.querySelector('[type=submit]'))) return;
     if (S.authMode === 'login') return authRun(sb.auth.signInWithPassword({ email: v.email, password: v.password, options: { captchaToken: captcha() } }));
     if (!checkNewPwd(v)) return;
     if (!v.cgu) return toast("Merci d'accepter les conditions d'utilisation.");

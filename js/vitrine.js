@@ -40,6 +40,18 @@ function ecu(c, size, bg) {
 }
 const V = { d: null, slug: '', ed: false, draft: null, open: 'fees', form: null, busy: false, captcha: null };
 
+// bêta 2.9.19 · n° 377 (Gaël, 25 décembre 2026) : « Rejoindre le club sur mypocketclub », sans compte comme avec un compte d'un autre club ;
+// caché pour un membre du club ; demande déjà faite : on le dit. Le lien ouvre la demande avec le club déjà choisi (js/b192.js, captureJoin).
+const joinBtn = (cls = 'contour') => (V.me === 'membre' || !V.d?.club?.id ? '' : V.me === 'attente' ? '<span class="btn contour joinwait">Ta demande est en cours</span>'
+  : `<a class="btn ${cls}" data-join="1" href="${esc(APP)}#rejoindre=${esc(V.d.club.id)}">Rejoindre le club sur mypocketclub</a>`);
+async function myState() {
+  if (!V.d.logged) return '';
+  try {
+    const { data: s } = await sb.auth.getSession(), uid = s?.session?.user?.id; if (!uid) return '';
+    const { data } = await sb.from('memberships').select('status').eq('club_id', V.d.club.id).eq('user_id', uid);
+    const l = arr(data).map((m) => m.status); return l.includes('active') ? 'membre' : l.includes('pending') ? 'attente' : '';
+  } catch { return ''; }
+}
 function slugOf() {
   const q = new URLSearchParams(location.search).get('c');
   if (q) return q.trim().toLowerCase();
@@ -61,7 +73,7 @@ function inkOn(hex) {
 // ---------- bêta 1.11.0 (Gaël, 1er décembre, claude/75 partie E) : page d'une équipe = la vitrine filtrée sur cette équipe ----------
 // la page a une balise <base> : un lien « #… » seul partirait vers l'accueil ; on garde l'adresse de la vitrine
 const here = (h) => location.pathname + location.search + h;
-const { eur, feeRows, ic, planning, teamsBlock, when, body, blocks, teamMatches, teamBlocks, evOf, eventBlocks, evWhen, upEvents } = makeRender(V, { here, app: APP }); // bêta 1.11.0 : blocs partagés (js/vitrine_render.js) ; 2.3.0 : rendez-vous publics
+const { eur, feeRows, ic, planning, teamsBlock, when, body, blocks, teamMatches, teamBlocks, evOf, eventBlocks, evWhen, upEvents } = makeRender(V, { here, app: APP, join: (cls) => joinBtn(cls) }); // bêta 1.11.0 : blocs partagés (js/vitrine_render.js) ; 2.3.0 : rendez-vous publics
 // bêta 2.3.0 · n° 345 : fiche d'un rendez-vous rendu public (#ev=…), l'adresse partagée sur les réseaux
 const curEvent = () => { const m = /^#ev=([0-9a-f-]{36})$/i.exec(location.hash || ''); return m && V.d ? evOf(V.d, m[1]) : null; };
 // les affiches : liens signés lus sans compte (la base ne les ouvre que pour un rendez-vous public à venir)
@@ -102,7 +114,7 @@ function page() {
   const pre = !d.enabled ? '<div class="preview">Aperçu : la vitrine n’est pas encore activée, seuls le président et le responsable la voient.</div>' : '';
   $('#vit').innerHTML = `${edbar}${pre}<header class="vhd ${txtc === '#11162E' ? 'ink' : ''}"><div class="wrap"><div class="vtop"><a class="vmpc" href="${esc(APP)}" aria-label="my pocket club : accueil"><span class="wm" aria-hidden="true"><span class="my">my</span><span class="pocket">p<img class="ball" src="${ball}" alt="">cket</span><span class="club">club</span></span></a><span class="url">${esc(url)}</span>${d.can_edit && !V.ed ? '<button class="btn contour petit" data-a="edit" style="min-height:40px">Éditer la page</button>' : ''}${d.logged ? `<a href="${esc(APP)}">Ouvrir mypocketclub</a>` : `<a href="${esc(APP)}">Se connecter</a><a class="plein" href="${esc(APP)}#rejoindre=${esc(c.id)}">S’inscrire</a>`}</div>
     ${evHero || hero || `<div class="vhero"><div class="txt"><div class="vid">${crest}<div style="font-size:15px;opacity:.9">${esc(sub)}${txt(cc.founded) ? `<br>Club fondé en ${esc(txt(cc.founded))}` : ''}</div></div>
-    <h1 class="vh1">${esc(c.name)}</h1><p class="vlead">${esc(lead)}</p><div class="vbtns"><button class="btn jaune" data-a="form" data-k="essai">Venir faire un essai</button><button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button></div></div>
+    <h1 class="vh1">${esc(c.name)}</h1><p class="vlead">${esc(lead)}</p><div class="vbtns"><button class="btn jaune" data-a="form" data-k="essai">Venir faire un essai</button><button class="btn contour" data-a="form" data-k="ecrire">Écrire au club</button>${joinBtn()}</div></div>
     <div class="vnums"><div class="vnum"><b>${+n.teams || 0}</b><span>équipe${+n.teams > 1 ? 's' : ''}</span></div><div class="vnum"><b>${+n.players || 0}</b><span>licencié${+n.players > 1 ? 's' : ''}</span></div><div class="vnum"><b>${+n.gyms || 0}</b><span>gymnase${+n.gyms > 1 ? 's' : ''}</span></div></div></div>`}</div></header>
     <main class="wrap vmain">${ev ? eventBlocks(d, ev) : tm ? teamBlocks(d, tm) : blocks(d)}</main>
     <footer class="vft"><div class="wrap"><div class="by">Propulsé par <a href="https://mypocketclub.fr" aria-label="my pocket club" class="wm" style="color:#FFFFFF"><span class="my">my</span>p<img src="img/ballon-mypocketclub-etoile.svg" alt="">cket<span class="cl">club</span></a></div><a href="https://mypocketclub.fr">Teste gratuitement pour ton club</a><small><a href="${esc(APP)}" style="color:#A9AFC9;font-weight:400">Vos données · Mentions légales</a></small></div></footer>
@@ -139,7 +151,12 @@ async function mountCaptcha() {
   tsW = window.turnstile.render(box, { sitekey: TURNSTILE_SITEKEY, language: 'fr', appearance: 'interaction-only', callback: (t) => { V.captcha = t; }, 'expired-callback': () => { V.captcha = null; } });
 }
 async function send(fd) {
-  if (TURNSTILE_SITEKEY && !V.captcha) return toast('Vérification anti-robot en cours : patiente une seconde, puis réessaie.');
+  if (TURNSTILE_SITEKEY && !V.captcha) { // bêta 2.9.19 · n° 375 : on attend l'anti-robot (20 s au plus), puis la demande part toute seule
+    const b = $('#vf [type=submit]'), label = b?.textContent; if (b) { b.disabled = true; b.textContent = 'Vérification…'; }
+    mountCaptcha(); const end = Date.now() + 20000; while (!V.captcha && Date.now() < end) await new Promise((ok) => setTimeout(ok, 150));
+    if (b) { b.disabled = false; b.textContent = label; }
+    if (!V.captcha) return toast('La vérification anti-robot n’est pas finie. Si une case s’affiche au-dessus du bouton, coche-la, puis réessaie.');
+  }
   const tok = V.captcha; V.busy = true;
   const keep = Object.fromEntries(fd); page(); refill(keep);
   try {
@@ -206,7 +223,7 @@ async function load() {
   if (!SLUG.test(V.slug)) return notFound();
   const { data, error } = await sb.rpc('vitrine_public', { p_slug: V.slug });
   if (error || !data) return notFound();
-  V.d = data;
+  V.d = data; V.me = data.can_edit ? 'membre' : await myState();
   loadEvImages();
   if (new URLSearchParams(location.search).get('edit') === '1' && data.can_edit && !V.ed) { startEdit(); return; }
   page();
