@@ -15,7 +15,7 @@ const escHtml = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&am
 export const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 const clean = (s: unknown, n: number) => String(s ?? '').replace(/[\r\n<>"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const svcHeaders = (service: string) => ({ apikey: service, 'Content-Type': 'application/json', ...(service.startsWith('eyJ') ? { Authorization: 'Bearer ' + service } : {}) });
-export const SPORTS = ['Basket', 'Volley', 'Autre'];
+export const SPORTS = ['Basket', 'Volley', 'Handball', 'Football', 'Rugby', 'Autre']; // n° 383 : même liste que js/sports.js (noms courts), plus « Autre »
 export const ROLES = ['Président', 'Membre du bureau', 'Coach', 'Parent', 'Autre'];
 
 export const LOGO_URL = 'https://mypocketclub.fr/img/logo-mypocketclub-mail.png';

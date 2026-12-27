@@ -3,7 +3,6 @@ import { contactCardHtml } from './club.js'; // n° 122
 import { BRAND, VERSION, CGU_VERSION, TURNSTILE_SITEKEY, IS_PROD } from '../config.js';
 import { notListedLine } from './v37.js';
 import { S, sb, esc, run, toast, render, refresh, store, remember, fl, ROLES, JOIN_ROLES, SPORTS, ficheSport, FONCTIONS, niceFirst, niceLast, lum, onColor, isActive, activeIn, club, ACTIONS, FORMS, INPUTS, CHANGES, hooks } from './core.js';
-import { sportsEnPhrase } from './sports.js';
 import { header, wordmark, crest, field, icon } from './ui.js';
 import { unlinkPush, standalone } from './notif.js';
 import { legalBody, legalTitle, legalLinks, LEGAL } from './legal.js';
@@ -102,12 +101,16 @@ function resultCard(c) {
   if (!memberOf(c.id) && VIT_SLUG.test(c.vitrine || '')) return `<a class="card" href="${esc(c.vitrine)}" style="${st}">${inner}<span class="pill vit">Voir la vitrine</span></a>`;
   return `<button class="card" data-act="pclub" data-id="${c.id}" style="${st}">${inner}${memberOf(c.id) ? '<span class="pill ok">Déjà membre</span>' : '<span class="chev"></span>'}</button>`;
 }
+// bêta 2.9.23 · n° 381 : plus de choix du sport avant la recherche ; après, une pastille par sport trouvé, à partir de deux sports
+function sportChips(P) {
+  const trouves = [...new Set(P.res.map((c) => c.sport).filter(Boolean))].sort((a, b) => (SPORTS.indexOf(a) + 1 || 99) - (SPORTS.indexOf(b) + 1 || 99));
+  if (trouves.length < 2) return '';
+  return `<div class="chips" role="group" aria-label="Filtrer par sport">${[['', 'Tous'], ...trouves.map((s) => [s, ficheSport(s).court])].map(([v, l]) => `<button type="button" class="chip" data-act="pssport" data-v="${esc(v)}" aria-pressed="${P.sport === v}">${esc(l)}</button>`).join('')}</div>`;
+}
 export function searchBlock(part = '') {
   const P = S.ps || (S.ps = { q: '', sport: '', res: null });
-  const form = `<form id="psf" class="card lift" role="search">${field('psq', 'Chercher un club', `<input id="psq" type="search" data-psq="1" value="${esc(P.q)}" placeholder="Nom du club, ville ou code postal" autocomplete="off" minlength="2">`)}
-  <div class="chips">${[['', 'Tous les sports'], ...SPORTS.map((s) => [s, ficheSport(s).court])].map(([v, l]) => `<button type="button" class="chip" data-act="pssport" data-v="${v}" aria-pressed="${P.sport === v}">${l}</button>`).join('')}</div>
-  <button class="btn main" type="submit">Chercher</button></form>`;
-  const res = `${P.res === null ? '' : P.res.length ? `<div class="stack">${P.res.map(resultCard).join('')}</div>` : '<p class="empty">Aucun club trouvé. Essaie la ville, ou demande le code du club à ton coach.</p>'}${P.res === null ? '' : notListedLine(P.done, P.res.length > 0)}`;
+  const form = `<form id="psf" class="card lift" role="search">${field('psq', 'Chercher un club', `<input id="psq" type="search" data-psq="1" value="${esc(P.q)}" placeholder="Nom du club, ville ou code postal" autocomplete="off" minlength="2">`)}<button class="btn main" type="submit">Chercher</button></form>`;
+  const res = `${P.res === null ? '' : P.res.length ? `${sportChips(P)}<div class="stack">${P.res.filter((c) => !P.sport || c.sport === P.sport).map(resultCard).join('')}</div>` : '<p class="empty">Aucun club trouvé. Essaie la ville, ou demande le code du club à ton coach.</p>'}${P.res === null ? '' : notListedLine(P.done, P.res.length > 0)}`;
   return part === 'form' ? form : part === 'results' ? res : form + res;
 }
 // 5.0.0 · n° 197 : écran d'ouverture de l'identité (fond encre, « club » bleu clair, slogan), avec la recherche d'un club sous le slogan
@@ -122,7 +125,7 @@ const PITCH = [
 function webHome() {
   const disc = '<a class="btn jaune" href="accueil.html">Découvrir mypocketclub →</a>';
   return `<div class="ouvert web" data-ouv="1"><header class="wtop"><span class="wlogo">${wordmark(28)}</span><nav class="wnav"><a class="wlink" href="accueil.html">Découvrir mypocketclub</a><button class="btn ghost small" data-act="auth" data-v="login">Se connecter</button><button class="btn main small" data-act="auth" data-v="signup">S'inscrire</button></nav></header>
-  <main class="whero"><div class="wtxt"><span class="wkick">Application pour clubs sportifs · ${sportsEnPhrase()}</span><h1 class="wh1">Tout ton club dans ta <span class="jaune">poche</span>.</h1>${hooks.installBlock ? hooks.installBlock() : ''}
+  <main class="whero"><div class="wtxt"><span class="wkick">Application pour clubs sportifs</span><h1 class="wh1">Tout ton club dans ta <span class="jaune">poche</span>.</h1>${hooks.installBlock ? hooks.installBlock() : ''}
   <p class="wlead">Agenda, réponses, présences, convocations, messages, cotisations et vitrine du club : ce que les bénévoles font aujourd'hui avec une dizaine d'outils, au même endroit.</p>
   <div class="btns">${disc}<a class="btn ghost" href="accueil.html#test">Demander un test</a></div><p class="note">Sur téléphone, tablette et ordinateur. Sans magasin d'applications.</p></div>
   <div class="wsearch"><h2>Trouve ton club</h2>${searchBlock('form')}${searchBlock('results')}<button class="btn link" data-act="reco">Recommander ${esc(BRAND.name)} à mon club</button></div></main>
@@ -334,7 +337,7 @@ Object.assign(ACTIONS, {
     await authRun(sb.auth.resetPasswordForEmail(em, { redirectTo: location.href.split('#')[0], captchaToken: captcha() }), "Si un compte existe avec cette adresse, un e-mail vient d'être envoyé.");
   },
   auth: (el, d) => { if (!S.joinFresh) store.set('pc_join', ''); /* bêta 1.9.6 · n° 319 : « Se connecter » depuis l'accueil n'ouvre jamais l'inscription d'un club */ S.authMode = d.v; S.view = { type: 'auth' }; render(); },
-  pssport: (el, d) => { S.ps.sport = d.v; if ((S.ps.q || '').trim().length >= 2) doSearch(); else render(true); },
+  pssport: (el, d) => { S.ps.sport = d.v; render(true); },
   pclub: async (el, d) => { S.view = { type: 'pclub', id: d.id }; render(); await loadPublicClub(d.id); render(true); },
   pjoin: async (el, d) => {
     const c = (S.pclubs || {})[d.id]; store.set('pc_join', JSON.stringify({ id: d.id, name: c?.name || 'ce club', at: Date.now() }));
@@ -434,9 +437,9 @@ Object.assign(FORMS, {
 });
 async function doSearch() {
   const P = S.ps, q = (P.q || '').trim(); if (q.length < 2) return toast('Tape au moins 2 lettres ou chiffres.');
-  const { data, error } = await sb.rpc('public_search_clubs', { p_query: q, p_sport: P.sport || null });
+  const { data, error } = await sb.rpc('public_search_clubs', { p_query: q, p_sport: null });
   if (error) return toast(error.message || 'Recherche impossible pour le moment.');
-  P.res = data || []; P.done = q; render(true); // n° 96 : les mots tapés, repris tels quels dans « Mon club n'est pas dans la liste »
+  P.res = data || []; P.sport = ''; P.done = q; render(true); // n° 96 : les mots tapés, repris tels quels dans « Mon club n'est pas dans la liste »
 }
 FORMS.psf = () => doSearch();
 INPUTS.push((t) => {

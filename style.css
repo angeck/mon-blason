@@ -460,6 +460,7 @@ button.pill.armed{background:var(--pc-non-texte);color:var(--pc-papier)}
 .ouvert .bd>.note,.ouvert .bd>.empty{color:#C5CAE0}
 .ouvert .bd>.note a,.ouvert .bd>p a{color:var(--pc-bleu-clair)}
 .ouvert .card{color:var(--pc-texte-ecran)}
+.ouvert .bd>.chips,.ouvert .bd>.stack{color:var(--pc-texte-ecran)} /* bêta 2.9.23 : en thème clair, nom des clubs et pastilles étaient en blanc sur blanc */
 .ouvert .splash{padding-left:12px;padding-right:12px}
 
 /* 5.2.1 : jour de la semaine sous les champs date */

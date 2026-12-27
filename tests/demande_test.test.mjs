@@ -30,6 +30,7 @@ const m = JSON.parse(mail[1].body);
 check('e-mail aux administrateurs, « Répondre » au visiteur', m.to[0] === 'admin@exemple.invalid' && m.reply_to === 'jo@exemple.invalid' && m.subject.includes('AS Essai'));
 check('compté dans le journal des e-mails (type demande_test)', t.calls.some((c) => c[0].includes('mail_log_add') && JSON.parse(c[1].body).p_kind === 'demande_test'));
 
+for (const sp of ['Handball', 'Football', 'Rugby']) { const t1 = fake(); await handle(req({ ...OK, sport: sp }), ENV, t1.f); check(`n° 383 · ${sp} gardé`, JSON.parse(t1.calls.find((c) => c[0].includes('/rpc/test_request_take'))[1].body).p_sport === sp); }
 t = fake(); r = await handle(req({ ...OK, sport: '<script>', role: 'Pirate' }), ENV, t.f);
 const p2 = JSON.parse(t.calls.find((c) => c[0].includes('test_request_take'))[1].body);
 check('sport et rôle hors liste : vidés', p2.p_sport === '' && p2.p_role === '');

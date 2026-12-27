@@ -306,7 +306,7 @@ footer a{color:var(--doux)}
     </div>
     <form class="f" id="tf" novalidate>
       <label>Nom du club<input type="text" name="club" maxlength="120" autocomplete="organization" required></label>
-      <label>Sport<select name="sport"><option>Basket</option><option>Volley</option><option>Autre</option></select></label>
+      <label>Sport<select name="sport" id="tsport"><option>Basket</option><option>Volley</option><option>Handball</option><option>Football</option><option>Rugby</option><option>Autre</option></select></label>
       <label>Ton rôle au club<select name="role"><option>Président</option><option>Membre du bureau</option><option>Coach</option><option>Parent</option><option>Autre</option></select></label>
       <label>E-mail<input type="email" name="email" maxlength="160" autocomplete="email" required></label>
       <label class="chk full"><input type="checkbox" name="consent" required><span>J'accepte que mypocketclub me recontacte au sujet du test. Ma demande est gardée 1 an. <a href="./">Vos données</a></span></label>
@@ -326,6 +326,9 @@ footer a{color:var(--doux)}
 
 <script type="module">
 import { SUPABASE_URL, SUPABASE_KEY, TURNSTILE_SITEKEY, IS_PROD } from './config.js';
+import { SPORTS, ficheSport } from './js/sports.js';
+// bêta 2.9.23 · n° 383 : les sports ouverts viennent de js/sports.js ; la fonction demande-test a la même liste (vérifié par tests/maj_2_9_23.py)
+document.getElementById('tsport').replaceChildren(...[...SPORTS.map((s) => ficheSport(s).court), 'Autre'].map((t) => new Option(t, t)));
 // Lieu des données, comme dans « Vos données »
 if (IS_PROD) document.getElementById('lieu').textContent = 'Stockées en France, à Paris, chez un hébergeur lié par un contrat de protection des données.';
 // Bouton « remonter » : après environ deux écrans, comme dans l'application (n° 291)
