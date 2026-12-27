@@ -119,8 +119,8 @@ export function searchBlock(part = '') {
 const PITCH = [
   ['Joueurs et parents', '« Tu viens samedi ? »', 'Oui ou non en un geste. Le coach sait qui vient, sans relancer tout le monde.'],
   ['Coachs', 'Entraînements et matchs', 'Présences, séances et tactiques : le coach gère tout au même endroit.'],
-  ['Matchs', 'La convocation prête', 'Joueurs, heure, gymnase et plan : un PDF aux couleurs du club, à envoyer.'],
-  ['Bureau', 'La vitrine du club', 'Une page publique, mise à jour toute seule : équipes, horaires, gymnases.'],
+  ['Matchs', 'La convocation prête', 'Joueurs, heure, lieu et plan : un PDF aux couleurs du club, à envoyer.'],
+  ['Bureau', 'La vitrine du club', 'Une page publique, mise à jour toute seule : équipes, horaires, lieux.'],
 ];
 function webHome() {
   const disc = '<a class="btn jaune" href="accueil.html">Découvrir mypocketclub →</a>';

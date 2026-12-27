@@ -7,7 +7,7 @@
 //            (même éditeur au doigt et même animation que les schémas d'exercices, table tactics) ; terrain en direct ;
 //            dans un entraînement : la séance et les tactiques ; dans un match : les tactiques.
 // Rappel : chaque droit est vérifié par la base ; l'écran n'est qu'un confort.
-import { S, sb, esc, hooks, ACTIONS, INPUTS, render, toast, run, club, armed, isArmed, store, toValidate, casquettes, isCoachCasq, isBoard, evTeams, refOn, carnetOn, fiche, moduleOn } from './core.js';
+import { S, sb, esc, hooks, ACTIONS, INPUTS, render, toast, run, club, armed, isArmed, store, toValidate, casquettes, isCoachCasq, isBoard, evTeams, refOn, carnetOn, fiche, moduleOn, sportEx } from './core.js';
 import { schemaDepart } from './sports.js';
 import { icon, SPACE_VIEWS } from './ui.js';
 import { micBtn } from './dictee.js'; // bêta 1.2.0 · n° 265 : dicter le nom et les consignes
@@ -230,7 +230,7 @@ function tacEditPage() {
   const f = S.exf; if (!f?.tac) return '<p class="empty">Tactique introuvable.</p>';
   const ed = COACH_VIEWS.exsteps()[2]().replace(/<button type="button" class="btn main" data-act="back">Terminé<\/button>/, `<button type="button" class="btn main" data-act="tacsave">Enregistrer la tactique</button>`);
   return `<div class="card lift"><div class="field"><label for="tactitle">Nom de la tactique</label><input id="tactitle" data-tactitle="1" maxlength="80" value="${esc(f.title || '')}" placeholder="Ex. ${TAC_EX()}">${micBtn('tactitle', 'Dicter le nom')}</div>
-  <div class="field"><label for="tacnotes">Consignes (facultatif)</label><textarea id="tacnotes" data-tacnotes="1" maxlength="2000" rows="4" placeholder="Ex. le meneur fixe à gauche, le pivot monte l'écran, tir au poste 2">${esc(f.notes || '')}</textarea>${micBtn('tacnotes', 'Dicter les consignes', true)}</div>
+  <div class="field"><label for="tacnotes">Consignes (facultatif)</label><textarea id="tacnotes" data-tacnotes="1" maxlength="2000" rows="4" placeholder="Ex. ${esc(sportEx('consigne') || 'qui bouge, où et quand')}">${esc(f.notes || '')}</textarea>${micBtn('tacnotes', 'Dicter les consignes', true)}</div>
   <label class="check"><input type="checkbox" data-tacshare="1" ${f.sharing === 'club' ? 'checked' : ''}><span>Partager avec les coachs du club</span></label></div>${ed}
   ${f.id ? `<button class="btn danger ${isArmed('tacdel') ? 'armed' : ''}" data-act="tacdel">${icon('trash', 20)}${isArmed('tacdel') ? 'Confirmer la suppression' : 'Supprimer la tactique'}</button>` : ''}`;
 }

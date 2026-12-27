@@ -294,7 +294,7 @@ export function exosPage() {
   if (!S.exos) return h + loading();
   if (staff) h += `<button class="btn main" data-act="cexnew">${icon('plus', 20)}Nouvel exercice</button>` + dupListBlock();
   let list = S.exos.filter((e) => !e.deleted_at);
-  if (tab === 'mine') { list = list.filter((e) => e.created_by === S.me.id); if (list.length) h += `<label class="btn ghost">Ajouter des vidéos en lot<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm" multiple data-exbulk="1" hidden></label><p class="note">Nomme chaque fichier comme l'exercice (ex. « Relais en dribble.mp4 ») : il ira sur le bon exercice.</p>`; }
+  if (tab === 'mine') { list = list.filter((e) => e.created_by === S.me.id); if (list.length) h += `<label class="btn ghost">Ajouter des vidéos en lot<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm" multiple data-exbulk="1" hidden></label><p class="note">Nomme chaque fichier comme l'exercice (ex. « Relais par deux.mp4 ») : il ira sur le bon exercice.</p>`; }
   else if (tab === 'club') { h += boardTodo(); list = byTab(list, 'club'); }
   else list = byTab(list, tab);
   const [fh, out] = filters(list);

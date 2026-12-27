@@ -27,7 +27,8 @@ export const FICHES_SPORT = {
     ex: { team: 'Ex. U13 F, Reines', group: 'Ex. U9 · Parents et coachs', lead: 'Ex. Le basket pour tout le monde, de 5 à 77 ans.', action: 'ex. École de basket',
       list: 'U11 F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; salle Coubertin', cats: 'U9, U13, Seniors…',
       grille: 'U9;150;45&#10;U11;160;45&#10;Équipe Reines;200', age: 'U11',
-      resultats: ['Seniors · 78 – 64 · Victoire', 'U13 · 42 – 45 · Défaite', 'U11 · 30 – 22 · Victoire'] },
+      resultats: ['Seniors · 78 – 64 · Victoire', 'U13 · 42 – 45 · Défaite', 'U11 · 30 – 22 · Victoire'],
+      tactique: 'une remise en jeu', consigne: 'le meneur fixe à gauche, le pivot monte l’écran', gestes: '« Passe », « Rebond », « Dribble » (un rebond tous les quelques pas) ou « Shoot » ; un joueur peut aussi faire un « Écran »', arrivee: 'mypocketclub le met à jour à la main, il peut avoir quelques jours de retard' },
   },
   'Volley-ball': {
     court: 'Volley', mot: 'volley', rx: /volley/i, ballon: 'volley',
@@ -45,7 +46,8 @@ export const FICHES_SPORT = {
     ex: { team: 'Ex. M13 F, Reines', group: 'Ex. M11 · Parents et coachs', lead: 'Ex. Le volley pour tout le monde, de 7 à 77 ans.', action: 'ex. École de volley',
       list: 'M11 F ; Mercredi 14 h – 15 h 30 ; gymnase Jean-Moulin&#10;Seniors M ; Jeudi 20 h ; salle Coubertin', cats: 'M9, M13, Seniors…',
       grille: 'M11;150;45&#10;M13;160;45&#10;Équipe Loisirs;120', age: 'M11',
-      resultats: ['Seniors · 3 – 1 · Victoire', 'M13 · 1 – 3 · Défaite', 'M11 · 2 – 0 · Victoire'] },
+      resultats: ['Seniors · 3 – 1 · Victoire', 'M13 · 1 – 3 · Défaite', 'M11 · 2 – 0 · Victoire'],
+      tactique: 'une réception à 5', consigne: 'le passeur pénètre, le libéro réceptionne', gestes: '« Passe », « Service », « Réception », « Attaque », « Contre » ou « Défense »', arrivee: 'il est relu chaque nuit' },
   },
   // bêta 2.9.18 · n° 369 : handball (FFHandball 2026-2027 ; sources et calcul de l'âge : claude/85b). Carnet du coach pas encore prêt :
   // « bientot » = la carte montrée aux coachs à sa place. Terrain, gestes et tags attendent le Carnet : à faire relire par un entraîneur de hand.

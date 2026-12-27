@@ -7,7 +7,7 @@
 //   Les clubs inscrits sans fiche apparaissent aussi (état déduit de l'abonnement) ; « Créer la fiche de suivi » les fait entrer dans le suivi.
 // Rappel : tout passe par des fonctions réservées à l'administrateur (is_app_admin(), session confirmée par le code à 6 chiffres) ;
 // les tables du CRM ne sont lisibles par aucun compte. Des personnes réelles seulement dans la base du VRAI site.
-import { S, sb, esc, run, render, toast, hooks, ACTIONS, FORMS, INPUTS, armed, isArmed, plural, fmtDay } from './core.js';
+import { S, sb, esc, run, render, toast, hooks, ACTIONS, FORMS, INPUTS, armed, isArmed, plural, fmtDay, SPORTS, ficheSport } from './core.js';
 import { header, icon, field } from './ui.js';
 import { V37_TOP } from './v37.js';
 import { kcard, hbars, listOrTable, tag } from './b110.js';
@@ -228,7 +228,7 @@ function infoForm(k) {
   const v = k || {}, id = k ? 'crmedit' : 'crmnewf';
   return `<form class="card" id="${id}" ${k ? `data-id="${esc(k.id)}"` : ''}>
     ${field('cro', 'Nom du club', `<input id="cro" name="org" required maxlength="120" value="${esc(v.org || '')}">`)}
-    <div class="grid2">${field('crc', 'Ville', `<input id="crc" name="city" maxlength="80" value="${esc(v.city || '')}">`)}${field('crs', 'Sport', `<input id="crs" name="sport" maxlength="40" value="${esc(v.sport || '')}" placeholder="Volley, basket…">`)}</div>
+    <div class="grid2">${field('crc', 'Ville', `<input id="crc" name="city" maxlength="80" value="${esc(v.city || '')}">`)}${field('crs', 'Sport', `<input id="crs" name="sport" maxlength="40" value="${esc(v.sport || '')}" placeholder="Ex. ${SPORTS.slice(0, 3).map((s) => ficheSport(s).court).join(', ')}…">`)}</div>
     <div class="grid2">${field('crn', 'Contact principal', `<input id="crn" name="contact_name" maxlength="120" value="${esc(v.contact_name || '')}" placeholder="Ex. : Marc D.">`)}${field('crr', 'Sa fonction', `<input id="crr" name="contact_role" maxlength="80" value="${esc(v.contact_role || '')}" placeholder="Ex. : président">`)}</div>
     <div class="grid2">${field('crp', 'Son téléphone', `<input id="crp" autocomplete="off" name="contact_phone" type="tel" maxlength="40" value="${esc(v.contact_phone || '')}">`)}${field('cre', 'Son e-mail', `<input id="cre" autocomplete="off" name="contact_email" type="email" maxlength="200" value="${esc(v.contact_email || '')}" spellcheck="false" autocapitalize="off">`)}</div>
     ${k ? '' : field('crg', 'État', sel('crg', 'stage', STATES.map((s) => [s[0], s[1]]), 'prospect'))}
@@ -241,7 +241,7 @@ function infoForm(k) {
 // bêta 2.9.15 · n° 364 : rattacher cette fiche à une fiche existante (doublon, ex. « ASLJL » venue d'une demande de test et « ASLJL VOLLEY »).
 // Cette fiche rejoint la fiche choisie, qui est gardée : la base (admin_crm_merge) déplace échanges, devis et phrases rangées,
 // remplit les cases vides sans rien écraser, garde l'état le plus avancé, puis efface cette fiche.
-const toks = (s) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !['club', 'volley', 'basket', 'section', 'sport', 'sports', 'association'].includes(w));
+const toks = (s) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !['club', ...SPORTS.map((s) => ficheSport(s).mot), 'hand', 'foot', 'section', 'sport', 'sports', 'association'].includes(w));
 function mergeCard(k) {
   const m = C().merge;
   if (!m || m.id !== k.id) return `<section class="card"><button class="btn ghost" data-act="crmmg" data-id="${esc(k.id)}">${icon('swap', 20)}Rattacher à une autre fiche</button><p class="note">Pour un doublon : cette fiche rejoint une fiche existante, avec ses échanges, ses devis et ses personnes.</p></section>`;

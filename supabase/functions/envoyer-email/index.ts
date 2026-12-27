@@ -122,7 +122,7 @@ export function convocationMail(d: any, step: string, version: number, to: { civ
     return `${cat} · ${club} – ${x.opponents || 'club reçu'} · ${p.day}${pre ? '' : ' à ' + p.time}${!pre && x.place ? ' · ' + x.place : ''}${x.cancelled ? ' · ANNULÉE' : ''}`;
   });
   const who = String(d?.sender?.name || '').trim(), when = whenPhrase(String(d?.from || ''), String(d?.to || d?.from || ''), now);
-  const intro = pre ? `${club} vous confirme les rencontres suivantes à domicile, ${when}. Le gymnase et les horaires suivront dans la convocation définitive.`
+  const intro = pre ? `${club} vous confirme les rencontres suivantes à domicile, ${when}. Le lieu et les horaires suivront dans la convocation définitive.`
     : `${club} aura le plaisir de vous accueillir ${when}, aux dates et lieux suivants.`;
   const rep = !pre && replacesPre ? ' ' + CONV_REPLACES : '';
   const text = `${hello}\n\n${upd ? 'Mise à jour : ce document remplace la version précédente.\n\n' : ''}${intro}${rep}\n\n${lines.map((l) => '- ' + l).join('\n')}\n\nLe document est joint en PDF.\n\nSportivement,\n${who}${who ? ', ' : ''}${club}${ps ? '\n\n' + CONV_PS + '\n' + BRAND_LINE : ''}\n\n--\nEnvoyé avec mypocketclub · https://mypocketclub.fr`;
