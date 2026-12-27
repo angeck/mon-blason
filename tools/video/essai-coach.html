@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- mypocketclub · bêta 2.9.25 (chantier claude/86) : ESSAI du tuto joué en direct (pas de .mp4), vidéo du coach, basket et volley.
+     Rangé dans tools/ : ne part jamais sur le vrai site (tools/publier_vrai_site.sh). -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light dark">
+<title>Essai · le tuto du coach selon le sport</title>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--jaune:#FFC93C;--encre:#11162E;--fond:#F7F8FC;--papier:#fff;--trait:#D8DCEA;--texte:#11162E;--doux:#4A5068;--action:#2F5BFF;--atxt:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--fond:#0E1120;--papier:#1A1F36;--trait:#2C3354;--texte:#F2F4FF;--doux:#A9AFC9;--action:#6B8BFF;--atxt:#11162E;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--fond);color:var(--texte);font:400 17px/1.5 "DM Sans",system-ui,sans-serif;padding:20px 16px calc(32px + env(safe-area-inset-bottom))}
+main{max-width:1000px;margin:0 auto;display:grid;gap:20px}
+h1{font:800 30px/1.08 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.03em}
+h2{font:800 20px/1.2 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--jaune);outline-offset:2px}
+.tag{display:inline-block;background:var(--jaune);color:var(--encre);font-weight:700;font-size:14px;border-radius:20px;padding:4px 14px;justify-self:start}
+.doux{color:var(--doux)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 18px;border-radius:24px;border:2px solid var(--trait);background:var(--papier);font-weight:700;font-size:16px}
+.chips button[aria-pressed=true]{border-color:var(--action);color:var(--action)}
+.chips img{width:22px;height:22px}
+.lect{width:100%;max-width:400px;margin:0 auto;display:grid;gap:10px}
+#cadre{position:relative;width:100%;aspect-ratio:9/16;border-radius:24px;overflow:hidden;background:#0A0D1C}
+#cadre iframe{position:absolute;left:0;top:0;width:540px;height:960px;border:0;transform-origin:0 0;pointer-events:none}
+#gros{position:absolute;inset:0;width:100%;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
+#gros span{width:84px;height:84px;border-radius:50%;background:var(--jaune);color:var(--encre);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+#gros.joue span{visibility:hidden}
+.barre{display:flex;align-items:center;gap:12px}
+#pp{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--action);color:var(--atxt);display:flex;align-items:center;justify-content:center}
+#pos{flex:1;min-width:0;height:44px;accent-color:var(--action)}
+time{font-variant-numeric:tabular-nums;font-size:14px;color:var(--doux);white-space:nowrap}
+ol{list-style:none;padding:0;display:grid;gap:8px}
+ol button{width:100%;min-height:48px;display:flex;gap:12px;align-items:center;text-align:left;border:1.5px solid var(--trait);background:var(--papier);border-radius:16px;padding:8px 14px;font-weight:700;font-size:16px}
+ol button[aria-current=true]{border-color:var(--action)}
+.mes{border:1.5px dashed var(--trait);border-radius:16px;padding:12px 14px;font-size:15px}
+.cote{display:grid;gap:14px;align-content:start}
+@media (min-width:760px){main{grid-template-columns:400px 1fr;gap:20px 40px;padding-top:16px}.tete{grid-column:1/-1}.lect{margin:0}}
+</style>
+</head>
+<body>
+<main>
+  <div class="tete" style="display:grid;gap:10px">
+    <span class="tag">Essai · site de test</span>
+    <h1>Le tuto du coach, selon le sport</h1>
+    <p class="doux">Pas une vidéo : l'animation se joue dans la page. Change de sport, les écrans suivent.</p>
+    <div class="chips" id="sports" role="group" aria-label="Sport"></div>
+  </div>
+  <div class="lect">
+    <div id="cadre"><iframe id="f" title="Tuto du coach" tabindex="-1"></iframe><button id="gros" type="button" aria-label="Lire le tuto"><span><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></span></button></div>
+    <div class="barre"><button id="pp" type="button" aria-label="Lire"></button><input id="pos" type="range" min="0" max="100" step="0.1" value="0" aria-label="Avancer dans le tuto"><time id="h">0:00</time></div>
+  </div>
+  <div class="cote">
+    <h2>Chapitres</h2>
+    <ol id="ch"></ol>
+    <p class="mes" role="status"><b>Fluidité : </b><span id="mes">lance le tuto pour mesurer.</span></p>
+    <p class="doux" style="font-size:15px">Club, enfants et chiffres inventés. Textes du volley à faire relire par un entraîneur.</p>
+  </div>
+</main>
+<script>
+const $ = (i) => document.getElementById(i), f = $('f'), cadre = $('cadre'), pos = $('pos');
+const SP = [['basket', 'Basket'], ['volley', 'Volley']], ICO = { play: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>', pause: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>' };
+let sport = new URLSearchParams(location.search).get('sport'); if (!SP.some(([k]) => k === sport)) sport = 'basket';
+let W = null, total = 1, t = 0, joue = false, avant = 0, imgs = 0, duree = 0, pire = 0;
+const mm = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+const taille = () => { f.style.transform = `scale(${cadre.clientWidth / 540})`; };
+new ResizeObserver(taille).observe(cadre); taille();
+function affiche() {
+  pos.value = t; $('h').textContent = `${mm(t)} / ${mm(total)}`; pos.setAttribute('aria-valuetext', mm(t));
+  const C = W.VID.chapitres; let k = 0; C.forEach((c, i) => { if (t >= c.t - 0.05) k = i; });
+  [...$('ch').querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-current', i === k));
+}
+function etat(on) {
+  joue = on; $('gros').classList.toggle('joue', on); $('gros').setAttribute('aria-label', on ? 'Mettre en pause' : 'Lire le tuto');
+  $('pp').innerHTML = on ? ICO.pause : ICO.play; $('pp').setAttribute('aria-label', on ? 'Mettre en pause' : 'Lire');
+  if (on) { avant = 0; requestAnimationFrame(image); }
+}
+function image(n) {
+  if (!joue || !W) return;
+  if (avant) { const d = (n - avant) / 1000; if (d < 1) { imgs++; duree += d; pire = Math.max(pire, d); } t += Math.min(d, 0.1); }
+  avant = n;
+  if (t >= total) { t = total; W.seek(total - 0.01); affiche(); mesure(); return etat(false); }
+  W.seek(t); affiche(); if (imgs % 30 === 0) mesure();
+  requestAnimationFrame(image);
+}
+function mesure() { if (duree > 1) { const i = Math.round(imgs / duree); $('mes').textContent = `${i} images par seconde (${i >= 28 ? 'fluide' : i >= 20 ? 'correct' : 'saccadé'}), pire arrêt ${Math.round(pire * 1000)} ms.`; } }
+function va(x) { if (!W) return; t = Math.max(0, Math.min(total, x)); W.allerA(t); affiche(); avant = 0; }
+const bascule = () => { if (!W) return; if (!joue && t >= total - 0.05) va(0); etat(!joue); };
+$('gros').onclick = $('pp').onclick = bascule;
+pos.oninput = () => va(+pos.value);
+document.addEventListener('visibilitychange', () => { if (document.hidden && joue) etat(false); });
+function charge(garde) {
+  const reprend = joue, ou = garde ? t : 0; etat(false); W = null; imgs = duree = pire = 0;
+  $('sports').innerHTML = SP.map(([k, n]) => `<button type="button" data-s="${k}" aria-pressed="${k === sport}"><img src="../../img/ballon-${k}.svg" alt="">${n}</button>`).join('');
+  f.onload = async () => {
+    const w = f.contentWindow; if (!w.VID) return; try { await Promise.race([f.contentDocument.fonts.ready, new Promise((o) => setTimeout(o, 1500))]); } catch { /* */ }
+    W = w; total = w.VID.total; pos.max = total;
+    $('ch').innerHTML = w.VID.chapitres.map((c, i) => `<li><button type="button" data-t="${c.t}"><time>${mm(c.t)}</time><span>${c.titre}</span></button></li>`).join('');
+    va(ou); if (reprend) etat(true);
+  };
+  f.src = `scene.html?v=tuto-coach&sport=${sport}&vivant=1`;
+}
+$('sports').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === sport) return; sport = b.dataset.s; history.replaceState(null, '', '?sport=' + sport); charge(true); };
+$('ch').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { va(+b.dataset.t + 0.5); if (!joue) etat(true); } };
+charge(false);
+</script>
+</body>
+</html>

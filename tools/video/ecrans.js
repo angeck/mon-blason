@@ -17,7 +17,7 @@ const WM = '<span class="wm"><span class="my">my</span>p<img src="../../img/ball
 function hd(o) {
   const btn = o.fam ? `<span class="rb j" data-k="fam">${I.maillot}${o.dot ? `<span class="dot">${o.dot}</span>` : ''}</span>` : o.roles ? `<span class="rb" data-k="roles">${I.roles}${o.dot ? `<span class="dot">${o.dot}</span>` : ''}</span>` : '';
   const l1 = `<div class="l1"><span style="display:flex;align-items:center">${o.back ? `<span class="back">${I.back}</span>` : ''}${WM}</span><span class="hb"><span class="rb">${I.loupe}</span>${btn}<span class="rb" data-k="moi">${I.moi}</span></span></div>`;
-  const club = o.kicker ? `<div class="club"><span class="crest">BT</span><span><b>${o.kicker}</b><small>BC des Tilleuls · saison 2026-2027</small></span></div>` : `<div class="club"><span class="crest">BT</span><span><b>BC des Tilleuls</b><small>${o.sub || ''}</small></span></div>`;
+  const club = o.kicker ? `<div class="club"><span class="crest">${M.sigle}</span><span><b>${o.kicker}</b><small>${M.club} · saison 2026-2027</small></span></div>` : `<div class="club"><span class="crest">${M.sigle}</span><span><b>${M.club}</b><small>${o.sub || ''}</small></span></div>`;
   const tabs = o.tabs ? `<div class="tt">${o.tabs.map((t) => `<span data-k="tab-${t}" class="${t === o.on ? 'on' : ''}">${t}</span>`).join('')}</div>` : '';
   return `<div class="hd">${l1}${club}<h2>${o.title}</h2>${tabs}</div>`;
 }
@@ -143,7 +143,7 @@ const E = {
       <div class="pair"><span class="btn g s">Voir l’aperçu</span><span class="btn g s">Éditer la page</span></div>
       <div class="sw" data-k="on" style="border:1.5px solid var(--jaune);border-radius:14px;padding:9px 10px"><u></u><b>Mettre la vitrine en ligne</b></div></div>
     <div class="card"><b>Demandes reçues</b><div class="row"><span class="g"><b>Venir faire un essai · U11</b><small>Arrive chez le contact licences</small></span><span class="pill w">Nouvelle</span></div></div></div>`),
-  vitrine: () => `<div class="pg"><div class="vit"><div class="vh"><span class="row" style="justify-content:space-between"><span class="crest">BT</span><span class="hb"><span class="pill" style="background:rgba(255,255,255,.2);color:#fff">Se connecter</span><span class="pill" style="background:#fff;color:#B5281C">S’inscrire</span></span></span>
+  vitrine: () => `<div class="pg"><div class="vit"><div class="vh"><span class="row" style="justify-content:space-between"><span class="crest">${M.sigle}</span><span class="hb"><span class="pill" style="background:rgba(255,255,255,.2);color:#fff">Se connecter</span><span class="pill" style="background:#fff;color:#B5281C">S’inscrire</span></span></span>
     <h2>BC des Tilleuls</h2><p>Le basket pour tout le monde. Viens essayer avant de t’inscrire.</p></div>
     <div class="vb"><div class="nums"><div><b>9</b><small>équipes</small></div><div><b>148</b><small>licenciés</small></div><div><b>2</b><small>gymnases</small></div></div>
     <div class="sec"><h3>Nos équipes</h3></div>

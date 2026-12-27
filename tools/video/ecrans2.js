@@ -1,7 +1,7 @@
 // mypocketclub · tutos en vidéo : écrans dessinés de la bêta 2.2.0 (chantier claude/76, lot 4) : joueur, supporteur, trésorier,
 // secrétariat, directeur technique, gestionnaire de l'appli et coach redessiné. Ils suivent les écrans de la bêta 2.1.2, en thème sombre.
 // Mêmes outils que ecrans.js (hd, tabbar, pg, day, I). Club fictif « BC des Tilleuls » ; tous les noms et les chiffres sont inventés.
-const JOUEUR = 'Joueur · Seniors', SUP = 'Supporteur', COACHU9 = 'Coach · U9 mixte';
+const JOUEUR = 'Joueur · Seniors', SUP = 'Supporteur', COACHU9 = `Coach · ${M.petits} mixte`;
 const espace = (k, title, tabs, on, dot) => hd({ roles: true, dot, back: true, kicker: 'Espace ' + k, title, tabs, on });
 const T_TRES = ['Aperçu', 'Comptes', 'Cotisations', 'Tarifs', 'Heures des coachs']; // bêta 2.8.0 : onglet « Comptes » (2.4.0)
 const T_SEC = ['Aperçu', 'Licences', 'Fiches', 'Import / export'];
@@ -252,17 +252,17 @@ Object.assign(E, {
   agendaCoach: () => pg(hd({ roles: true, sub: COACHU9, title: 'Agenda' }) + `<div class="bd">
     <span class="btn" data-k="add">＋ Ajouter un rendez-vous</span>
     <div class="chips"><span class="chip on">Tous</span><span class="chip">Entraînements</span><span class="chip">Matchs</span></div>
-    <div class="card hide" data-k="new"><div class="row">${day('SAM', 5)}<span class="g"><b>Entraînement U9 mixte</b><small>14 h 00 – 15 h 30 · Gymnase des Tilleuls · chaque samedi</small></span></div>
+    <div class="card hide" data-k="new"><div class="row">${day('SAM', 5)}<span class="g"><b>Entraînement ${M.petits} mixte</b><small>14 h 00 – 15 h 30 · Gymnase des Tilleuls · chaque samedi</small></span></div>
       <div class="chips"><span class="pill ok">14 oui</span><span class="pill ko">2 non</span><span class="pill w">4 sans réponse</span></div>
       <span class="btn s" data-k="prep" style="background:var(--jaune)">Préparer la séance</span></div>
     <span class="kick">Mercredi 9 décembre</span>
     <div class="card"><div class="row">${day('MER', 9)}<span class="g"><b>Réunion des coachs</b><small>19 h 00 · Club-house</small></span></div></div>
     <span class="kick">Samedi 12 décembre</span>
-    <div class="card"><div class="row">${day('SAM', 12)}<span class="g"><b>Plateau U9</b><small>10 h 00 · chez l’AS des Peupliers</small></span><span class="pill w">Convocation à envoyer</span></div></div></div>`, tabbar(1)),
-  evForm: () => pg(hd({ roles: true, back: true, kicker: 'Coach · U9 mixte', title: 'Nouveau rendez-vous' }) + `<div class="bd">
+    <div class="card"><div class="row">${day('SAM', 12)}<span class="g"><b>Plateau ${M.petits}</b><small>10 h 00 · chez l’AS des Peupliers</small></span><span class="pill w">Convocation à envoyer</span></div></div></div>`, tabbar(1)),
+  evForm: () => pg(hd({ roles: true, back: true, kicker: `Coach · ${M.petits} mixte`, title: 'Nouveau rendez-vous' }) + `<div class="bd">
     <div class="fld">Type</div><div class="chips"><span class="chip on">Entraînement</span><span class="chip">Match</span><span class="chip">Plateau</span><span class="chip">Événement</span></div>
-    <div class="fld">Équipe<i>U9 mixte</i></div>
-    <div class="fld">Nom<i>Entraînement U9 mixte</i></div>
+    <div class="fld">Équipe<i>${M.petits} mixte</i></div>
+    <div class="fld">Nom<i>Entraînement ${M.petits} mixte</i></div>
     <div class="pair"><div class="fld">Date<i>sam. 5 déc.</i></div><div class="fld">Horaire<i class="e" data-k="h">…</i></div></div>
     <div class="fld">Lieu<i class="e" data-k="lieu">…</i></div>
     <div class="sw" data-k="rep"><u></u><span><b>Chaque semaine</b><br><small class="s">Jusqu’à la fin de la saison</small></span></div>
@@ -270,33 +270,33 @@ Object.assign(E, {
     <span class="btn" data-k="save">Enregistrer</span></div>`),
   seance: () => pg(hd({ roles: true, back: true, kicker: 'Carnet du coach · séance du sam. 5 déc.', title: 'Exercices' }) + `<div class="bd">
     <div class="chips"><span class="chip on">Ma banque</span><span class="chip">Le club</span><span class="chip">Avec l’IA</span></div>
-    <div class="card"><div class="ex">${pic([[8, 10], [36, 12], [22, 26, 1], [10, 38], [38, 36]])}<span class="g"><b>Relais en dribble</b><small>Technique · 7 min · U8-U9</small></span><span class="btn s" data-k="a1">＋ Ajouter</span></div></div>
-    <div class="card"><div class="ex">${pic([[10, 8], [38, 8], [24, 24], [10, 40, 1], [38, 40, 1]])}<span class="g"><b>Passe et suit</b><small>Technique · 10 min · U8-U9</small></span><span class="btn s" data-k="a2">＋ Ajouter</span></div></div>
-    <div class="card"><div class="ex">${pic([[24, 8, 1], [8, 30], [40, 30], [24, 42]])}<span class="g"><b>Le chat et la souris</b><small>Jeu · 8 min · U7-U9</small></span><span class="btn s">＋ Ajouter</span></div></div>
+    <div class="card"><div class="ex">${pic([[8, 10], [36, 12], [22, 26, 1], [10, 38], [38, 36]])}<span class="g"><b>${M.exos[0][0]}</b><small>${M.exos[0][1]}</small></span><span class="btn s" data-k="a1">＋ Ajouter</span></div></div>
+    <div class="card"><div class="ex">${pic([[10, 8], [38, 8], [24, 24], [10, 40, 1], [38, 40, 1]])}<span class="g"><b>${M.exos[1][0]}</b><small>${M.exos[1][1]}</small></span><span class="btn s" data-k="a2">＋ Ajouter</span></div></div>
+    <div class="card"><div class="ex">${pic([[24, 8, 1], [8, 30], [40, 30], [24, 42]])}<span class="g"><b>${M.exos[2][0]}</b><small>${M.exos[2][1]}</small></span><span class="btn s">＋ Ajouter</span></div></div>
     <div class="card hl"><div class="row"><span class="g"><b>Ma séance</b><small data-k="ms">Aucun exercice · 1 h 30 à remplir</small></span><span class="btn s g">Voir</span></div></div></div>`),
-  appelU9: () => pg(hd({ roles: true, back: true, kicker: 'Coach · U9 mixte', title: 'Entraînement U9 mixte', tabs: ['Planifier', 'Carnet du coach', 'Effectif', 'Stats'], on: 'Planifier' }) + `<div class="bd">
+  appelU9: () => pg(hd({ roles: true, back: true, kicker: `Coach · ${M.petits} mixte`, title: `Entraînement ${M.petits} mixte`, tabs: ['Planifier', 'Carnet du coach', 'Effectif', 'Stats'], on: 'Planifier' }) + `<div class="bd">
     <div class="card"><span class="big"><span data-k="n">0</span><small> / 12 présents</small></span><small>10 annoncés · 1 excusé · 1 sans réponse</small></div>
     <span class="btn" data-k="all">✓ Les annoncés présents sont là</span>
     <div class="t9" data-k="t9">${['Adam', 'Chloé', 'Emma', 'Ethan', 'Gabriel', 'Jade', 'Léa', 'Liam', 'Lina', 'Louise', 'Malo', 'Manon'].map((n, i) => `<div data-k="j${i}" class="${i === 4 ? 'a' : ''}">${n}<small>${i === 4 ? 'excusé' : i === 9 ? 'sans réponse' : 'annoncé'}</small></div>`).join('')}</div>
     <span class="btn g" data-k="fin"><span>Terminer l’appel · <span data-k="n2">0</span> / 12</span></span></div>`),
-  tactique: () => pg(hd({ roles: true, back: true, kicker: 'Carnet du coach · Tactiques', title: 'Remise en jeu (ligne de fond)' }) + `<div class="bd">
+  tactique: () => pg(hd({ roles: true, back: true, kicker: 'Carnet du coach · Tactiques', title: M.tactique }) + `<div class="bd">
     <div class="court"><svg viewBox="0 0 300 280"><g fill="none" stroke="#9A7B4F" stroke-width="2.5">
-      <rect x="6" y="6" width="288" height="268"/><path d="M110 6v110h80V6"/><circle cx="150" cy="116" r="34"/><path d="M28 6v52a122 122 0 0 0 244 0V6"/><circle cx="150" cy="30" r="9"/><path d="M135 20h30"/></g>
+      ${M.terrain}</g>
       <g font-family="DM Sans" font-weight="800" font-size="15" text-anchor="middle">
-      ${[1, 2, 3, 4, 5].map((n) => `<g data-k="p${n}"><circle r="14" fill="#11162E"/><text y="5" fill="#fff">${n}</text></g>`).join('')}
-      <g data-k="ball"><circle r="7" fill="#E0822F" stroke="#3A1E10" stroke-width="2"/></g>
+      ${Array.from({ length: M.joueurs }, (_, i) => i + 1).map((n) => `<g data-k="p${n}"><circle r="14" fill="#11162E"/><text y="5" fill="#fff">${n}</text></g>`).join('')}
+      <g data-k="ball"><circle r="7" fill="${M.balle}" stroke="${M.bord}" stroke-width="2"/></g>
       ${[0, 1, 2].map((i) => `<path data-k="d${i}" d="M0 -9 L8 6 L-8 6 Z" fill="#E0822F"/>`).join('')}</g></svg></div>
     <div class="tp"><span class="btn s">❚❚ Pause</span><span data-k="step">Étape 1 sur 4</span></div>
-    <div class="card"><small data-k="txt">Étape 1 : le 1 remet en jeu derrière la ligne de fond.</small></div></div>`),
-  ficheCoach: () => pg(hd({ roles: true, back: true, kicker: 'Coach · U9 mixte · Effectif', title: 'Adam Rousseau' }) + `<div class="bd">
-    <div class="card hl"><b>Pour l’équipe · U9 mixte</b>
+    <div class="card"><small data-k="txt">${M.tac.txt[0]}</small></div></div>`),
+  ficheCoach: () => pg(hd({ roles: true, back: true, kicker: `Coach · ${M.petits} mixte · Effectif`, title: 'Adam Rousseau' }) + `<div class="bd">
+    <div class="card hl"><b>Pour l’équipe · ${M.petits} mixte</b>
       <div class="fld">Numéro de maillot<i class="e" data-k="num">…</i></div>
-      <div class="fld">Poste</div><div class="chips"><span class="chip" data-k="po">Meneur</span><span class="chip">Ailier</span><span class="chip">Pivot</span></div>
+      <div class="fld">Poste</div><div class="chips">${M.postes.map((n, i) => `<span class="chip"${i ? '' : ' data-k="po"'}>${n}</span>`).join('')}</div>
       <div class="fld">Taille de vêtement</div><div class="chips"><span class="chip">8 ans</span><span class="chip" data-k="ta">10 ans</span><span class="chip">12 ans</span><span class="chip">XS</span><span class="chip">S</span></div></div>
     <div class="card"><div class="row"><span class="g"><b>Présence de la saison</b><small>Entraînements 92 % · matchs 100 %</small></span></div></div>
     <div class="card"><div class="row"><span class="g"><b>Contact d’urgence</b><small>Renseigné par la famille</small></span><span class="pill ok">Complet</span></div></div>
     <span class="btn" data-k="save">Enregistrer</span></div>`),
-  evCoach: () => pg(hd({ roles: true, back: true, kicker: 'Agenda · Plateau', title: 'Plateau U9 chez l’AS des Peupliers' }) + `<div class="bd">
+  evCoach: () => pg(hd({ roles: true, back: true, kicker: 'Agenda · Plateau', title: `Plateau ${M.petits} chez l’AS des Peupliers` }) + `<div class="bd">
     <div class="card"><div class="row">${day('SAM', 12)}<span class="g"><b>10 h 00 · Gymnase des Peupliers</b><small>Qui vient ? 11 oui · 1 non · 8 sans réponse</small></span><span class="pill w">Relancer</span></div></div>
     <div class="sec"><h3>Annonces de l’organisation</h3></div>
     <div class="card"><div class="ann hide" data-k="pub"><small>Toi · à l’instant</small><br>Départ 9 h 15 devant le gymnase des Tilleuls. Gourde et maillot !</div>

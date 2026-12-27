@@ -132,5 +132,5 @@ table.st tr.me td{background:rgba(255,201,60,.14);color:var(--jaune)}
 .ex{display:flex;gap:10px;align-items:center}
 .ex .pic{flex:none;width:52px;height:52px;border-radius:10px;background:#F7F8FC;position:relative}
 .ex .pic i{position:absolute;width:7px;height:7px;border-radius:50%;background:#11162E}
-.ex .pic i.o{background:#E0822F}
+.ex .pic i.o{background:var(--balle,#E0822F)}
 .ex .g{flex:1;min-width:0}.ex .g b{display:block;font-size:13px}.ex .g small{display:block}

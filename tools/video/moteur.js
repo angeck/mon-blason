@@ -42,5 +42,12 @@
     if (to && tl < to.t + to.dur) { const k = Math.min(ease((tl - to.t) / 0.25), ease((to.t + to.dur - tl) / 0.25)); toast.textContent = to.toast; toast.style.opacity = k; toast.style.transform = `translateY(${(1 - k) * 14}px)`; } else toast.style.opacity = 0;
     if (fade <= 0 && !nx) seen = false;
   };
+  // bêta 2.9.25 (chantier claude/86) : aller à un instant quelconque (retour en arrière, chapitre) : la scène est refaite depuis son début
+  window.allerA = (t) => {
+    t = Math.max(0, Math.min(T - 0.01, t)); const s = L.find((x) => t < x.t0 + x.dur) || L[L.length - 1];
+    mounted = -1; seen = false; pos = { x: 420, y: 900 }; from = { ...pos };
+    for (let u = s.t0; u < t; u += 0.1) window.seek(u);
+    window.seek(t);
+  };
   window.seek(0);
 })();

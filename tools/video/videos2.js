@@ -3,17 +3,8 @@
 const on = (r, k) => $k(r, k).classList.add('on');
 const lerp = (a, b, k) => a + (b - a) * k, ease2 = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 // la tactique : positions de chaque pion à chaque étape (repère 300 × 280 du terrain dessiné)
-const TAC = {
-  at: [1, 3.8, 6.6, 9.4],
-  txt: ['Étape 1 : le 1 remet en jeu derrière la ligne de fond.', 'Étape 2 : le 5 fait écran, le 2 sort vers la raquette.', 'Étape 3 : passe du 1 au 2, qui se retourne face au panier.', 'Étape 4 : le 4 coupe sous le panier et marque !'],
-  pos: {
-    p1: [[200, 14], [200, 14], [200, 14], [200, 14]], p2: [[60, 80], [60, 80], [150, 112], [150, 112]], p3: [[150, 175], [150, 175], [150, 175], [150, 175]],
-    p4: [[250, 95], [250, 95], [250, 95], [172, 46]], p5: [[105, 45], [105, 45], [92, 82], [92, 82]],
-    ball: [[188, 22], [188, 22], [188, 22], [140, 104]], d0: [[178, 62], [178, 62], [140, 80], [150, 70]], d1: [[228, 112], [228, 112], [228, 112], [200, 70]], d2: [[78, 104], [78, 104], [120, 120], [125, 118]],
-  },
-};
-// étape 4 : la balle va du 2 au 4, puis au panier
-const BALL4 = [[140, 104], [165, 52], [150, 30]];
+// bêta 2.9.25 : une tactique par sport (sport.js)
+const TAC = M.tac, BALL4 = M.tac.fin;
 function tickTactique(r, tl) {
   let s = 0; TAC.at.forEach((a, i) => { if (tl >= a) s = i; });
   const k = ease2((tl - TAC.at[s]) / 1.4);
